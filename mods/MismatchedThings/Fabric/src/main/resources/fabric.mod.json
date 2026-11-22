@@ -4,17 +4,36 @@
     "version": "${version}",
     "name": "${mod_name}",
     "description": "${mod_description}",
-    "authors": ["${mod_author}"],
+    "authors": [
+        "${mod_author}"
+    ],
+    "contact": {
+        "email": "${mod_email}",
+        "homepage": "${mod_homepage}",
+        "issues": "${mod_issues}",
+        "sources": "${mod_sources}"
+    },
     "license": "${mod_license}",
     "environment": "*",
     "accessWidener": "mismatchedthings.accesswidener",
     "entrypoints": {
-        "main": ["games.alejandrocoria.mismatchedthings.MismatchedThingsFabric"],
-        "client": ["games.alejandrocoria.mismatchedthings.client.MismatchedThingsClientFabric"],
-        "jei_mod_plugin": ["games.alejandrocoria.mismatchedthings.internal.client.viewer.jei.WorkbenchJeiPlugin"],
-        "rei_client": ["games.alejandrocoria.mismatchedthings.internal.client.viewer.rei.WorkbenchReiPlugin"]
+        "main": [
+            "games.alejandrocoria.mismatchedthings.MismatchedThingsFabric"
+        ],
+        "client": [
+            "games.alejandrocoria.mismatchedthings.client.MismatchedThingsClientFabric"
+        ],
+        "jei_mod_plugin": [
+            "games.alejandrocoria.mismatchedthings.internal.client.viewer.jei.WorkbenchJeiPlugin"
+        ],
+        "rei_client": [
+            "games.alejandrocoria.mismatchedthings.internal.client.viewer.rei.WorkbenchReiPlugin"
+        ]
     },
-    "mixins": ["mismatchedthings.fabric.mixins.json", "mismatchedthings.mysticalagriculture-refunds.mixins.json"],
+    "mixins": [
+        "mismatchedthings.fabric.mixins.json",
+        "mismatchedthings.mysticalagriculture-refunds.mixins.json"
+    ],
     "depends": {
         "fabricloader": ">=${fabric_loader_version}",
         "fabric-api": ">=${fabric_api_min_version}",
@@ -26,7 +45,9 @@
     },
     "custom": {
         "modmenu": {
-            "badges": ["library"]
+            "badges": [
+                "library"
+            ]
         }
     }
 }

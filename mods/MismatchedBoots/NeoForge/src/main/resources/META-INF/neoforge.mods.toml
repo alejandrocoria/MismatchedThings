@@ -3,13 +3,6 @@ loaderVersion="${neoforge_loader_version_range}"
 license="${mod_license}"
 issueTrackerURL="${mod_issues}"
 
-[[dependencies.${mod_id}]]
-    modId="mismatchedthings"
-    type="required"
-    versionRange="[1.1.0,2.0.0)"
-    ordering="AFTER"
-    side="BOTH"
-
 [[mods]]
     modId="${mod_id}"
     version="${version}"
@@ -69,7 +62,6 @@ issueTrackerURL="${mod_issues}"
 [[mixins]]
     config="mismatchedboots.justdirethings-attributes.mixins.json"
 
-
 [[mixins]]
     config="mismatchedboots.justdirethings-settings.mixins.json"
 
@@ -84,6 +76,13 @@ issueTrackerURL="${mod_issues}"
 
 [[mixins]]
     config="mismatchedboots.mysticalagriculture.mixins.json"
+
+[[dependencies.${mod_id}]]
+    modId="mismatchedthings"
+    type="required"
+    versionRange="[1.1.0,2.0.0)"
+    ordering="AFTER"
+    side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="neoforge"

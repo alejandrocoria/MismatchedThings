@@ -3,86 +3,94 @@ loaderVersion="${neoforge_loader_version_range}"
 license="${mod_license}"
 issueTrackerURL="${mod_issues}"
 
-[[mixins]]
-config = "mismatchedleggings.justdirethings-settings.mixins.json"
-[[mixins]]
-config = "mismatchedleggings.justdirethings-tooltips.mixins.json"
-[[mixins]]
-config = "mismatchedleggings.justdirethings-settings-client.mixins.json"
-[[mixins]]
-config = "mismatchedleggings.justdirethings-cooldown-client.mixins.json"
-[[mixins]]
-config="mismatchedleggings.mysticalagriculture.mixins.json"
-
-[[mixins]]
-config="mismatchedleggings.mixins.json"
-
-[[mixins]]
-config="mismatchedleggings.recovery.mixins.json"
-
-[[mixins]]
-config="mismatchedleggings.advancednetherite.mixins.json"
-
-[[mixins]]
-config="mismatchedleggings.neoforge.mixins.json"
-
-[[mixins]]
-config="mismatchedleggings.aquaculture.mixins.json"
-
-[[mixins]]
-config="mismatchedleggings.oritech.mixins.json"
-
-[[mixins]]
-config="mismatchedleggings.rootsclassic.mixins.json"
-
-[[mixins]]
-config="mismatchedleggings.aether.mixins.json"
-
-[[mixins]]
-config="mismatchedleggings.aether-tooltips.mixins.json"
-
-[[mixins]]
-config="mismatchedleggings.undergarden-infusion.mixins.json"
-
-[[mixins]]
-config="mismatchedleggings.iceandfire.mixins.json"
-
-[[mixins]]
-config="mismatchedleggings.iceandfire-tide.mixins.json"
-
-[[mixins]]
-config="mismatchedleggings.silentgear-effects.mixins.json"
-
-[[mixins]]
-config="mismatchedleggings.justdirethings-attributes.mixins.json"
-
-[[mixins]]
-config="mismatchedleggings.justdirethings-movement.mixins.json"
-
 [[mods]]
-modId="${mod_id}"
-version="${version}"
-displayName="${mod_name}"
-authors="${mod_author}"
-description="${mod_description}"
+    modId="${mod_id}"
+    version="${version}"
+    displayName="${mod_name}"
+    displayURL="${mod_homepage}"
+    logoFile="${mod_logo}"
+    logoBlur=false
+    credits="${mod_credits}"
+    authors="${mod_author}"
+    description="${mod_description}"
+
+[[mixins]]
+    config="mismatchedleggings.justdirethings-settings.mixins.json"
+
+[[mixins]]
+    config="mismatchedleggings.justdirethings-tooltips.mixins.json"
+
+[[mixins]]
+    config="mismatchedleggings.justdirethings-settings-client.mixins.json"
+
+[[mixins]]
+    config="mismatchedleggings.justdirethings-cooldown-client.mixins.json"
+
+[[mixins]]
+    config="mismatchedleggings.mysticalagriculture.mixins.json"
+
+[[mixins]]
+    config="mismatchedleggings.mixins.json"
+
+[[mixins]]
+    config="mismatchedleggings.recovery.mixins.json"
+
+[[mixins]]
+    config="mismatchedleggings.advancednetherite.mixins.json"
+
+[[mixins]]
+    config="mismatchedleggings.neoforge.mixins.json"
+
+[[mixins]]
+    config="mismatchedleggings.aquaculture.mixins.json"
+
+[[mixins]]
+    config="mismatchedleggings.oritech.mixins.json"
+
+[[mixins]]
+    config="mismatchedleggings.rootsclassic.mixins.json"
+
+[[mixins]]
+    config="mismatchedleggings.aether.mixins.json"
+
+[[mixins]]
+    config="mismatchedleggings.aether-tooltips.mixins.json"
+
+[[mixins]]
+    config="mismatchedleggings.undergarden-infusion.mixins.json"
+
+[[mixins]]
+    config="mismatchedleggings.iceandfire.mixins.json"
+
+[[mixins]]
+    config="mismatchedleggings.iceandfire-tide.mixins.json"
+
+[[mixins]]
+    config="mismatchedleggings.silentgear-effects.mixins.json"
+
+[[mixins]]
+    config="mismatchedleggings.justdirethings-attributes.mixins.json"
+
+[[mixins]]
+    config="mismatchedleggings.justdirethings-movement.mixins.json"
 
 [[dependencies.${mod_id}]]
-modId="mismatchedthings"
-type="required"
-versionRange="[1.1.0,2.0.0)"
-ordering="AFTER"
-side="BOTH"
+    modId="mismatchedthings"
+    type="required"
+    versionRange="[1.1.0,2.0.0)"
+    ordering="AFTER"
+    side="BOTH"
 
 [[dependencies.${mod_id}]]
-modId="neoforge"
-type="required"
-versionRange="${neoforge_version_range}"
-ordering="NONE"
-side="BOTH"
+    modId="neoforge"
+    type="required"
+    versionRange="${neoforge_version_range}"
+    ordering="NONE"
+    side="BOTH"
 
 [[dependencies.${mod_id}]]
-modId="minecraft"
-type="required"
-versionRange="${minecraft_version_range}"
-ordering="NONE"
-side="BOTH"
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"

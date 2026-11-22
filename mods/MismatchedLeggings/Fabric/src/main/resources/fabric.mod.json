@@ -4,25 +4,49 @@
     "version": "${version}",
     "name": "${mod_name}",
     "description": "${mod_description}",
-    "authors": ["${mod_author}"],
+    "authors": [
+        "${mod_author}"
+    ],
+    "contact": {
+        "email": "${mod_email}",
+        "homepage": "${mod_homepage}",
+        "issues": "${mod_issues}",
+        "sources": "${mod_sources}"
+    },
     "license": "${mod_license}",
+    "icon": "${mod_logo}",
     "environment": "*",
-    "mixins": ["mismatchedleggings.mixins.json", "mismatchedleggings.mysticalagriculture.mixins.json", "mismatchedleggings.recovery.mixins.json", "mismatchedleggings.advancednetherite.mixins.json", "mismatchedleggings.betternether.mixins.json", "mismatchedleggings.createfly.mixins.json", "mismatchedleggings.fabric.mixins.json"],
     "entrypoints": {
-        "main": ["games.alejandrocoria.mismatchedleggings.MismatchedLeggingsFabric"],
-        "client": ["games.alejandrocoria.mismatchedleggings.client.MismatchedLeggingsClientFabric"],
-        "jei_mod_plugin": ["games.alejandrocoria.mismatchedleggings.compatibility.jei.MismatchedLeggingsJeiPlugin"],
-        "rei_client": ["games.alejandrocoria.mismatchedleggings.compatibility.rei.MismatchedLeggingsReiClientPlugin"]
+        "main": [
+            "games.alejandrocoria.mismatchedleggings.MismatchedLeggingsFabric"
+        ],
+        "client": [
+            "games.alejandrocoria.mismatchedleggings.client.MismatchedLeggingsClientFabric"
+        ],
+        "jei_mod_plugin": [
+            "games.alejandrocoria.mismatchedleggings.compatibility.jei.MismatchedLeggingsJeiPlugin"
+        ],
+        "rei_client": [
+            "games.alejandrocoria.mismatchedleggings.compatibility.rei.MismatchedLeggingsReiClientPlugin"
+        ]
     },
-    "contact": { "sources": "${mod_sources}", "issues": "${mod_issues}" },
-    "breaks": {
-        "mismatchedboots": "<1.1.0"
-    },
+    "mixins": [
+        "mismatchedleggings.mixins.json",
+        "mismatchedleggings.mysticalagriculture.mixins.json",
+        "mismatchedleggings.recovery.mixins.json",
+        "mismatchedleggings.advancednetherite.mixins.json",
+        "mismatchedleggings.betternether.mixins.json",
+        "mismatchedleggings.createfly.mixins.json",
+        "mismatchedleggings.fabric.mixins.json"
+    ],
     "depends": {
         "mismatchedthings": ">=1.1.0 <2.0.0",
         "fabricloader": ">=${fabric_loader_version}",
         "fabric-api": ">=${fabric_api_min_version}",
         "minecraft": "${minecraft_version}",
         "java": ">=${java_version}"
+    },
+    "breaks": {
+        "mismatchedboots": "<1.1.0"
     }
 }
