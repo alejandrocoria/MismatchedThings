@@ -64,8 +64,9 @@ remain supplied by their upstream JARs; they are not separate catalog entries.
   with their required libraries. ATM: Compat supplies AllTheModium's Silent Gear
   materials and plates on both sides; it is an explicit optional integration,
   not a required dependency of either source mod.
-- Both clients add JEI and Legendary Tooltips with Iceberg and Prism. NeoForge
-  adds Athena only in the client, as required by Oritech. There is no REI.
+- Both clients add JEI. Fabric also adds Legendary Tooltips with Iceberg and
+  Prism. NeoForge adds Athena only in the client, as required by Oritech.
+  There is no REI.
 
 The shared pins also serve maintained tests; Boots and Leggings use the same
 BetterX publications as these runs. A complete collection starting successfully
