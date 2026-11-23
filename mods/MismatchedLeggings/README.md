@@ -112,6 +112,7 @@ Build both loader artifacts with `:MismatchedLeggings:Fabric:assemble` and
 For promotional photos and Replay Mod recordings, use the separate
 [shared Fabric media client](../../DevelopmentRuns/media/README.md), not the ordinary indev client.
 
+The publication entry is `:MismatchedLeggings:publishMod` (both loaders).
 The packaged product verification entry is `:MismatchedLeggings:verifyProduct`;
 its required inputs and coverage are documented in the runtime guide.
 
@@ -125,7 +126,15 @@ New compatibilities belong in a separate generated section, not duplicate `Added
 entries. Only compatibilities added in that release belong there; an empty loader
 list must omit the entire section.
 
-Leggings does not yet have release templates, new-compatibility fragments or
-publication configuration. Aligning that workflow with
-[Boots](../MismatchedBoots/README.md#release-changelogs) is separate release-preparation
-work; the format above already applies, without introducing publication tasks here.
+[doc/changelog.md](doc/changelog.md) is the shared release template. The
+[Fabric](doc/compatibility/fabric.md) and [NeoForge](doc/compatibility/neoforge.md)
+fragments contain only Markdown list entries for compatibility added in the
+release being prepared, not a cumulative catalog. Replace their contents for
+each release; leave a fragment empty when that loader has no new compatibility.
+
+Each loader's `processDocs` task inserts its fragment under `Added compatibility`,
+with no blank line between the heading and list. An empty or whitespace-only
+fragment omits the entire section. Both CurseForge and Modrinth publication
+tasks depend on this generation and use the resulting `build/doc/changelog.md`.
+To preview both changelogs without publishing, run
+`./gradlew :MismatchedLeggings:Fabric:processDocs :MismatchedLeggings:NeoForge:processDocs`.

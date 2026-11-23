@@ -29,8 +29,9 @@ under `:MismatchedBoots` such as `:MismatchedBoots:Fabric` and
 in [mod.properties](mods/MismatchedBoots/mod.properties); root `gradle.properties`
 contains the technical baseline, not a default mod identity.
 
-Publication is mod-scoped: `:MismatchedBoots:publishMod`; there is no root
-`publishMod` task. Boots' package checks and startup/network orchestration
+Publication is mod-scoped: `:MismatchedBoots:publishMod` or
+`:MismatchedLeggings:publishMod`; there is no root `publishMod` task.
+Boots' package checks and startup/network orchestration
 belong to `:MismatchedBoots`, with outputs in that mod's `build/` directory.
 The shared [test artifact catalog and resolver](mods/MismatchedThings/RuntimeTests/README.md#third-party-test-artifacts)
 belong to `:MismatchedThings`, with staging in its `build/test-mods/` directory.

@@ -18,6 +18,19 @@ evaluationDependsOn(':MismatchedThings')
 apply from: 'gradle/packaging.gradle'
 apply from: 'gradle/product-verification.gradle'
 
+def modPath = mismatchedModProject.path
+
+tasks.register("publishMod") {
+    group = "release"
+    description = "Publishes Fabric and NeoForge builds to CurseForge and Modrinth."
+    dependsOn(
+            "${modPath}:Fabric:publishCurseForge",
+            "${modPath}:NeoForge:publishCurseForge",
+            "${modPath}:Fabric:modrinth",
+            "${modPath}:NeoForge:modrinth"
+    )
+}
+
 // The shared optional API has identical bytecode in the pinned loader artifacts.
 ['Common', 'Fabric', 'NeoForge'].each { name ->
     project(name).pluginManager.withPlugin('java-library') {
