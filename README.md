@@ -12,6 +12,8 @@ This branch targets Minecraft 26.1.2 with Fabric and NeoForge.
   leggings behavior, anvil, crafting donor repair, grindstone, source-wise smithing
   missing-source recovery and optional JEI/REI integration are implemented;
   automated product checks and consolidated owner acceptance are complete.
+- [Mismatched Helmets](mods/MismatchedHelmets/README.md) is in development;
+  standalone builds and development runs are available on both loaders.
 - [MismatchedThings core](mods/MismatchedThings/README.md) owns the shared
   workbench and small shared config, tooltip and composition utilities. It is
   bundled inside each armor product artifact; no separate download is needed.
@@ -19,8 +21,8 @@ This branch targets Minecraft 26.1.2 with Fabric and NeoForge.
 ## Development
 
 The optional [joint development runs](DevelopmentRuns/README.md) provide Fabric
-and NeoForge clients/servers with all current family projects and pinned armor
-compatibility mods, plus JEI-only clients. Individual product runs remain available.
+and NeoForge clients/servers with Boots, Leggings and pinned armor compatibility
+mods, plus JEI-only clients. Individual product runs remain available.
 
 Run Gradle from this repository root using the checked-in wrapper. Boots sources,
 resources and test fixtures live under `mods/MismatchedBoots/`, with projects

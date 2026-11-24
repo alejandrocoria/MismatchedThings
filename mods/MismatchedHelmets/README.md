@@ -1,11 +1,17 @@
 # Mismatched Helmets
 
-Planned independent helmet-composition mod for Minecraft 26.1.2 on Fabric and
-NeoForge, alongside Mismatched Boots and Mismatched Leggings.
+Independent helmet-composition mod in development for Minecraft 26.1.2 on
+Fabric and NeoForge.
 
-This directory currently reserves the product's place in the monorepo. It has no
-implementation, Gradle projects, runnable clients or published artifacts yet.
+The development build currently includes the shared Mismatched Workbench.
+Helmet composition is planned for a later stage.
 
-The intended scope is helmet armor, not every item that can occupy the head slot.
-The existing MismatchedThings workbench and shared utilities are the starting
-point; the product's data and behavior will remain independently owned.
+## Development
+
+Import the root Gradle project in IntelliJ to use the MismatchedHelmets Fabric
+and NeoForge client and server configurations. Each loader keeps its own
+`runs/client` and `runs/server` directories under this mod.
+
+Build the two artifacts from the repository root with
+`:MismatchedHelmets:Fabric:assemble` and `:MismatchedHelmets:NeoForge:assemble`.
+Both bundle MismatchedThings and can run independently of Boots and Leggings.

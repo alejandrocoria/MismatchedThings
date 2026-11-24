@@ -4,6 +4,10 @@
     "package": "games.alejandrocoria.helmetprobe.mixin",
     "compatibilityLevel": "JAVA_25",
     "mixins": ["TurtleRecognitionMixin"],
-    "client": ["WindowVisibilityMixin", "ArmorLayerMixin", "RendererReloadMixin"],
+    "client": [
+        "ArmorLayerMixin",
+        "RendererReloadMixin",
+        "WindowVisibilityMixin"
+    ],
     "injectors": {"defaultRequire": 1}
 }
