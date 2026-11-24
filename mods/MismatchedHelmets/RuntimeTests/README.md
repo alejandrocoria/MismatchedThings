@@ -1,6 +1,7 @@
 # Mismatched Helmets runtime tests
 
-Run the source data, equipment and pair composition checks from the repository root.
+Run the source data, equipment, composition and workbench transaction checks
+from the repository root.
 
 ```powershell
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:Fabric:runStructureServer :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer
@@ -10,6 +11,23 @@ Each check uses a dedicated server and installs the corresponding packaged
 Helmets JAR in a disposable instance under
 `RuntimeTests/<loader>/build/run/<loader-version>/structure/`. The server
 log and `structure.ok` marker are in that instance.
+
+## Dedicated client and server
+
+For each loader, start `runWorkbenchServer` in one terminal. Once the server
+has started, run `runWorkbenchClient` in another. Both tasks exit after two
+sessions on the same dedicated server. The fixture loads the packaged Boots,
+Leggings and Helmets builds and runs the client hidden and muted.
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:Fabric:runWorkbenchServer
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:Fabric:runWorkbenchClient
+```
+
+Use `NeoForge` in the task path for that loader. Both commands accept
+`-PhelmetsWorkbenchPort=25595` for the loopback port. The logs and
+`connection.ok` markers are under
+`RuntimeTests/<loader>/build/run/<loader-version>/workbench-connection/`.
 
 For client tests, follow the shared
 [client window contract](../../MismatchedThings/RuntimeTests/README.md#client-window-contract).

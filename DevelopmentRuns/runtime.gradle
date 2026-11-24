@@ -11,7 +11,7 @@ repositories {
 
 // Explicit family membership; loader outputs already contain each product's Common code.
 ext.familyProjects = [mismatchedthings: 'MismatchedThings', mismatchedboots: 'MismatchedBoots',
-                      mismatchedleggings: 'MismatchedLeggings'].collectEntries { id, product ->
+                      mismatchedleggings: 'MismatchedLeggings', mismatchedhelmets: 'MismatchedHelmets'].collectEntries { id, product ->
     def member = project(":${product}:${project.name}")
     evaluationDependsOn(member.path)
     [(id): member]

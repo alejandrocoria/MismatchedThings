@@ -1,0 +1,71 @@
+import java.nio.file.Files
+import java.time.Duration
+
+def baseline = project.name == 'Fabric' ? fabric_loader_version : neoforge_version
+ext.workbenchConnection = layout.buildDirectory.dir("run/${baseline}/workbench-connection").get().asFile
+ext.workbenchConnectionPort = providers.gradleProperty('helmetsWorkbenchPort').getOrElse('25595')
+
+def products = ['MismatchedBoots', 'MismatchedLeggings', 'MismatchedHelmets'].collect { product ->
+    def member = project(":${product}:${project.name}")
+    evaluationDependsOn(member.path)
+    member
+}
+def archives = products.collect { it.tasks.named('jar').flatMap { jar -> jar.archiveFile } }
+def connection = workbenchConnection
+def port = workbenchConnectionPort
+
+['server', 'client'].each { endpoint ->
+    def run = new File(connection, endpoint)
+    def marker = new File(run, 'connection.ok')
+    def config = new File(run, 'config')
+    def prepare = tasks.register("prepareWorkbench${endpoint.capitalize()}") {
+        dependsOn products.collect { it.tasks.named('assemble') }
+        doLast {
+            def mods = new File(run, 'mods')
+            mods.mkdirs()
+            config.mkdirs()
+            def selected = archives.collect { it.get().asFile }
+            if (mods.listFiles().any { extra -> !selected.any { extra.name == it.name } }) {
+                throw new GradleException("Unexpected content in disposable Helmets connection mods: ${mods}")
+            }
+            copy {
+                from selected
+                into mods
+            }
+            Files.deleteIfExists(marker.toPath())
+            if (endpoint == 'server') {
+                ['server.ready', 'reconnect.ready', 'menu-0.ready', 'menu-1.ready'].each {
+                    Files.deleteIfExists(new File(connection, it).toPath())
+                }
+                new File(run, 'eula.txt').text = 'eula=true\n'
+                new File(run, 'server.properties').text = """online-mode=false
+server-ip=127.0.0.1
+server-port=${port}
+level-type=minecraft:flat
+generator-settings={"biome":"minecraft:plains","layers":[{"height":1,"block":"minecraft:bedrock"}],"structure_overrides":[]}
+view-distance=2
+simulation-distance=2
+"""
+                new File(config, 'mismatchedhelmets-attributes.toml').text =
+                        '[attributes]\nfallback="separate"\n[attributes."minecraft:armor"]\npolicy="maximum"\n'
+                new File(config, 'mismatchedhelmets-components.toml').text =
+                        '[durability]\npolicy="separate"\n[repair_cost]\npolicy="maximum"\n[components]\n'
+            } else {
+                new File(config, 'fml.toml').text = 'earlyWindowControl = false\n'
+                new File(run, 'options.txt').text = 'soundCategory_master:0.0\nnarrator:0\npauseOnLostFocus:false\n'
+                new File(config, 'mismatchedhelmets-attributes.toml').text =
+                        '[attributes]\nfallback="reject"\n[attributes."minecraft:armor"]\npolicy="reject"\n'
+            }
+        }
+    }
+    tasks.matching { it.name == "runWorkbench${endpoint.capitalize()}" }.configureEach {
+        group = 'verification'
+        dependsOn prepare
+        timeout = Duration.ofMinutes(4)
+        doLast {
+            if (!marker.isFile()) {
+                throw new GradleException("Helmets connection check failed. See ${run}/logs/latest.log")
+            }
+        }
+    }
+}

@@ -6,6 +6,7 @@ plugins {
 repositories { mavenCentral() }
 
 apply from: '../structure.gradle'
+apply from: '../workbench-connection.gradle'
 
 neoForge {
     version = neoforge_version
@@ -16,6 +17,23 @@ neoForge {
             disableIdeRun()
             gameDirectory = structureRun.asFile
             programArgument('--nogui')
+            jvmArgument('-Xmx1G')
+        }
+        workbenchServer {
+            server()
+            disableIdeRun()
+            gameDirectory = new File(workbenchConnection, 'server')
+            systemProperty('helmets.test.connection', 'true')
+            programArgument('--nogui')
+            jvmArgument('-Xmx1G')
+        }
+        workbenchClient {
+            client()
+            disableIdeRun()
+            gameDirectory = new File(workbenchConnection, 'client')
+            systemProperty('helmets.test.connection', 'true')
+            systemProperty('helmets.test.port', workbenchConnectionPort)
+            programArguments.addAll('--quickPlayMultiplayer', "127.0.0.1:${workbenchConnectionPort}", '--username', 'HelmetsCheck')
             jvmArgument('-Xmx1G')
         }
     }

@@ -2,12 +2,17 @@
     "schemaVersion": 1,
     "id": "helmets_structure_test",
     "version": "0.0.0",
-    "environment": "server",
     "entrypoints": {
         "main": [
             "games.alejandrocoria.mismatchedhelmets.test.StructureTestFabric"
+        ],
+        "client": [
+            "games.alejandrocoria.mismatchedhelmets.test.WorkbenchConnectionClientFabric"
         ]
     },
+    "mixins": [
+        "helmets-structure-test.mixins.json"
+    ],
     "depends": {
         "mismatchedhelmets": "*"
     }

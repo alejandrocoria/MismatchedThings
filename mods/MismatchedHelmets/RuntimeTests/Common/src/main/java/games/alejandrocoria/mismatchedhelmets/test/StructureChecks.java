@@ -68,7 +68,8 @@ final class StructureChecks {
             roundTrip(server, data);
             equipment(server, data);
             CompositionChecks.verify(server, expectedEffectiveLuck);
-            Files.writeString(Path.of("structure.ok"), "Helmets source data, equipment and composition checks passed\n");
+            WorkbenchChecks.verify(server);
+            Files.writeString(Path.of("structure.ok"), "Helmets source, equipment, composition and workbench checks passed\n");
         } catch (IOException | ReflectiveOperationException failure) {
             throw new IllegalStateException("Helmets checks failed", failure);
         } finally {

@@ -9,7 +9,7 @@ Run commands from the repository root:
 
 Reload the Gradle project in IntelliJ, then select **MismatchedThings — Fabric Media**.
 Both IntelliJ and `:DevelopmentRuns:Fabric:runMedia` prepare the packs, pinned
-Replay Mod and current family outputs before launching.
+Replay Mod and the current Things, Boots and Leggings outputs before launching.
 
 ## World setup
 
@@ -159,7 +159,7 @@ FFmpeg, elaborate camera paths or every Replay Mod control.
 
 The shared fixture lives under [src/test](src/test) and uses the Fabric
 client-GameTest bootstrap from Boots' runtime test project with the packaged
-Boots and Leggings artifacts. `verifyMediaRuntime` separately checks all current family outputs and
+Boots and Leggings artifacts. `verifyMediaRuntime` separately checks the selected product outputs and
 the absence of the joint compatibility selection on the interactive media classpath.
 
 These checks are not an exhaustive manual visual review of every equipped

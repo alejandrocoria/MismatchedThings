@@ -45,11 +45,13 @@ dependencies { clientRuntimeOnly clientDevelopmentMods }
 tasks.named('runClient') { dependsOn tasks.named('prepareClient') }
 tasks.named('runServer') { dependsOn tasks.named('prepareServer') }
 
-// Media shares the current family outputs, but not the joint client's external content mods.
+// The photo packs currently cover Boots and Leggings.
+ext.mediaFamilyProjects = familyProjects.findAll { id, member -> id != 'mismatchedhelmets' }
+ext.helmetsMediaExclusion = familyProjects.mismatchedhelmets.sourceSets.main.output
 sourceSets {
     media {
         compileClasspath += sourceSets.client.compileClasspath
-        runtimeClasspath += sourceSets.client.runtimeClasspath - commonDevelopmentMods - clientDevelopmentMods
+        runtimeClasspath += sourceSets.client.runtimeClasspath - commonDevelopmentMods - clientDevelopmentMods - helmetsMediaExclusion
     }
 }
 

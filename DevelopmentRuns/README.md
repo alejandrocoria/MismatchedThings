@@ -1,7 +1,8 @@
 # Joint development runs
 
 Persistent development clients and servers with current Mismatched Boots,
-Mismatched Leggings and the shared Things core, plus pinned compatibility mods.
+Mismatched Leggings, Mismatched Helmets and the shared Things core, plus pinned
+compatibility mods.
 Each family mod loads from its project output, once; rebuilding/copying release
 JARs manually is not required. This directory is tooling, not a published mod.
 
@@ -19,9 +20,8 @@ run configurations are generated alongside the existing per-product runs:
 
 The separate [Fabric media client](media/README.md) adds
 **MismatchedThings — Fabric Media** (`:DevelopmentRuns:Fabric:runMedia`) for
-family-wide screenshots and Replay Mod. It uses `Fabric/runs/media`, all current
-family outputs and the photo packs, without this environment's compatibility
-collection. Its appearance generator supplies boots and leggings together in
+screenshots and Replay Mod. It uses `Fabric/runs/media`, Boots, Leggings, Things
+and the photo packs. Its appearance generator supplies boots and leggings together in
 one labeled shulker box per source mod.
 
 Run Gradle commands from the repository root, for example:

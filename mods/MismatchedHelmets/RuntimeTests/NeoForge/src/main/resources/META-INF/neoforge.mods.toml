@@ -6,8 +6,11 @@ license="MIT"
     modId="helmets_structure_test"
     version="0.0.0"
 
+[[mixins]]
+    config="helmets-structure-test.mixins.json"
+
 [[dependencies.helmets_structure_test]]
     modId="mismatchedhelmets"
     type="required"
     ordering="AFTER"
-    side="SERVER"
+    side="BOTH"

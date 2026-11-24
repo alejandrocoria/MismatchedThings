@@ -18,10 +18,14 @@
     "entrypoints": {
         "main": [
             "games.alejandrocoria.mismatchedhelmets.MismatchedHelmetsFabric"
+        ],
+        "client": [
+            "games.alejandrocoria.mismatchedhelmets.client.MismatchedHelmetsClientFabric"
         ]
     },
     "mixins": [
-        "mismatchedhelmets.mixins.json"
+        "mismatchedhelmets.mixins.json",
+        "mismatchedhelmets.fabric.mixins.json"
     ],
     "depends": {
         "mismatchedthings": ">=1.1.0 <2.0.0",

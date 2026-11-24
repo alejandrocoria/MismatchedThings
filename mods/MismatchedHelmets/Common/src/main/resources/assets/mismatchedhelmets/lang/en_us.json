@@ -1,4 +1,5 @@
 {
     "item.mismatchedhelmets.mixed_helmet": "Mismatched Helmet",
-    "tooltip.mismatchedhelmets.mixed_helmet.invalid": "Invalid mixed helmet data"
+    "tooltip.mismatchedhelmets.mixed_helmet.invalid": "Invalid mixed helmet data",
+    "disconnect.mismatchedhelmets.protocol_mismatch": "Mismatched Helmets requires compatible network protocols on the client and server. Use matching Helmets builds."
 }

@@ -3,8 +3,9 @@
 Independent helmet-composition mod in development for Minecraft 26.1.2 on
 Fabric and NeoForge.
 
-The development build currently includes the shared Mismatched Workbench.
-Helmet composition is planned for a later stage.
+Combine two helmets in the shared Mismatched Workbench to get two mixed
+helmets with opposite orientations. The current build uses a temporary
+item model while rendering is in development.
 
 ## Development
 
@@ -15,5 +16,10 @@ and NeoForge client and server configurations. Each loader keeps its own
 Build the two artifacts from the repository root with
 `:MismatchedHelmets:Fabric:assemble` and `:MismatchedHelmets:NeoForge:assemble`.
 Both bundle MismatchedThings and can run independently of Boots and Leggings.
+
+The [joint development runs](../../DevelopmentRuns/README.md) load all three
+armor products. The server loads `config/mismatchedhelmets-attributes.toml`
+and `config/mismatchedhelmets-components.toml` when it starts. In singleplayer,
+the rules are loaded when the world opens.
 
 See the [runtime test guide](RuntimeTests/README.md) for dedicated-server checks.

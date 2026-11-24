@@ -247,7 +247,7 @@ tasks.register('prepareMediaClient') {
     group = 'media'
     description = 'Prepares the isolated media client, preserving its worlds, recordings and settings.'
     dependsOn prepareMediaPacks, mediaDatapack, prepareMediaReplay
-    dependsOn familyProjects.values().collect { it.tasks.named('classes') }
+    dependsOn mediaFamilyProjects.values().collect { it.tasks.named('classes') }
     dependsOn tasks.named('mediaClasses'), tasks.named('clientClasses')
     doLast {
         // Native/IDE discovery can include empty launcher output directories as well.
@@ -305,12 +305,15 @@ tasks.register('verifyMediaRuntime') {
     dependsOn tasks.named('prepareMediaClient')
     doLast {
         def classpath = sourceSets.media.runtimeClasspath.files
-        def familyOutputs = familyProjects.values().collectMany { it.sourceSets.main.output.files.toList() }
+        def familyOutputs = mediaFamilyProjects.values().collectMany { it.sourceSets.main.output.files.toList() }
         if (!classpath.containsAll(familyOutputs) || classpath.any { !it.exists() }) {
             throw new GradleException('Missing family or launcher output on the media classpath')
         }
         if (classpath.any { it in commonDevelopmentMods.files || it in clientDevelopmentMods.files }) {
             throw new GradleException('Joint compatibility mods leaked into the media classpath')
+        }
+        if (classpath.any { it in helmetsMediaExclusion.files }) {
+            throw new GradleException('Helmets development output leaked into the media classpath')
         }
         if (classpath.any { it.isFile() && it.name.toLowerCase(Locale.ROOT).startsWith('mismatched')
                 && it.name.endsWith('.jar') }) {
@@ -319,7 +322,7 @@ tasks.register('verifyMediaRuntime') {
         def report = layout.buildDirectory.file('development/media-classpath.txt').get().asFile
         report.parentFile.mkdirs()
         report.text = classpath.collect { it.absolutePath }.sort().join('\n') + '\n'
-        logger.lifecycle("Verified media isolation with ${familyProjects.size()} current family projects")
+        logger.lifecycle("Verified media isolation with ${mediaFamilyProjects.size()} current family projects")
     }
 }
 

@@ -9,6 +9,10 @@ public final class StructureTestFabric implements ModInitializer {
     @Override
     public void onInitialize() {
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, CompositionChecks.CHARGE_ID, CompositionChecks.CHARGE);
-        ServerTickEvents.END_SERVER_TICK.register(server -> StructureChecks.tick(server, 0));
+        if (Boolean.getBoolean("helmets.test.connection")) {
+            ServerTickEvents.END_SERVER_TICK.register(WorkbenchConnectionServer::tick);
+        } else {
+            ServerTickEvents.END_SERVER_TICK.register(server -> StructureChecks.tick(server, 0));
+        }
     }
 }

@@ -9,6 +9,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -21,7 +22,14 @@ public final class StructureTestNeoForge {
         components.register(CompositionChecks.CHARGE_ID.getPath(), () -> CompositionChecks.CHARGE);
         components.register(bus);
         NeoForge.EVENT_BUS.addListener(StructureTestNeoForge::effectiveAttributes);
-        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> StructureChecks.tick(event.getServer(), 3));
+        if (Boolean.getBoolean("helmets.test.connection")) {
+            NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> WorkbenchConnectionServer.tick(event.getServer()));
+            if (FMLEnvironment.getDist().isClient()) {
+                WorkbenchConnectionClientNeoForge.register();
+            }
+        } else {
+            NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> StructureChecks.tick(event.getServer(), 3));
+        }
     }
 
     private static void effectiveAttributes(ItemAttributeModifierEvent event) {
