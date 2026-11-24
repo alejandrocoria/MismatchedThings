@@ -62,3 +62,9 @@ project(':MismatchedLeggings').projectDir = file('mods/MismatchedLeggings')
 }
 
 include('DevelopmentRuns', 'DevelopmentRuns:Fabric', 'DevelopmentRuns:NeoForge')
+
+if (providers.gradleProperty('helmetsSpike').map { it.toBoolean() }.getOrElse(false)) {
+    include('HelmetsSpike')
+    project(':HelmetsSpike').projectDir = file('spikes/helmets')
+    include('HelmetsSpike:Fabric', 'HelmetsSpike:NeoForge')
+}

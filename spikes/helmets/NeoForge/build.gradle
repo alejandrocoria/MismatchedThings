@@ -1,0 +1,37 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+repositories { mavenCentral() }
+neoForge { version = neoforge_version }
+
+apply from: '../runtime.gradle'
+
+neoForge {
+    mods { helmet_probe { sourceSet sourceSets.main } }
+    runs {
+        probeServer {
+            server()
+            disableIdeRun()
+            gameDirectory = probeRun.dir('server').asFile
+            systemProperty('helmet.probe.report', probeReport.asFile.absolutePath)
+            systemProperty('helmet.probe.family', probeFamily.toString())
+            programArgument('--nogui')
+            jvmArgument('-Xmx1G')
+        }
+        probeClient {
+            client()
+            disableIdeRun()
+            gameDirectory = probeRun.dir('client').asFile
+            systemProperty('helmet.probe.report', probeReport.asFile.absolutePath)
+            systemProperty('helmet.probe.family', probeFamily.toString())
+            programArgument('--quickPlaySingleplayer')
+            programArgument('helmet-probe')
+            jvmArgument('-Xmx1G')
+        }
+    }
+}
+
+tasks.named('runProbeServer') { dependsOn 'prepareProbeServer' }
+tasks.named('runProbeClient') { dependsOn 'prepareProbeClient' }

@@ -1,0 +1,95 @@
+import java.util.concurrent.TimeUnit
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version)
+version = '0.0.0-probe'
+group = 'games.alejandrocoria.helmetprobe'
+sourceSets.main.java.srcDir '../Common/src/main/java'
+sourceSets.main.resources.srcDir '../Common/src/main/resources'
+
+def loader = project.name
+def baseline = loader == 'Fabric' ? fabric_loader_version : neoforge_version
+ext.probeFamily = providers.gradleProperty('helmetsFamily').map { it.toBoolean() }.getOrElse(false)
+def mode = probeFamily ? 'family' : 'standalone'
+ext.probeRun = layout.buildDirectory.dir("run/${baseline}/${mode}").get()
+ext.probeReport = layout.buildDirectory.dir("reports/${baseline}/${mode}").get()
+def core = project(":MismatchedThings:${loader}")
+def boots = project(":MismatchedBoots:${loader}")
+def legs = project(":MismatchedLeggings:${loader}")
+[core, boots, legs].each { evaluationDependsOn(it.path) }
+def witnesses = [core, boots, legs].collect { it.tasks.named('jar').flatMap { task -> task.archiveFile } }
+dependencies.add('compileOnly', files(witnesses))
+def artifacts = probeFamily ? witnesses.drop(1) : witnesses.take(1)
+
+['server', 'client'].each { phase ->
+    tasks.register("prepareProbe${phase.capitalize()}") {
+        dependsOn tasks.named('classes'), files(artifacts)
+        doLast {
+            def directory = probeRun.dir(phase).asFile
+            def mods = new File(directory, 'mods')
+            mods.mkdirs()
+            def selected = artifacts.collect { it.get().asFile }
+            if (mods.listFiles().any { file -> !selected.any { it.name == file.name } }) {
+                throw new GradleException("Unexpected artifact in disposable helmet probe: ${mods}")
+            }
+            copy { from selected; into mods }
+            probeReport.asFile.mkdirs()
+            new File(probeReport.asFile, "${phase}.ok").delete()
+            new File(probeReport.asFile, "${phase}.failure.txt").delete()
+            new File(directory, 'config').mkdirs()
+            new File(directory, 'config/fml.toml').text = 'earlyWindowControl = false\n'
+            if (phase == 'client') {
+                def seed = probeRun.dir('server/helmet-probe').asFile
+                if (!new File(seed, 'level.dat').isFile()) { throw new GradleException('Run the probe server first') }
+                copy { from seed; into new File(directory, 'saves/helmet-probe') }
+                new File(directory, 'options.txt').text = 'soundCategory_master:0.0\nnarrator:0\npauseOnLostFocus:false\nguiScale:2\n'
+            } else {
+                new File(directory, 'eula.txt').text = 'eula=true\n'
+                new File(directory, 'server.properties').text = '''online-mode=false
+server-ip=127.0.0.1
+server-port=0
+level-name=helmet-probe
+view-distance=2
+simulation-distance=2
+max-tick-time=-1
+level-type=minecraft:flat
+generator-settings={"biome":"minecraft:plains","layers":[{"height":1,"block":"minecraft:bedrock"}],"structure_overrides":[]}
+'''
+            }
+        }
+    }
+}
+
+def owner = project.path
+def launcher = rootProject.file('gradlew.bat')
+def directory = rootProject.projectDir
+def offline = gradle.startParameter.offline
+tasks.register('verifyProbe') {
+    group = 'verification'
+    description = 'Runs the opt-in helmet admission, native effect and hidden rendering spike.'
+    doLast {
+        def logs = layout.buildDirectory.dir("verification/${baseline}/${mode}").get().asFile
+        logs.mkdirs()
+        ['server', 'client'].each { phase ->
+            def log = new File(logs, "${phase}.log")
+            def args = [launcher.absolutePath, '--no-daemon', '--console=plain', '-Dorg.gradle.jvmargs=-Xmx768m',
+                        "${owner}:runProbe${phase.capitalize()}", '-PhelmetsSpike=true', "-PhelmetsFamily=${probeFamily}"]
+            if (offline) { args.add('--offline') }
+            if (loader == 'NeoForge') { args.add("-Pneoforge_version=${baseline}") }
+            logger.lifecycle("Helmet spike ${loader}/${baseline}/${mode}/${phase}")
+            def process = new ProcessBuilder(['cmd.exe', '/d', '/c'] + args.collect { it.toString() })
+                    .directory(directory).redirectErrorStream(true).redirectOutput(log).start()
+            try {
+                if (!process.waitFor(300, TimeUnit.SECONDS)) { throw new GradleException("Probe timed out: ${log}") }
+                if (process.exitValue() != 0 || !new File(probeReport.asFile, "${phase}.ok").isFile()
+                        || new File(probeReport.asFile, "${phase}.failure.txt").exists()) {
+                    throw new GradleException("Probe failed: ${log}")
+                }
+            } finally {
+                if (process.isAlive()) {
+                    process.toHandle().descendants().forEach { it.destroyForcibly() }
+                    process.destroyForcibly()
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,11 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+    modId="helmet_probe"
+    version="0.0.0-probe"
+    displayName="Helmet research fixture"
+
+[[mixins]]
+    config="helmet-probe.mixins.json"

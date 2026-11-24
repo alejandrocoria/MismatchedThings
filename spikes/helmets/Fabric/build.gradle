@@ -1,0 +1,44 @@
+plugins {
+    id 'java-library'
+    id 'net.fabricmc.fabric-loom'
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.fabricmc.net' }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+}
+
+apply from: '../runtime.gradle'
+
+loom {
+    mixin { useLegacyMixinAp = false }
+    mods { helmet_probe { sourceSet sourceSets.main } }
+    runs {
+        configureEach { ideConfigGenerated(false) }
+        probeServer {
+            server()
+            runDir(project.relativePath(probeRun.dir('server').asFile))
+            property('helmet.probe.report', probeReport.asFile.absolutePath)
+            property('helmet.probe.family', probeFamily.toString())
+            programArg('--nogui')
+            vmArg('-Xmx1G')
+        }
+        probeClient {
+            client()
+            runDir(project.relativePath(probeRun.dir('client').asFile))
+            property('helmet.probe.report', probeReport.asFile.absolutePath)
+            property('helmet.probe.family', probeFamily.toString())
+            programArgs('--quickPlaySingleplayer', 'helmet-probe')
+            vmArg('-Xmx1G')
+        }
+    }
+}
+
+tasks.named('runProbeServer') { dependsOn 'prepareProbeServer' }
+tasks.named('runProbeClient') { dependsOn 'prepareProbeClient' }

@@ -1,0 +1,9 @@
+{
+    "required": true,
+    "minVersion": "0.8.5",
+    "package": "games.alejandrocoria.helmetprobe.mixin",
+    "compatibilityLevel": "JAVA_25",
+    "mixins": ["TurtleRecognitionMixin"],
+    "client": ["WindowVisibilityMixin", "ArmorLayerMixin", "RendererReloadMixin"],
+    "injectors": {"defaultRequire": 1}
+}
