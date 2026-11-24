@@ -1,0 +1,53 @@
+import java.nio.file.Files
+import java.time.Duration
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version)
+sourceSets.main.java.srcDir '../Common/src/main/java'
+
+def product = project(":MismatchedHelmets:${project.name}")
+evaluationDependsOn(product.path)
+def productJar = product.tasks.named('jar').flatMap { it.archiveFile }
+dependencies.add('compileOnly', files(productJar))
+
+def baseline = project.name == 'Fabric' ? fabric_loader_version : neoforge_version
+ext.structureRun = layout.buildDirectory.dir("run/${baseline}/structure").get()
+def runDirectory = structureRun.asFile
+def marker = new File(runDirectory, 'structure.ok')
+
+def prepare = tasks.register('prepareStructureServer') {
+    dependsOn product.tasks.named('assemble')
+    doLast {
+        def archive = productJar.get().asFile
+        def mods = new File(runDirectory, 'mods')
+        mods.mkdirs()
+        if (mods.listFiles().any { it.name != archive.name }) {
+            throw new GradleException("Unexpected content in Helmets test mods directory: ${mods}")
+        }
+        copy {
+            from archive
+            into mods
+        }
+        Files.deleteIfExists(marker.toPath())
+        new File(runDirectory, 'eula.txt').text = 'eula=true\n'
+        new File(runDirectory, 'server.properties').text = '''online-mode=false
+server-ip=127.0.0.1
+server-port=0
+level-type=minecraft:flat
+generator-settings={"biome":"minecraft:plains","layers":[{"height":1,"block":"minecraft:bedrock"}],"structure_overrides":[]}
+view-distance=2
+simulation-distance=2
+'''
+    }
+}
+
+tasks.matching { it.name == 'runStructureServer' }.configureEach {
+    group = 'verification'
+    description = 'Checks source data and equipment rules using the packaged Helmets mod.'
+    dependsOn prepare
+    timeout = Duration.ofMinutes(3)
+    doLast {
+        if (!marker.isFile()) {
+            throw new GradleException("Helmets structure checks did not pass. See ${runDirectory}/logs/latest.log")
+        }
+    }
+}

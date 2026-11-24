@@ -15,3 +15,5 @@ and NeoForge client and server configurations. Each loader keeps its own
 Build the two artifacts from the repository root with
 `:MismatchedHelmets:Fabric:assemble` and `:MismatchedHelmets:NeoForge:assemble`.
 Both bundle MismatchedThings and can run independently of Boots and Leggings.
+
+See the [runtime test guide](RuntimeTests/README.md) for dedicated-server checks.

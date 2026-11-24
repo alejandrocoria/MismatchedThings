@@ -63,7 +63,7 @@ project(':MismatchedLeggings').projectDir = file('mods/MismatchedLeggings')
 
 include('MismatchedHelmets')
 project(':MismatchedHelmets').projectDir = file('mods/MismatchedHelmets')
-['Common', 'Fabric', 'NeoForge'].each { path ->
+['Common', 'Fabric', 'NeoForge', 'RuntimeTests:Fabric', 'RuntimeTests:NeoForge'].each { path ->
     include("MismatchedHelmets:${path}")
 }
 

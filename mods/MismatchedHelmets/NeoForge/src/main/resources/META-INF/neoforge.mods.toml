@@ -12,6 +12,9 @@ issueTrackerURL="${mod_issues}"
     authors="${mod_author}"
     description="${mod_description}"
 
+[[mixins]]
+    config="mismatchedhelmets.mixins.json"
+
 [[dependencies.${mod_id}]]
     modId="mismatchedthings"
     type="required"
