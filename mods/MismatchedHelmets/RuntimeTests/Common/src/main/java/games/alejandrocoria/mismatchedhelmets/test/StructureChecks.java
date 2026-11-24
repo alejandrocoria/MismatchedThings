@@ -40,7 +40,7 @@ final class StructureChecks {
     private StructureChecks() {
     }
 
-    static void tick(MinecraftServer server) {
+    static void tick(MinecraftServer server, double expectedEffectiveLuck) {
         if (!server.isDedicatedServer() || ran) {
             return;
         }
@@ -67,7 +67,8 @@ final class StructureChecks {
             rejectNestedData(server, data);
             roundTrip(server, data);
             equipment(server, data);
-            Files.writeString(Path.of("structure.ok"), "Helmets source data and equipment checks passed\n");
+            CompositionChecks.verify(server, expectedEffectiveLuck);
+            Files.writeString(Path.of("structure.ok"), "Helmets source data, equipment and composition checks passed\n");
         } catch (IOException | ReflectiveOperationException failure) {
             throw new IllegalStateException("Helmets checks failed", failure);
         } finally {
@@ -214,7 +215,7 @@ final class StructureChecks {
         return stack;
     }
 
-    private static void require(boolean condition, String message) {
+    static void require(boolean condition, String message) {
         if (!condition) {
             throw new AssertionError(message);
         }

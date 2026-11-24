@@ -7,9 +7,12 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class HelmetsContent {
     public static final String MOD_ID = "mismatchedhelmets";
+    public static final Logger LOG = LoggerFactory.getLogger(MOD_ID);
     public static final Identifier MIXED_HELMET_ID = Identifier.fromNamespaceAndPath(MOD_ID, "mixed_helmet");
     public static final Identifier MIXED_HELMET_DATA_ID = Identifier.fromNamespaceAndPath(MOD_ID, "mixed_helmet_data");
 

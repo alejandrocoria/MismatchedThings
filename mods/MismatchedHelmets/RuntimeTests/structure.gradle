@@ -5,9 +5,12 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(java_version)
 sourceSets.main.java.srcDir '../Common/src/main/java'
 
 def product = project(":MismatchedHelmets:${project.name}")
+def core = project(":MismatchedThings:${project.name}")
 evaluationDependsOn(product.path)
+evaluationDependsOn(core.path)
 def productJar = product.tasks.named('jar').flatMap { it.archiveFile }
-dependencies.add('compileOnly', files(productJar))
+def coreJar = core.tasks.named('jar').flatMap { it.archiveFile }
+dependencies.add('compileOnly', files(productJar, coreJar))
 
 def baseline = project.name == 'Fabric' ? fabric_loader_version : neoforge_version
 ext.structureRun = layout.buildDirectory.dir("run/${baseline}/structure").get()
@@ -42,7 +45,7 @@ simulation-distance=2
 
 tasks.matching { it.name == 'runStructureServer' }.configureEach {
     group = 'verification'
-    description = 'Checks source data and equipment rules using the packaged Helmets mod.'
+    description = 'Checks source data, equipment rules and pair composition using the packaged Helmets mod.'
     dependsOn prepare
     timeout = Duration.ofMinutes(3)
     doLast {

@@ -1,6 +1,6 @@
 # Mismatched Helmets runtime tests
 
-Run the source data and equipment checks from the repository root.
+Run the source data, equipment and pair composition checks from the repository root.
 
 ```powershell
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:Fabric:runStructureServer :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer

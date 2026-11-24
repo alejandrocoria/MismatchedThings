@@ -1,12 +1,36 @@
 package games.alejandrocoria.mismatchedhelmets.test;
 
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Items;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 @Mod("helmets_structure_test")
 public final class StructureTestNeoForge {
-    public StructureTestNeoForge() {
-        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> StructureChecks.tick(event.getServer()));
+    public StructureTestNeoForge(IEventBus bus) {
+        var components = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, CompositionChecks.CHARGE_ID.getNamespace());
+        components.register(CompositionChecks.CHARGE_ID.getPath(), () -> CompositionChecks.CHARGE);
+        components.register(bus);
+        NeoForge.EVENT_BUS.addListener(StructureTestNeoForge::effectiveAttributes);
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> StructureChecks.tick(event.getServer(), 3));
+    }
+
+    private static void effectiveAttributes(ItemAttributeModifierEvent event) {
+        var stack = event.getItemStack();
+        if (stack.is(Items.IRON_HELMET) && stack.has(CompositionChecks.CHARGE)) {
+            // The adapter's query copy must keep this mutation out of the output.
+            stack.set(DataComponents.CUSTOM_NAME, Component.literal("Modified during attribute query"));
+            event.addModifier(Attributes.LUCK, new AttributeModifier(CompositionChecks.EFFECTIVE_ID,
+                    6, AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.HEAD);
+        }
     }
 }
