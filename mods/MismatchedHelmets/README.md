@@ -4,8 +4,8 @@ Independent helmet-composition mod in development for Minecraft 26.1.2 on
 Fabric and NeoForge.
 
 Combine two helmets in the shared Mismatched Workbench to get two mixed
-helmets with opposite orientations. The current build uses a temporary
-item model while rendering is in development.
+helmets with opposite orientations. The equipped helmets show both sources.
+The inventory and held item still use a temporary model.
 
 ## Development
 

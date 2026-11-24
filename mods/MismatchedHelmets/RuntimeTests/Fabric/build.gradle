@@ -16,6 +16,7 @@ dependencies {
 
 apply from: '../structure.gradle'
 apply from: '../workbench-connection.gradle'
+apply from: '../equipped.gradle'
 
 loom {
     mods { helmets_structure_test { sourceSet sourceSets.main } }
@@ -40,6 +41,13 @@ loom {
             property('helmets.test.connection', 'true')
             property('helmets.test.port', workbenchConnectionPort)
             programArgs('--quickPlayMultiplayer', "127.0.0.1:${workbenchConnectionPort}", '--username', 'HelmetsCheck')
+            vmArg('-Xmx1G')
+        }
+        equippedClient {
+            client()
+            runDir(project.relativePath(equippedRun))
+            property('helmets.test.equipped', 'true')
+            programArgs('--quickPlaySingleplayer', 'equipped')
             vmArg('-Xmx1G')
         }
     }

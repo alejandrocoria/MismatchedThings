@@ -1,0 +1,166 @@
+package games.alejandrocoria.mismatchedhelmets.test;
+
+import games.alejandrocoria.mismatchedhelmets.composition.MixedHelmetFactory;
+import games.alejandrocoria.mismatchedhelmets.config.CompositionRules;
+import games.alejandrocoria.mismatchedthings.api.MismatchedWorkbench;
+import games.alejandrocoria.mismatchedthings.api.WorkbenchInput;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.entity.state.ArmorStandRenderState;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.entity.state.ZombieRenderState;
+import net.minecraft.core.Rotations;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.world.item.equipment.trim.ArmorTrim;
+import net.minecraft.world.item.equipment.trim.TrimMaterials;
+import net.minecraft.world.item.equipment.trim.TrimPatterns;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.List;
+
+final class EquippedScene extends Screen {
+    private final List<Example> examples;
+    private int frames;
+
+    EquippedScene(Minecraft client, SiblingEquipment siblings) {
+        super(Component.literal("Equipped mixed helmets"));
+        var iron = new ItemStack(Items.IRON_HELMET);
+        var gold = new ItemStack(Items.GOLDEN_HELMET);
+        var missing = withoutAsset();
+        var dyed = mix(dyedLeather(client), gold);
+        dyed.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+
+        var swimming = player(client, mix(new ItemStack(Items.TURTLE_HELMET), iron));
+        swimming.swimAmount = 1;
+        swimming.isVisuallySwimming = true;
+        swimming.xRot = -22;
+        swimming.yRot = 30;
+        var crouching = player(client, mix(gold, iron));
+        crouching.isCrouching = true;
+        crouching.yRot = -36;
+        crouching.xRot = 18;
+        var baby = new ZombieRenderState();
+        baby.entityType = EntityType.ZOMBIE;
+        baby.isBaby = true;
+        baby.yRot = 30;
+        baby.headEquipment = mix(iron, gold);
+
+        examples = List.of(
+                new Example("Iron / gold", player(client, mix(iron, gold))),
+                new Example("Gold / iron", player(client, mix(gold, iron))),
+                new Example("Dye / trim / foil", player(client, dyed)),
+                new Example("Crouch + turn", crouching),
+                new Example("Swimming", swimming),
+                new Example("Baby zombie", baby),
+                new Example("Small stand", stand(mix(iron, gold), true)),
+                new Example("Left owner", stand(mix(gold, missing), false)),
+                new Example("Neutral", stand(mix(missing, gold), false)));
+
+        for (var example : examples) {
+            var state = example.state();
+            state.legsEquipment = siblings.leggings();
+            state.feetEquipment = siblings.boots();
+        }
+    }
+
+    private static AvatarRenderState player(Minecraft client, ItemStack helmet) {
+        var player = client.player;
+        var original = player.getItemBySlot(EquipmentSlot.HEAD);
+        var dispatcher = client.getEntityRenderDispatcher();
+        try {
+            player.setItemSlot(EquipmentSlot.HEAD, helmet);
+            var state = (AvatarRenderState) dispatcher.extractEntity(player, 1);
+            state.bodyRot = 0;
+            state.yRot = 0;
+            state.xRot = 0;
+            return state;
+        } finally {
+            player.setItemSlot(EquipmentSlot.HEAD, original);
+        }
+    }
+
+    private static ArmorStandRenderState stand(ItemStack helmet, boolean small) {
+        var state = new ArmorStandRenderState();
+        state.entityType = EntityType.ARMOR_STAND;
+        state.headEquipment = helmet;
+        state.headPose = new Rotations(16, 33, -6);
+        state.bodyPose = new Rotations(-10, -13, 6);
+        state.isSmall = small;
+        state.isBaby = small;
+        return state;
+    }
+
+    static ItemStack withoutAsset() {
+        var stack = new ItemStack(Items.IRON_HELMET);
+        stack.set(DataComponents.EQUIPPABLE, Equippable.builder(EquipmentSlot.HEAD).build());
+        return stack;
+    }
+
+    static ItemStack dyedLeather(Minecraft client) {
+        var leather = new ItemStack(Items.LEATHER_HELMET);
+        leather.set(DataComponents.DYED_COLOR, new DyedItemColor(0x3366CC));
+        var registries = client.level.registryAccess();
+        leather.set(DataComponents.TRIM, new ArmorTrim(
+                registries.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.IRON),
+                registries.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SENTRY)));
+        return leather;
+    }
+
+    static ItemStack mix(ItemStack left, ItemStack right) {
+        return MixedHelmetFactory.createPair(left, right, CompositionRules.defaults()).primary();
+    }
+
+    static SiblingEquipment siblings(MinecraftServer server) {
+        return new SiblingEquipment(assemble(server, Items.DIAMOND_LEGGINGS, Items.LEATHER_LEGGINGS),
+                assemble(server, Items.NETHERITE_BOOTS, Items.CHAINMAIL_BOOTS));
+    }
+
+    private static ItemStack assemble(MinecraftServer server, Item first, Item second) {
+        var level = server.overworld();
+        var input = new WorkbenchInput(new ItemStack(first), new ItemStack(second));
+        var pair = level.recipeAccess().getRecipeFor(MismatchedWorkbench.recipeType(), input, level)
+                .orElseThrow().value().assemblePair(input, level.registryAccess());
+        StructureChecks.require(pair.isComplete(), "Sibling armor workbench recipe did not produce a pair");
+        return pair.primary();
+    }
+
+    int frames() {
+        return frames;
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        graphics.fill(0, 0, width, height, 0xFF20252C);
+        int cellWidth = width / 3;
+        int cellHeight = height / 3;
+        for (int index = 0; index < examples.size(); index++) {
+            int x = index % 3 * cellWidth;
+            int y = index / 3 * cellHeight;
+            var example = examples.get(index);
+            graphics.text(font, example.label(), x + 5, y + 5, 0xFFFFFFFF, false);
+            graphics.entity(example.state(), Math.min(55, (cellHeight - 14) / 2), new Vector3f(0, 1.1F, 0),
+                    new Quaternionf().rotateZ((float) Math.PI), new Quaternionf(),
+                    x + 4, y + 15, x + cellWidth - 4, y + cellHeight - 4);
+        }
+        frames++;
+    }
+
+    record SiblingEquipment(ItemStack leggings, ItemStack boots) {
+    }
+
+    private record Example(String label, HumanoidRenderState state) {
+    }
+}

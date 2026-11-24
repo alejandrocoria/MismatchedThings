@@ -6,5 +6,10 @@
     "mixins": [
         "LivingEntityEquipmentMixin"
     ],
+    "client": [
+        "client.ArmorLayerMixin",
+        "client.ModelPartAccessor",
+        "client.RendererReloadMixin"
+    ],
     "injectors": { "defaultRequire": 1 }
 }

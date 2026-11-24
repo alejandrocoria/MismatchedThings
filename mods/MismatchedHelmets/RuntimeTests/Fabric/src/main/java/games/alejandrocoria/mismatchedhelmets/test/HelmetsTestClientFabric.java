@@ -1,0 +1,15 @@
+package games.alejandrocoria.mismatchedhelmets.test;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+
+public final class HelmetsTestClientFabric implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        if (Boolean.getBoolean("helmets.test.equipped")) {
+            ClientTickEvents.END_CLIENT_TICK.register(EquippedClient::tick);
+        } else {
+            ClientTickEvents.END_CLIENT_TICK.register(WorkbenchConnectionClient::tick);
+        }
+    }
+}

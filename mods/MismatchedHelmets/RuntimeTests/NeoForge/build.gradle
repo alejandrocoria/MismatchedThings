@@ -7,6 +7,7 @@ repositories { mavenCentral() }
 
 apply from: '../structure.gradle'
 apply from: '../workbench-connection.gradle'
+apply from: '../equipped.gradle'
 
 neoForge {
     version = neoforge_version
@@ -34,6 +35,14 @@ neoForge {
             systemProperty('helmets.test.connection', 'true')
             systemProperty('helmets.test.port', workbenchConnectionPort)
             programArguments.addAll('--quickPlayMultiplayer', "127.0.0.1:${workbenchConnectionPort}", '--username', 'HelmetsCheck')
+            jvmArgument('-Xmx1G')
+        }
+        equippedClient {
+            client()
+            disableIdeRun()
+            gameDirectory = equippedRun
+            systemProperty('helmets.test.equipped', 'true')
+            programArguments.addAll('--quickPlaySingleplayer', 'equipped')
             jvmArgument('-Xmx1G')
         }
     }

@@ -29,5 +29,17 @@ Use `NeoForge` in the task path for that loader. Both commands accept
 `connection.ok` markers are under
 `RuntimeTests/<loader>/build/run/<loader-version>/workbench-connection/`.
 
+## Equipped rendering
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:Fabric:runEquippedClient :MismatchedHelmets:RuntimeTests:NeoForge:runEquippedClient
+```
+
+The task copies a disposable world from the structure server and opens it in
+a hidden, muted client with the three packaged armor mods. It checks the head
+split, live model poses, native render passes, fallback and resource reload.
+Find `equipped.png`, `equipped.ok` and the client log under
+`RuntimeTests/<loader>/build/run/<loader-version>/equipped/`.
+
 For client tests, follow the shared
 [client window contract](../../MismatchedThings/RuntimeTests/README.md#client-window-contract).

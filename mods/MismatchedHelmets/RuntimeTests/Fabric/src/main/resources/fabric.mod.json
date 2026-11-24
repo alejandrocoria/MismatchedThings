@@ -7,7 +7,7 @@
             "games.alejandrocoria.mismatchedhelmets.test.StructureTestFabric"
         ],
         "client": [
-            "games.alejandrocoria.mismatchedhelmets.test.WorkbenchConnectionClientFabric"
+            "games.alejandrocoria.mismatchedhelmets.test.HelmetsTestClientFabric"
         ]
     },
     "mixins": [
