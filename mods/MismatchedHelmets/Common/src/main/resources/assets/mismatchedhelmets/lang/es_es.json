@@ -1,6 +1,9 @@
 {
     "item.mismatchedhelmets.mixed_helmet": "Casco mezclado",
     "tooltip.mismatchedhelmets.mixed_helmet.invalid": "Datos inválidos de casco mezclado",
+    "tooltip.mismatchedhelmets.mixed_helmet.suspended": "Casco inactivo: datos guardados no disponibles o incompatibles",
+    "tooltip.mismatchedhelmets.mixed_helmet.conflicted": "Casco inactivo: conflicto en los datos guardados",
+    "tooltip.mismatchedhelmets.mixed_helmet.quarantined": "Casco inactivo: datos ilegibles conservados",
     "tooltip.mismatchedhelmets.mixed_helmet.bare_hint": "Combina dos cascos en una %1$s",
     "tooltip.mismatchedhelmets.mixed_helmet.left": "Izquierda:",
     "tooltip.mismatchedhelmets.mixed_helmet.right": "Derecha:",

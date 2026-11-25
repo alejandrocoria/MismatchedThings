@@ -24,6 +24,8 @@ public final class StructureTestNeoForge {
         NeoForge.EVENT_BUS.addListener(StructureTestNeoForge::effectiveAttributes);
         if (Boolean.getBoolean("helmets.test.connection")) {
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> WorkbenchConnectionServer.tick(event.getServer()));
+        } else if (RecoveryChecks.enabled()) {
+            NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> RecoveryChecks.tick(event.getServer()));
         } else {
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> StructureChecks.tick(event.getServer(), 3));
         }

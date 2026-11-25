@@ -27,6 +27,23 @@ The smithing checks take trims and upgrades from the native menu and verify
 source attribution, input payment, live state and recipe credit. A resource
 reload while the preview is open exercises both pickup paths.
 
+## Missing-source recovery
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:Fabric:verifyRecovery :MismatchedHelmets:RuntimeTests:NeoForge:verifyRecovery
+```
+
+The lifecycle starts separate dedicated servers over one disposable world. It
+installs a fixture mod JAR, removes it for two saves, reinstalls it with a
+partial decoder, then restores complete native reads and reopens the world.
+It checks both helmet orientations, one on a saved armor stand, and runs the
+same cycle for Boots and Leggings in the shared world. Two isolated startup
+checks replace or bypass the native capture site and confirm early refusal.
+
+The world, stage logs and markers are under
+`RuntimeTests/<loader>/build/run/<loader-version>/recovery/`. For the
+NeoForge minimum add `-Pneoforge_version=26.1.2.99`.
+
 ## Dedicated client and server
 
 For each loader, start `runWorkbenchServer` in one terminal. Once the server

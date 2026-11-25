@@ -1,0 +1,9 @@
+{
+    "schemaVersion": 1,
+    "id": "helmets_recovery_fixture",
+    "version": "1.0",
+    "name": "Helmets recovery fixture",
+    "entrypoints": {
+        "main": ["games.alejandrocoria.helmetsrecovery.RecoverySourceFabric"]
+    }
+}

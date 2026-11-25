@@ -16,6 +16,9 @@ issueTrackerURL="${mod_issues}"
     config="mismatchedhelmets.mixins.json"
 
 [[mixins]]
+    config="mismatchedhelmets.recovery.mixins.json"
+
+[[mixins]]
     config="mismatchedhelmets.neoforge.mixins.json"
 
 [[dependencies.${mod_id}]]

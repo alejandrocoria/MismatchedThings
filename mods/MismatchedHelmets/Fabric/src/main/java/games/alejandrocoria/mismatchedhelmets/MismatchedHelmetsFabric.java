@@ -17,6 +17,7 @@ public final class MismatchedHelmetsFabric implements ModInitializer {
     @Override
     public void onInitialize() {
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, HelmetsContent.MIXED_HELMET_DATA_ID, HelmetsContent.createDataType());
+        Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, HelmetsContent.SUSPENDED_HELMET_ID, HelmetsContent.createSuspendedDataType());
         Registry.register(BuiltInRegistries.ITEM, HelmetsContent.MIXED_HELMET_ID, HelmetsContent.createItem());
         Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, MixedHelmetWorkbenchRecipe.ID, MixedHelmetWorkbenchRecipe.SERIALIZER);
         var repairSerializer = new MixedHelmetRepairRecipe(stack -> true).getSerializer();

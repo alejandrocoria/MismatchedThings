@@ -25,6 +25,7 @@
     },
     "mixins": [
         "mismatchedhelmets.mixins.json",
+        "mismatchedhelmets.recovery.mixins.json",
         "mismatchedhelmets.fabric.mixins.json"
     ],
     "depends": {

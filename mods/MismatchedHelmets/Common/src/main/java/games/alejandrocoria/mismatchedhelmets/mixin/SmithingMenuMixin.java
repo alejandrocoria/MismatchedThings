@@ -3,6 +3,7 @@ package games.alejandrocoria.mismatchedhelmets.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
 import games.alejandrocoria.mismatchedhelmets.interaction.HelmetSmithing;
 import games.alejandrocoria.mismatchedhelmets.interaction.HelmetSmithingState;
@@ -37,6 +38,13 @@ abstract class SmithingMenuMixin implements HelmetSmithingState {
         mismatchedhelmets$match = null;
         mismatchedhelmets$inputs = null;
         var menu = (SmithingMenu) (Object) this;
+        for (int slot = SmithingMenu.TEMPLATE_SLOT; slot <= SmithingMenu.ADDITIONAL_SLOT; slot++) {
+            if (HelmetsContent.suspendedHelmetData(menu.getSlot(slot).getItem()).isPresent()) {
+                mismatchedhelmets$clearResult();
+                callback.cancel();
+                return;
+            }
+        }
         var base = menu.getSlot(SmithingMenu.BASE_SLOT).getItem();
         if (MixedHelmetStructure.isMixedItem(base) && MixedHelmetStructure.validData(base).isEmpty()) {
             mismatchedhelmets$clearResult();

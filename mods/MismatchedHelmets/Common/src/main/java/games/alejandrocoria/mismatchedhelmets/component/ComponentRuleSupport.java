@@ -30,8 +30,10 @@ public final class ComponentRuleSupport {
 
     public static boolean isManaged(DataComponentType<?> type) {
         Objects.requireNonNull(type, "type");
+        var id = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type);
         return !FIXED_TYPES.contains(type)
-                && !HelmetsContent.MIXED_HELMET_DATA_ID.equals(BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type));
+                && !HelmetsContent.MIXED_HELMET_DATA_ID.equals(id)
+                && !HelmetsContent.SUSPENDED_HELMET_ID.equals(id);
     }
 
     /** Empty means a fixed/dedicated field; unsupported rules resolve to the component's default. */

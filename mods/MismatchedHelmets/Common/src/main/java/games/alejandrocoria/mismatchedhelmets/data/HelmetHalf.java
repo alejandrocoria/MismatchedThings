@@ -79,8 +79,9 @@ public record HelmetHalf(ItemStack source) {
         }
         for (var component : source.getComponents()) {
             var id = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(component.type());
-            if (component.value() instanceof MixedHelmetData || HelmetsContent.MIXED_HELMET_DATA_ID.equals(id)) {
-                return "Mixed helmet source data cannot be nested";
+            if (component.value() instanceof MixedHelmetData || component.value() instanceof SuspendedHelmetData
+                    || HelmetsContent.MIXED_HELMET_DATA_ID.equals(id) || HelmetsContent.SUSPENDED_HELMET_ID.equals(id)) {
+                return "Mixed helmet source or recovery data cannot be nested";
             }
         }
         return null;

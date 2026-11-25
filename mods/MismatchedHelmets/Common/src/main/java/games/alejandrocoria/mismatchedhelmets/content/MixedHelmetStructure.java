@@ -1,6 +1,7 @@
 package games.alejandrocoria.mismatchedhelmets.content;
 
 import games.alejandrocoria.mismatchedhelmets.data.MixedHelmetData;
+import games.alejandrocoria.mismatchedhelmets.data.SuspendedHelmetData;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -12,7 +13,7 @@ import java.util.Optional;
 
 /** Owns structural root fields independently of tag admission and composition policies. */
 public final class MixedHelmetStructure {
-    public enum State { BARE, MALFORMED, VALID }
+    public enum State { BARE, MALFORMED, SUSPENDED, VALID }
 
     private static final String NAME_KEY = "item.mismatchedhelmets.mixed_helmet";
 
@@ -26,6 +27,9 @@ public final class MixedHelmetStructure {
     public static State classify(ItemStack stack) {
         if (!isMixedItem(stack) || stack.getCount() != 1 || ItemStack.validateStrict(stack).isError()) {
             return State.MALFORMED;
+        }
+        if (HelmetsContent.suspendedHelmetData(stack).isPresent()) {
+            return State.SUSPENDED;
         }
 
         var data = stack.get(HelmetsContent.mixedHelmetDataType());
@@ -45,7 +49,15 @@ public final class MixedHelmetStructure {
     }
 
     public static boolean canEquip(ItemStack stack) {
-        return classify(stack) == State.VALID;
+        var state = classify(stack);
+        if (state == State.VALID) {
+            return true;
+        }
+        return state == State.SUSPENDED && HelmetsContent.suspendedHelmetData(stack)
+                .filter(data -> !data.quarantined() && data.projection().equals(SuspendedHelmetData.equipmentProjection()))
+                .isPresent()
+                && Equippable.builder(EquipmentSlot.HEAD).setDamageOnHurt(false).build()
+                        .equals(stack.get(DataComponents.EQUIPPABLE));
     }
 
     /** Apply after any owner-effective components have been projected onto the root. */

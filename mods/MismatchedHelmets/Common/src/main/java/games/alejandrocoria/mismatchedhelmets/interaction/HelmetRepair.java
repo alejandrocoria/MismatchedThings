@@ -1,5 +1,6 @@
 package games.alejandrocoria.mismatchedhelmets.interaction;
 
+import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
 import net.minecraft.world.item.ItemStack;
 
@@ -22,7 +23,8 @@ public final class HelmetRepair {
 
     public static boolean anvilInput(ItemStack input, boolean normallyAccepted) {
         return normallyAccepted && (!MixedHelmetStructure.isMixedItem(input)
-                || MixedHelmetStructure.validData(input).isPresent());
+                || MixedHelmetStructure.validData(input).isPresent()
+                || HelmetsContent.suspendedHelmetData(input).isPresent());
     }
 
     public static int craftingDamage(ItemStack mixed, ItemStack donor) {

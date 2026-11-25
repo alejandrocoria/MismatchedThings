@@ -11,6 +11,8 @@ public final class StructureTestFabric implements ModInitializer {
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, CompositionChecks.CHARGE_ID, CompositionChecks.CHARGE);
         if (Boolean.getBoolean("helmets.test.connection")) {
             ServerTickEvents.END_SERVER_TICK.register(WorkbenchConnectionServer::tick);
+        } else if (RecoveryChecks.enabled()) {
+            ServerTickEvents.END_SERVER_TICK.register(RecoveryChecks::tick);
         } else {
             ServerTickEvents.END_SERVER_TICK.register(server -> StructureChecks.tick(server, 0));
         }

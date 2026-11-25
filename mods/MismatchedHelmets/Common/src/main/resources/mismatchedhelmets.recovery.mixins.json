@@ -1,0 +1,11 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "games.alejandrocoria.mismatchedhelmets.mixin.recovery",
+    "compatibilityLevel": "JAVA_25",
+    "mixins": [
+        "ItemStackRecoveryMixin",
+        "SuspendedHelmetAnvilMixin"
+    ],
+    "injectors": { "defaultRequire": 1 }
+}

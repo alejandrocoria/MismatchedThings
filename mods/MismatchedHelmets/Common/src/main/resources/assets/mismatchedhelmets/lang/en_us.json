@@ -1,6 +1,9 @@
 {
     "item.mismatchedhelmets.mixed_helmet": "Mismatched Helmet",
     "tooltip.mismatchedhelmets.mixed_helmet.invalid": "Invalid mixed helmet data",
+    "tooltip.mismatchedhelmets.mixed_helmet.suspended": "Helmet inactive: stored data is unavailable or incompatible",
+    "tooltip.mismatchedhelmets.mixed_helmet.conflicted": "Helmet inactive: conflicting stored data",
+    "tooltip.mismatchedhelmets.mixed_helmet.quarantined": "Helmet inactive: unreadable data preserved",
     "tooltip.mismatchedhelmets.mixed_helmet.bare_hint": "Combine two helmets in a %1$s",
     "tooltip.mismatchedhelmets.mixed_helmet.left": "Left:",
     "tooltip.mismatchedhelmets.mixed_helmet.right": "Right:",

@@ -63,3 +63,5 @@ neoForge {
         }
     }
 }
+
+apply from: '../recovery.gradle'

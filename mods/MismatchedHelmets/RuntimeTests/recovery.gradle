@@ -1,0 +1,144 @@
+import java.nio.file.Files
+import java.time.Duration
+
+sourceSets {
+    recoveryFixture {
+        java.srcDir '../Common/src/recoveryFixture/java'
+        resources.srcDir '../Common/src/recoveryFixture/resources'
+        compileClasspath += sourceSets.main.compileClasspath
+    }
+}
+
+def fixture = tasks.register('recoveryFixtureJar', Jar) {
+    archiveFileName = 'helmets-recovery-fixture.jar'
+    from sourceSets.recoveryFixture.output
+}
+
+def fabric = project.name == 'Fabric'
+def baseline = fabric ? fabric_loader_version : neoforge_version
+def recovery = layout.buildDirectory.dir("run/${baseline}/recovery").get().asFile
+def reports = new File(recovery, 'reports')
+def products = ['MismatchedHelmets', 'MismatchedBoots', 'MismatchedLeggings'].collect { product ->
+    def member = project(":${product}:${project.name}")
+    evaluationDependsOn(member.path)
+    member
+}
+def helmets = products.first()
+def stageNames = ['write', 'absent', 'absentAgain', 'partial', 'restore', 'reloaded', 'refused', 'bypassed']
+
+stageNames.eachWithIndex { stage, index ->
+    def refusal = stage in ['refused', 'bypassed']
+    def productSet = refusal ? [helmets] : products
+    def archives = productSet.collect { it.tasks.named('jar').flatMap { jar -> jar.archiveFile } }
+    def directory = new File(recovery, refusal ? stage : 'world-run')
+    def marker = new File(reports, "${stage}.ok")
+    def runName = "recovery${stage.capitalize()}"
+    def taskName = "run${runName.capitalize()}"
+
+    def prepare = tasks.register("prepare${runName.capitalize()}") {
+        dependsOn fixture, productSet.collect { it.tasks.named('assemble') }
+        if (index > 0) {
+            dependsOn "runRecovery${stageNames[index - 1].capitalize()}"
+        }
+        doLast {
+            if (stage == 'write') {
+                def buildPath = layout.buildDirectory.get().asFile.canonicalFile.toPath()
+                def target = recovery.canonicalFile.toPath()
+                if (target == buildPath || !target.startsWith(buildPath)) {
+                    throw new GradleException("Recovery test directory is outside build: ${target}")
+                }
+                delete recovery
+                reports.mkdirs()
+            }
+            def mods = new File(directory, 'mods')
+            mods.mkdirs()
+            if (stage == 'write' || refusal) {
+                copy {
+                    from archives
+                    into mods
+                }
+            }
+            def fixtureJar = fixture.get().archiveFile.get().asFile
+            def installedFixture = new File(mods, fixtureJar.name)
+            if (stage in ['write', 'partial', 'restore', 'reloaded']) {
+                copy {
+                    from fixtureJar
+                    into mods
+                }
+            } else {
+                Files.deleteIfExists(installedFixture.toPath())
+            }
+
+            Files.deleteIfExists(marker.toPath())
+            new File(directory, 'eula.txt').text = 'eula=true\n'
+            new File(directory, 'server.properties').text = '''online-mode=false
+server-ip=127.0.0.1
+server-port=0
+level-type=minecraft:flat
+generator-settings={"biome":"minecraft:plains","layers":[{"height":1,"block":"minecraft:bedrock"}],"structure_overrides":[]}
+view-distance=2
+simulation-distance=2
+'''
+        }
+    }
+
+    if (fabric) {
+        loom.runs.create(runName) {
+            server()
+            ideConfigGenerated(false)
+            runDir(project.relativePath(directory))
+            programArg('--nogui')
+            property('helmets.test.recoveryStage', stage)
+            property('helmets.test.recoveryReports', reports.absolutePath)
+            vmArg('-Xmx1G')
+        }
+    } else {
+        neoForge.runs.create(runName) {
+            server()
+            disableIdeRun()
+            gameDirectory = directory
+            programArgument('--nogui')
+            systemProperty('helmets.test.recoveryStage', stage)
+            systemProperty('helmets.test.recoveryReports', reports.absolutePath)
+            jvmArgument('-Xmx1G')
+        }
+    }
+
+    tasks.matching { it.name == taskName }.configureEach {
+        dependsOn prepare
+        timeout = Duration.ofMinutes(3)
+        if (refusal) {
+            def output = new ByteArrayOutputStream()
+            ignoreExitValue = true
+            standardOutput = output
+            errorOutput = output
+            doLast {
+                def log = output.toString('UTF-8')
+                new File(reports, "${stage}.log").text = log
+                def reason = stage == 'refused' ? 'native item fields unavailable' : 'required wrapper was bypassed'
+                if (!log.contains("Cannot safely install mixed-helmet capture: ${reason}")
+                        || new File(directory, 'world').exists() || marker.exists()) {
+                    throw new GradleException("The required Helmets hook did not refuse safely: ${stage}")
+                }
+                marker.text = 'refused before world creation\n'
+            }
+        } else {
+            doLast {
+                def log = new File(directory, 'logs/latest.log')
+                if (log.isFile()) {
+                    Files.copy(log.toPath(), new File(reports, "${stage}.log").toPath(),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                }
+                if (!marker.isFile()) {
+                    throw new GradleException("Helmets recovery failed at ${stage}. See ${log}")
+                }
+            }
+        }
+    }
+}
+
+tasks.register('verifyRecovery') {
+    group = 'verification'
+    description = 'Checks packaged recovery across dedicated server restarts and required-hook refusal.'
+    dependsOn 'runRecoveryBypassed'
+}

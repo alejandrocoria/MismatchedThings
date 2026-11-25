@@ -35,6 +35,13 @@ public class MixedHelmetItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag) {
         var state = MixedHelmetStructure.classify(stack);
+        var recovery = HelmetsContent.suspendedHelmetData(stack).orElse(null);
+        if (recovery != null) {
+            String diagnostic = recovery.quarantined() ? "quarantined" : recovery.conflicted() ? "conflicted" : "suspended";
+            tooltip.accept(Component.translatable("tooltip.mismatchedhelmets.mixed_helmet." + diagnostic)
+                    .withStyle(ChatFormatting.RED));
+            return;
+        }
         if (state != MixedHelmetStructure.State.VALID) {
             tooltip.accept(Component.translatable("tooltip.mismatchedhelmets.mixed_helmet.invalid")
                     .withStyle(ChatFormatting.RED));

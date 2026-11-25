@@ -8,6 +8,8 @@
         "CrafterInvoker",
         "GrindstoneXpInvoker",
         "RecipeManagerInvoker",
+        "RecoveryBypassProbe",
+        "RecoveryFactoryProbe",
         "SmithingCreditsMixin"
     ],
     "client": [

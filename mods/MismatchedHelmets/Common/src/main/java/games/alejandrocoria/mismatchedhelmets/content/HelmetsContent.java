@@ -1,15 +1,18 @@
 package games.alejandrocoria.mismatchedhelmets.content;
 
 import games.alejandrocoria.mismatchedhelmets.data.MixedHelmetData;
+import games.alejandrocoria.mismatchedhelmets.data.SuspendedHelmetData;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Optional;
 import java.util.function.Function;
 
 public final class HelmetsContent {
@@ -17,6 +20,7 @@ public final class HelmetsContent {
     public static final Logger LOG = LoggerFactory.getLogger(MOD_ID);
     public static final Identifier MIXED_HELMET_ID = Identifier.fromNamespaceAndPath(MOD_ID, "mixed_helmet");
     public static final Identifier MIXED_HELMET_DATA_ID = Identifier.fromNamespaceAndPath(MOD_ID, "mixed_helmet_data");
+    public static final Identifier SUSPENDED_HELMET_ID = Identifier.fromNamespaceAndPath(MOD_ID, "suspended_helmet");
 
     private HelmetsContent() {
     }
@@ -27,6 +31,22 @@ public final class HelmetsContent {
                 .networkSynchronized(MixedHelmetData.STREAM_CODEC)
                 .cacheEncoding()
                 .build();
+    }
+
+    public static DataComponentType<SuspendedHelmetData> createSuspendedDataType() {
+        return DataComponentType.<SuspendedHelmetData>builder()
+                .persistent(SuspendedHelmetData.CODEC)
+                .networkSynchronized(SuspendedHelmetData.STREAM_CODEC)
+                .cacheEncoding()
+                .build();
+    }
+
+    public static Optional<SuspendedHelmetData> suspendedHelmetData(ItemStack stack) {
+        if (!MixedHelmetStructure.isMixedItem(stack)) {
+            return Optional.empty();
+        }
+        return stack.getComponents().stream().map(component -> component.value())
+                .filter(SuspendedHelmetData.class::isInstance).map(SuspendedHelmetData.class::cast).findFirst();
     }
 
     @SuppressWarnings("unchecked")
