@@ -1,0 +1,55 @@
+import java.nio.file.Files
+import java.time.Duration
+
+def baseline = project.name == 'Fabric' ? fabric_loader_version : neoforge_version
+def products = ['MismatchedBoots', 'MismatchedLeggings', 'MismatchedHelmets'].collect { product ->
+    project(":${product}:${project.name}")
+}
+def archives = products.collect { it.tasks.named('jar').flatMap { jar -> jar.archiveFile } }
+
+['equipped', 'items'].each { profile ->
+    def directory = layout.buildDirectory.dir("run/${baseline}/${profile}").get().asFile
+    ext.set("${profile}Run", directory)
+    def report = new File(directory, "${profile}.ok")
+    def image = new File(directory, "${profile}.png")
+    def runName = "${profile.capitalize()}Client"
+
+    def prepare = tasks.register("prepare${runName}") {
+        dependsOn 'runStructureServer', products.collect { it.tasks.named('assemble') }
+        doLast {
+            def mods = new File(directory, 'mods')
+            mods.mkdirs()
+            def selected = archives.collect { it.get().asFile }
+            if (mods.listFiles().any { extra -> !selected.any { it.name == extra.name } }) {
+                throw new GradleException("Unexpected content in disposable Helmets rendering mods: ${mods}")
+            }
+            copy {
+                from selected
+                into mods
+            }
+            copy {
+                from structureRun.dir('world')
+                exclude 'session.lock'
+                into new File(directory, "saves/${profile}")
+            }
+            def config = new File(directory, 'config')
+            config.mkdirs()
+            new File(config, 'fml.toml').text = 'earlyWindowControl = false\n'
+            new File(directory, 'options.txt').text = 'soundCategory_master:0.0\nnarrator:0\npauseOnLostFocus:false\nguiScale:2\n'
+            Files.deleteIfExists(report.toPath())
+            Files.deleteIfExists(image.toPath())
+        }
+    }
+
+    tasks.matching { it.name == "run${runName}" }.configureEach {
+        group = 'verification'
+        description = "Checks Helmets ${profile} rendering with the packaged family products."
+        dependsOn prepare
+        timeout = Duration.ofMinutes(4)
+        doLast {
+            if (!report.isFile() || !image.isFile()) {
+                throw new GradleException("Helmets ${profile} rendering check failed. See ${directory}/logs/latest.log")
+            }
+        }
+    }
+}

@@ -16,7 +16,7 @@ dependencies {
 
 apply from: '../structure.gradle'
 apply from: '../workbench-connection.gradle'
-apply from: '../equipped.gradle'
+apply from: '../rendering.gradle'
 
 loom {
     mods { helmets_structure_test { sourceSet sourceSets.main } }
@@ -48,6 +48,13 @@ loom {
             runDir(project.relativePath(equippedRun))
             property('helmets.test.equipped', 'true')
             programArgs('--quickPlaySingleplayer', 'equipped')
+            vmArg('-Xmx1G')
+        }
+        itemsClient {
+            client()
+            runDir(project.relativePath(itemsRun))
+            property('helmets.test.items', 'true')
+            programArgs('--quickPlaySingleplayer', 'items')
             vmArg('-Xmx1G')
         }
     }

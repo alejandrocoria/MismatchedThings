@@ -1,0 +1,21 @@
+{
+    "parent": "minecraft:item/handheld",
+    "textures": {
+        "particle": "minecraft:block/white_concrete",
+        "all": "minecraft:block/white_concrete"
+    },
+    "elements": [
+        {
+            "from": [2, 2, 3],
+            "to": [14, 14, 13],
+            "faces": {
+                "north": { "texture": "#all", "tintindex": 0 },
+                "south": { "texture": "#all", "tintindex": 0 },
+                "east": { "texture": "#all", "tintindex": 0 },
+                "west": { "texture": "#all", "tintindex": 0 },
+                "up": { "texture": "#all", "tintindex": 0 },
+                "down": { "texture": "#all", "tintindex": 0 }
+            }
+        }
+    ]
+}

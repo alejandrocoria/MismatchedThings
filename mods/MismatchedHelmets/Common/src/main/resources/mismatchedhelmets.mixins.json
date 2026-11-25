@@ -8,8 +8,12 @@
     ],
     "client": [
         "client.ArmorLayerMixin",
+        "client.ItemModelResolverMixin",
+        "client.ItemStackRenderStateAccessor",
+        "client.LayerRenderStateAccessor",
         "client.ModelPartAccessor",
-        "client.RendererReloadMixin"
+        "client.RendererReloadMixin",
+        "client.TrackingItemStackRenderStateAccessor"
     ],
     "injectors": { "defaultRequire": 1 }
 }

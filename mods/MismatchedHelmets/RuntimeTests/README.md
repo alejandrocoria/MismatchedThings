@@ -41,5 +41,17 @@ split, live model poses, native render passes, fallback and resource reload.
 Find `equipped.png`, `equipped.ok` and the client log under
 `RuntimeTests/<loader>/build/run/<loader-version>/equipped/`.
 
+## Item rendering
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:Fabric:runItemsClient :MismatchedHelmets:RuntimeTests:NeoForge:runItemsClient
+```
+
+The hidden client checks the native inventory, hand, dropped-item and frame
+submissions with ordinary sprites, a cuboid, a special renderer and empty
+models. It also checks the prepared models after a resource reload. Find
+`items.png`, `items.ok` and the client log under
+`RuntimeTests/<loader>/build/run/<loader-version>/items/`.
+
 For client tests, follow the shared
 [client window contract](../../MismatchedThings/RuntimeTests/README.md#client-window-contract).

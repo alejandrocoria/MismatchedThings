@@ -7,7 +7,7 @@ repositories { mavenCentral() }
 
 apply from: '../structure.gradle'
 apply from: '../workbench-connection.gradle'
-apply from: '../equipped.gradle'
+apply from: '../rendering.gradle'
 
 neoForge {
     version = neoforge_version
@@ -43,6 +43,14 @@ neoForge {
             gameDirectory = equippedRun
             systemProperty('helmets.test.equipped', 'true')
             programArguments.addAll('--quickPlaySingleplayer', 'equipped')
+            jvmArgument('-Xmx1G')
+        }
+        itemsClient {
+            client()
+            disableIdeRun()
+            gameDirectory = itemsRun
+            systemProperty('helmets.test.items', 'true')
+            programArguments.addAll('--quickPlaySingleplayer', 'items')
             jvmArgument('-Xmx1G')
         }
     }
