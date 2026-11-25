@@ -7,10 +7,12 @@ import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
 import games.alejandrocoria.mismatchedhelmets.network.ClientReadyPayload;
 import games.alejandrocoria.mismatchedhelmets.network.CompositionRulesPayload;
 import games.alejandrocoria.mismatchedhelmets.network.CompositionRulesProtocol;
+import games.alejandrocoria.mismatchedhelmets.recipe.MixedHelmetRepairRecipe;
 import games.alejandrocoria.mismatchedhelmets.recipe.MixedHelmetWorkbenchRecipe;
 import games.alejandrocoria.mismatchedthings.api.MismatchedWorkbench;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
@@ -31,11 +33,13 @@ public final class MismatchedHelmetsNeoForge {
         components.register(bus);
 
         var items = DeferredRegister.createItems(HelmetsContent.MOD_ID);
-        items.register(HelmetsContent.MIXED_HELMET_ID.getPath(), HelmetsContent::createItem);
+        items.register(HelmetsContent.MIXED_HELMET_ID.getPath(), () -> HelmetsContent.createItem(NeoForgeMixedHelmetItem::new));
         items.register(bus);
 
         var serializers = DeferredRegister.create(Registries.RECIPE_SERIALIZER, HelmetsContent.MOD_ID);
         serializers.register(MixedHelmetWorkbenchRecipe.ID.getPath(), () -> MixedHelmetWorkbenchRecipe.SERIALIZER);
+        serializers.register(MixedHelmetRepairRecipe.ID.getPath(),
+                () -> new MixedHelmetRepairRecipe(ItemStack::isCombineRepairable).getSerializer());
         serializers.register(bus);
         MixedHelmetWorkbenchRecipe.registerContributor();
 

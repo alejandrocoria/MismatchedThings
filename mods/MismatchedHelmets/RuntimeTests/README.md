@@ -1,7 +1,7 @@
 # Mismatched Helmets runtime tests
 
-Run the source data, equipment, composition, workbench transaction and vanilla
-armor behavior checks from the repository root.
+Run the source data, equipment, composition, workbench transaction, vanilla
+armor behavior and repair checks from the repository root.
 
 ```powershell
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:Fabric:runStructureServer :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer
@@ -14,6 +14,10 @@ log and `structure.ok` marker are in that instance. The vanilla checks compare
 both turtle orientations with the native shell over a dry, submerged, surfaced
 and unequipped cycle. They also cover wearer effects, enchantment eligibility
 and native wear and repair.
+
+The repair checks take results from the anvil, both crafting grids and a
+Crafter. They cover matching either source, level and material payment,
+name and enchantment rules, rejected inputs and preservation of composed data.
 
 ## Dedicated client and server
 

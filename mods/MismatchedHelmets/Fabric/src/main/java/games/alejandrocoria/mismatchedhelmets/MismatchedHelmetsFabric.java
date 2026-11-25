@@ -3,6 +3,7 @@ package games.alejandrocoria.mismatchedhelmets;
 import games.alejandrocoria.mismatchedhelmets.config.CompositionRulesLifecycle;
 import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
 import games.alejandrocoria.mismatchedhelmets.network.FabricCompositionRulesNetwork;
+import games.alejandrocoria.mismatchedhelmets.recipe.MixedHelmetRepairRecipe;
 import games.alejandrocoria.mismatchedhelmets.recipe.MixedHelmetWorkbenchRecipe;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -17,6 +18,8 @@ public final class MismatchedHelmetsFabric implements ModInitializer {
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, HelmetsContent.MIXED_HELMET_DATA_ID, HelmetsContent.createDataType());
         Registry.register(BuiltInRegistries.ITEM, HelmetsContent.MIXED_HELMET_ID, HelmetsContent.createItem());
         Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, MixedHelmetWorkbenchRecipe.ID, MixedHelmetWorkbenchRecipe.SERIALIZER);
+        var repairSerializer = new MixedHelmetRepairRecipe(stack -> true).getSerializer();
+        Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, MixedHelmetRepairRecipe.ID, repairSerializer);
         MixedHelmetWorkbenchRecipe.registerContributor();
         RecipeSynchronization.synchronizeRecipeSerializer(MixedHelmetWorkbenchRecipe.SERIALIZER);
 

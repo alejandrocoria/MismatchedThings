@@ -10,6 +10,8 @@ import net.minecraft.world.item.Item;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.function.Function;
+
 public final class HelmetsContent {
     public static final String MOD_ID = "mismatchedhelmets";
     public static final Logger LOG = LoggerFactory.getLogger(MOD_ID);
@@ -33,8 +35,12 @@ public final class HelmetsContent {
     }
 
     public static Item createItem() {
+        return createItem(MixedHelmetItem::new);
+    }
+
+    public static Item createItem(Function<Item.Properties, ? extends MixedHelmetItem> factory) {
         // Only a root with valid source data gets an equipment component.
-        return new MixedHelmetItem(new Item.Properties()
+        return factory.apply(new Item.Properties()
                 .setId(ResourceKey.create(Registries.ITEM, MIXED_HELMET_ID))
                 .stacksTo(1));
     }
