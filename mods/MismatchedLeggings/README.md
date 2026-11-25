@@ -1,24 +1,25 @@
 # MismatchedLeggings
 
-MismatchedLeggings combines two pairs of leggings into two oppositely oriented
-mixed pairs on Fabric and NeoForge.
+MismatchedLeggings takes two ordinary pairs of leggings and produces two mixed
+results with the left and right sides swapped between them. It runs on Fabric
+and NeoForge.
 
 ## Installation
 
-Install it on both the client and the server, using the same mod loader on both
-sides. Cross-loader connections are not supported. Fabric also requires Fabric API.
+Install the mod on both the client and the server. Use the same mod loader
+on both sides. Fabric also requires Fabric API.
 
-MismatchedThings is bundled; no separate core download is required. Other
-Mismatched armor mods are optional: installed together, they share one workbench
-while keeping their own items and configuration.
+MismatchedThings is bundled with the mod. Other Mismatched armor mods are
+optional. When installed together, they share one workbench and keep their own
+items and configuration.
 
-With the bundled MismatchedThings 1.1.0 core, installed MismatchedBoots must be
-version 1.1.0 or newer.
+If you install MismatchedBoots alongside another Mismatched armor mod using
+MismatchedThings 1.1.0, use Boots 1.1.0 or newer.
 
 ## Crafting
 
 Craft a **Mismatched Workbench** with six planks (any combination), shears and a
-diamond in this 3x3 arrangement:
+diamond in the arrangement below.
 
 ```text
 plank  shears   plank
@@ -27,87 +28,91 @@ plank  empty    plank
 ```
 
 Place one ordinary pair of leggings in each workbench input. The left input
-supplies the left side of the primary output; the right supplies its right side.
-Both inverse pairs are visible as separate results. Taking either consumes the
-two inputs once; the other result remains available until taken or returned
-when the screen closes. Existing mixed pairs cannot be composition inputs.
+supplies the left side of the primary result and the right input supplies its
+right side. The other result swaps the two sides. Taking either result consumes
+the two inputs once. You can claim the other result by taking it or closing the
+screen.
 
-Crafting grids and Crafters do not combine leggings. They can instead repair an
-existing mixed pair with ordinary leggings matching either stored source.
+Use a crafting grid or Crafter to repair a mixed item with an ordinary pair of
+leggings matching either stored source.
 
 ## Combined behavior
 
 - By default, maximum and remaining durability are the conservative average of
   the two sources, rounded down. Mending and Unbreaking operate normally afterward.
 - Attributes follow configurable per-attribute policies. Common vanilla bonuses
-  average compatible modifiers; unknown attributes retain the left source's
-  contribution in each orientation by default, rather than being halved.
+  average compatible modifiers. Unknown attributes retain the left source's
+  contribution in each orientation by default.
 - Enchantments from both sources are copied to both results. Equal levels gain
   one level, capped at the enchantment's normal maximum plus one.
 - Unknown components are inherited from the left source of each result by
-  default; supported component policies can be configured on the server.
+  default. Supported component policies can be configured on the server.
 
-Swift Sneak works normally while the mixed pair is worn.
+Swift Sneak works normally while the mixed leggings are worn.
 
-An anvil repairs the live mixed pair with a material or ordinary leggings
-matching either source, and supports renaming and compatible enchantments.
-A grindstone can disenchant one mixed pair or repair it with matching ordinary
-leggings; its XP payout is bounded and occurs only on extraction. Smithing applies
-loaded trim and upgrade recipes to each eligible source, using one template where
-required and one addition for the mixed result. Combining two mixed pairs in an
-anvil or grindstone remains unsupported, as do opaque smithing side effects outside
-the assembled item's identity and components.
+An anvil repairs a mixed item with a material or an ordinary pair of leggings
+matching either stored source. It also supports renaming and compatible
+enchantments.
 
-Enchantments newly granted by a source upgrade also reach the live pair, without
-restoring old source enchantments removed from the root. Repeated grants keep the
-higher granted/live level rather than applying the composition-time level bonus.
+A grindstone can disenchant a mixed item or repair it with an ordinary pair of
+leggings matching either stored source. It awards a bounded amount of XP when
+you take the result. Anvils and grindstones accept one mixed item at a time.
+
+Smithing applies loaded trim and upgrade recipes to each eligible source.
+You pay one addition and one template if the recipe requires a template.
+Smithing updates the stored sources with the recipe results.
+New enchantments granted by a source upgrade also reach the mixed item.
+Each grant keeps the higher of the granted level and the current level.
 
 ## Rendering and compatibility
 
-Item views combine both source appearances; the artwork is front-facing, so the
-wearer's left appears on the viewer's right.
+Item views combine both source appearances. The artwork is front-facing, so
+the wearer's left appears on the viewer's right.
 
-Equipped standard humanoid armor keeps each source's leg and splits the waist
-between them, preserving native animation, dye and trims. Unsupported equipped
-geometry may fall back to a complete left-owner appearance, then neutral leggings.
+Equipped standard humanoid armor takes one leg from each source and splits
+the waist, preserving native animation, dye and trims. Unsupported equipped
+geometry can fall back to the complete left source or neutral leggings.
 
-Custom item or armor renderers are best-effort: when a safe split is unavailable,
-the renderer may show a complete source appearance instead. Unsupported item
-geometry can fall back to two superimposed complete source models. The tooltip
-still identifies the left and right sources.
+Custom item or armor renderers can require dedicated compatibility. In item
+views, an unsupported split can fall back to two overlapping source models.
+If either source has nothing to draw, the item shows a diagnostic model.
+The tooltip identifies the left and right sources.
 
 Compatibility is automatic when other mods use normal equipment semantics,
 data components, attributes, durability, enchantments and standard equipment
-models. Behavior implemented only in a custom source item or event cannot be
-generically transferred.
+models. Custom gameplay behavior can require dedicated compatibility.
 
-The bare registry item has no valid source data, so it is intentionally absent
-from creative tabs. Commands that create a bare stack produce an invalid item
-with a diagnostic tooltip and a workbench hint rather than inventing source leggings.
-Such a bare stack cannot be equipped through ordinary use, armor slots or a
-dispenser; valid crafted pairs remain equippable.
+If a source mod is removed, the mixed item retains its saved data and becomes
+inactive. You can move it or rename it. It can stay equipped when its saved
+equipment state can be preserved. Loading the world with the source mod
+installed again restores the item if its saved data can be read.
+
+The creative inventory omits the bare item. Commands that create a mixed item
+without source data produce a diagnostic item with a workbench hint. The game
+blocks equipping this item by ordinary use, armor slots or a dispenser.
 
 ## Optional recipe viewers
 
-JEI and REI show examples in the shared **Mismatched Workbench** category supplied
-by Things. Each current family product contributes its own inputs and both ordered
-results only when installed, using loaded recipes and synchronized server rules.
-There is no automatic recipe-transfer integration.
+JEI and REI show examples in the shared **Mismatched Workbench** category
+provided by MismatchedThings. Each installed Mismatched armor mod contributes
+examples of its inputs and both results using loaded recipes and synchronized
+server rules. Place the items in the workbench by hand.
 
 ## Development
 
-This mod lives in the [MismatchedThings repository](../../README.md). Run the
-Gradle wrapper from the repository root, not this directory. See
-[the runtime test guide](RuntimeTests/README.md) for validation commands and paths.
+Run the Gradle wrapper from the [MismatchedThings repository](../../README.md)
+root. See the [runtime test guide](RuntimeTests/README.md) for validation
+commands and paths.
 
 The production client tasks are `:MismatchedLeggings:Fabric:runClient` and
 `:MismatchedLeggings:NeoForge:runClient`. Generated IntelliJ launch names identify
-the mod, loader and side. Each loader has its own `runs/client` and `runs/server`,
-separate from other family mods. Mod identity and version live in
-[mod.properties](mod.properties).
+the mod, loader and side. Each loader has its own `runs/client` and `runs/server`
+directories. Mod identity and version live in [mod.properties](mod.properties).
 
 Build both loader artifacts with `:MismatchedLeggings:Fabric:assemble` and
-`:MismatchedLeggings:NeoForge:assemble`.
+`:MismatchedLeggings:NeoForge:assemble`. The
+[joint development runs](../../DevelopmentRuns/README.md) load all three armor
+mods together.
 
 For promotional photos and Replay Mod recordings, use the separate
 [shared Fabric media client](../../DevelopmentRuns/media/README.md), not the ordinary indev client.

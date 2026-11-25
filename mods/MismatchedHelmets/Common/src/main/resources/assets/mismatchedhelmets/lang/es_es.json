@@ -1,5 +1,5 @@
 {
-    "item.mismatchedhelmets.mixed_helmet": "Casco mezclado",
+    "item.mismatchedhelmets.mixed_helmet": "Mismatched Helmet",
     "tooltip.mismatchedhelmets.mixed_helmet.invalid": "Datos inválidos de casco mezclado",
     "tooltip.mismatchedhelmets.mixed_helmet.suspended": "Casco inactivo: datos guardados no disponibles o incompatibles",
     "tooltip.mismatchedhelmets.mixed_helmet.conflicted": "Casco inactivo: conflicto en los datos guardados",
