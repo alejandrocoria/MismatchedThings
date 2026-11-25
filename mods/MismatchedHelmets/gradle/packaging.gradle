@@ -1,0 +1,93 @@
+import groovy.json.JsonSlurper
+
+import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
+
+def products = ['Fabric', 'NeoForge'].collect { loader ->
+    def product = project(":MismatchedHelmets:${loader}")
+    evaluationDependsOn(product.path)
+    product
+}
+def archives = products.collect { it.tasks.named('jar').flatMap { jar -> jar.archiveFile } }
+def packageRoot = 'games/alejandrocoria/mismatchedhelmets/'
+def coreRoot = 'games/alejandrocoria/mismatchedthings/'
+def commonEntries = [
+    'mismatchedhelmets.mixins.json',
+    'mismatchedhelmets.recovery.mixins.json',
+    'data/mismatchedhelmets/recipe/mixed_helmet_workbench.json',
+    'data/mismatchedhelmets/recipe/mixed_helmet_repair.json',
+    'data/mismatchedhelmets/recipe/mixed_helmet_smithing_base.json',
+    "${packageRoot}mixin/recovery/ItemStackRecoveryMixin.class",
+    "${packageRoot}compatibility/jei/MismatchedHelmetsJeiPlugin.class",
+    "${packageRoot}compatibility/rei/MismatchedHelmetsReiClientPlugin.class"
+].collect { it.toString() }
+
+tasks.register('verifyPackaging') {
+    group = 'verification'
+    description = 'Checks both Helmets JARs and their bundled MismatchedThings core.'
+    dependsOn products.collect { it.tasks.named('assemble') }
+    inputs.files archives
+    doLast {
+        products.eachWithIndex { product, index ->
+            def artifact = archives[index].get().asFile
+            def fabric = product.name == 'Fabric'
+            def loader = fabric ? 'fabric' : 'neoforge'
+            def descriptor = fabric ? 'fabric.mod.json' : 'META-INF/neoforge.mods.toml'
+            def nativeMixin = "mismatchedhelmets.${loader}.mixins.json".toString()
+            new ZipFile(artifact).withCloseable { archive ->
+                def entries = archive.entries().collect { it.name }
+                (commonEntries + [descriptor, nativeMixin]).each { entry ->
+                    if (!entries.contains(entry)) {
+                        throw new GradleException("${artifact.name} is missing ${entry}")
+                    }
+                }
+                if (entries.any { entry ->
+                    entry.startsWith(coreRoot) || entry.startsWith("${packageRoot}test/")
+                            || entry.startsWith('games/alejandrocoria/helmetprobe/')
+                            || entry.startsWith('games/alejandrocoria/mismatchedboots/')
+                            || entry.startsWith('games/alejandrocoria/mismatchedleggings/')
+                }) {
+                    throw new GradleException("Unexpected loose core, sibling or test classes in ${artifact.name}")
+                }
+
+                def nested = entries.findAll { it.endsWith('.jar') }
+                if (nested.size() != 1 || !nested.first().contains("mismatchedthings-${minecraft_version}-${loader}-")) {
+                    throw new GradleException("Unexpected nested artifacts in ${artifact.name}: ${nested}")
+                }
+
+                def metadata = archive.getInputStream(archive.getEntry(descriptor)).getText('UTF-8')
+                def requiredMixins = ['mismatchedhelmets.mixins.json', 'mismatchedhelmets.recovery.mixins.json', nativeMixin]
+                if (fabric) {
+                    def mod = new JsonSlurper().parseText(metadata)
+                    if (mod.id != 'mismatchedhelmets' || !mod.mixins.containsAll(requiredMixins)
+                            || mod.jars*.file != nested || !mod.entrypoints.jei_mod_plugin || !mod.entrypoints.rei_client
+                            || mod.depends.containsKey('jei') || mod.depends.containsKey('roughlyenoughitems')) {
+                        throw new GradleException("Unexpected Fabric metadata in ${artifact.name}")
+                    }
+                } else {
+                    def jarJar = new JsonSlurper().parse(archive.getInputStream(archive.getEntry('META-INF/jarjar/metadata.json')))
+                    if (!metadata.contains('modId="mismatchedhelmets"') || !requiredMixins.every { metadata.contains(it) }
+                            || jarJar.jars*.path != nested
+                            || !entries.contains("${packageRoot}compatibility/rei/MismatchedHelmetsReiNeoForgePlugin.class".toString())) {
+                        throw new GradleException("Unexpected NeoForge metadata in ${artifact.name}")
+                    }
+                }
+
+                def core = [] as Set
+                new ZipInputStream(archive.getInputStream(archive.getEntry(nested.first()))).withCloseable { zip ->
+                    for (def entry = zip.nextEntry; entry != null; entry = zip.nextEntry) {
+                        core.add(entry.name)
+                    }
+                }
+                for (def entry in [descriptor, "${coreRoot}api/MismatchedWorkbench.class",
+                        "${coreRoot}internal/client/viewer/jei/WorkbenchJeiPlugin.class",
+                        "${coreRoot}internal/client/viewer/rei/WorkbenchReiPlugin.class"]) {
+                    if (!core.contains(entry.toString())) {
+                        throw new GradleException("Nested Things is missing ${entry} in ${artifact.name}")
+                    }
+                }
+                logger.lifecycle("Verified packaged ${artifact.name} and its one nested core")
+            }
+        }
+    }
+}

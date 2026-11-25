@@ -1,5 +1,9 @@
 # Mismatched Helmets runtime tests
 
+From the repository root, `./gradlew :MismatchedHelmets:verifyPackaging`
+checks both production JARs and their bundled Things archive, including the
+loader metadata, recovery and viewer entry points, and shipped recipes.
+
 Run the source data, equipment, composition, workbench transaction, vanilla
 armor behavior, repair, grindstone and smithing checks from the repository root.
 
@@ -61,6 +65,12 @@ Use `NeoForge` in the task path for that loader. Both commands accept
 `connection.ok` markers are under
 `RuntimeTests/<loader>/build/run/<loader-version>/workbench-connection/`.
 
+To use release-generation siblings, supply a directory containing the Boots
+and Leggings 1.1.0 JARs for the selected loader. Pass the same
+`-PhelmetsPublishedSiblings=<directory>` to both commands. This profile keeps
+its evidence under `workbench-connection-release/` and checks loaded recipes
+for all three products.
+
 ## Equipped rendering
 
 ```powershell
@@ -69,7 +79,8 @@ Use `NeoForge` in the task path for that loader. Both commands accept
 
 The task copies a disposable world from the structure server and opens it in
 a hidden, muted client with the three packaged armor mods. It checks the head
-split, live model poses, native render passes, fallback and resource reload.
+split, live model poses, native render passes, fallback for missing assets and
+unsupported geometry, and resource reload.
 Find `equipped.png`, `equipped.ok` and the client log under
 `RuntimeTests/<loader>/build/run/<loader-version>/equipped/`.
 

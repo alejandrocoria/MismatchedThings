@@ -30,6 +30,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.EquipmentAssetManager;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.client.resources.model.sprite.AtlasManager;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Rotations;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.data.AtlasIds;
@@ -41,6 +42,7 @@ import net.minecraft.world.item.Items;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 
@@ -210,6 +212,18 @@ final class EquippedChecks {
         require(neutral.nodes.size() == 1 && neutral.nodes.getFirst().type() == ironPass.type()
                         && !neutral.nodes.getFirst().vertices().isEmpty(),
                 "A missing left source did not use the neutral helmet");
+
+        var empty = new ModelPart(List.of(), Map.of());
+        var customCube = new ModelPart.Cube(0, 0, -4, -8, -4, 8, 8, 8, 0, 0, 0, false, 64, 32,
+                EnumSet.allOf(Direction.class)) {};
+        var customModel = new HumanoidModel<HumanoidRenderState>(new ModelPart(List.of(), Map.of(
+                "head", new ModelPart(List.of(customCube), Map.of("hat", empty)), "body", empty,
+                "left_arm", empty, "right_arm", empty, "left_leg", empty, "right_leg", empty)));
+        var customNative = nativeMaterial(renderer, customModel, gold);
+        var customMixed = render(renderer, customModel, EquippedScene.mix(gold, new ItemStack(Items.IRON_HELMET)));
+        require(customMixed.nodes.size() == 1 && customMixed.nodes.getFirst().type() == customNative.type(),
+                "A custom cube compiler did not select the complete left appearance");
+        close(area(customNative.vertices()), area(customMixed.nodes.getFirst().vertices()), "Custom fallback clipped the head");
     }
 
     private static Capture render(EquipmentLayerRenderer renderer, HumanoidModel<HumanoidRenderState> model, ItemStack root) {

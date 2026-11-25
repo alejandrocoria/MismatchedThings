@@ -41,6 +41,7 @@ final class ViewerClientChecks {
     private static final String PACK = "helmets-viewer-reload";
     private static Stage stage = Stage.INITIAL;
     private static int ticks;
+    private static int nextCheck;
     private static ViewerProbe probe;
     private static CompletableFuture<Void> reload;
     private static List<String> originalPacks;
@@ -68,11 +69,13 @@ final class ViewerClientChecks {
                 }
                 reload.join();
                 reload = null;
+                // The viewer receives more packets after the server reload future completes.
+                nextCheck = ticks + 30;
             }
             var server = client.getSingleplayerServer();
             var rules = CompositionRuleState.synchronizedPreview();
             if (server == null || client.level == null || client.player == null || client.getOverlay() != null
-                    || rules == null || rules.attributes().fallback() != AttributePolicy.MAXIMUM) {
+                    || rules == null || rules.attributes().fallback() != AttributePolicy.MAXIMUM || ticks < nextCheck) {
                 return;
             }
             if (VIEWER.equals("none")) {

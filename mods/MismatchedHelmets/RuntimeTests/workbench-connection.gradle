@@ -2,10 +2,13 @@ import java.nio.file.Files
 import java.time.Duration
 
 def baseline = project.name == 'Fabric' ? fabric_loader_version : neoforge_version
-ext.workbenchConnection = layout.buildDirectory.dir("run/${baseline}/workbench-connection").get().asFile
+def releaseDirectory = providers.gradleProperty('helmetsPublishedSiblings').map { rootProject.file(it) }.orNull
+def profile = releaseDirectory == null ? 'workbench-connection' : 'workbench-connection-release'
+ext.workbenchConnection = layout.buildDirectory.dir("run/${baseline}/${profile}").get().asFile
 ext.workbenchConnectionPort = providers.gradleProperty('helmetsWorkbenchPort').getOrElse('25595')
 
-def products = ['MismatchedBoots', 'MismatchedLeggings', 'MismatchedHelmets'].collect { product ->
+def siblingNames = ['MismatchedBoots', 'MismatchedLeggings']
+def products = (releaseDirectory == null ? siblingNames + 'MismatchedHelmets' : ['MismatchedHelmets']).collect { product ->
     def member = project(":${product}:${project.name}")
     evaluationDependsOn(member.path)
     member
@@ -25,6 +28,16 @@ def port = workbenchConnectionPort
             mods.mkdirs()
             config.mkdirs()
             def selected = archives.collect { it.get().asFile }
+            if (releaseDirectory != null) {
+                def loader = project.name.toLowerCase(Locale.ROOT)
+                selected += siblingNames.collect { product ->
+                    def archive = new File(releaseDirectory, "${product}-${minecraft_version}-${loader}-1.1.0.jar")
+                    if (!archive.isFile()) {
+                        throw new GradleException("Missing 1.1.0 sibling JAR: ${archive}")
+                    }
+                    archive
+                }
+            }
             if (mods.listFiles().any { extra -> !selected.any { extra.name == it.name } }) {
                 throw new GradleException("Unexpected content in disposable Helmets connection mods: ${mods}")
             }

@@ -3,13 +3,17 @@ package games.alejandrocoria.mismatchedhelmets.test;
 import games.alejandrocoria.mismatchedhelmets.config.CompositionRuleState;
 import games.alejandrocoria.mismatchedhelmets.config.CompositionRules;
 import games.alejandrocoria.mismatchedthings.api.MismatchedWorkbench;
+import games.alejandrocoria.mismatchedthings.api.WorkbenchInput;
 import games.alejandrocoria.mismatchedthings.api.WorkbenchResult;
 import games.alejandrocoria.mismatchedthings.api.composition.AttributePolicy;
 import games.alejandrocoria.mismatchedthings.api.composition.DurabilityPolicy;
 import games.alejandrocoria.mismatchedthings.internal.WorkbenchMenu;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -37,6 +41,10 @@ final class WorkbenchConnectionServer {
                     require(rules.attributes().policyFor(ARMOR) == AttributePolicy.MAXIMUM
                                     && rules.components().durability() == DurabilityPolicy.SEPARATE,
                             "Server startup did not load the configured workbench rules");
+                    verifySiblingRecipe(server, new WorkbenchInput(new ItemStack(Items.IRON_BOOTS), new ItemStack(Items.GOLDEN_BOOTS)),
+                            "mismatchedboots:mixed_boots");
+                    verifySiblingRecipe(server, new WorkbenchInput(new ItemStack(Items.IRON_LEGGINGS), new ItemStack(Items.GOLDEN_LEGGINGS)),
+                            "mismatchedleggings:mixed_leggings");
                     Files.writeString(Path.of("..", "server.ready"), "Ready for the first connection\n");
                     stage = Stage.WAIT_PLAYER;
                 }
@@ -79,6 +87,15 @@ final class WorkbenchConnectionServer {
         } catch (IOException failure) {
             throw new IllegalStateException("Helmets connection fixture failed", failure);
         }
+    }
+
+    private static void verifySiblingRecipe(MinecraftServer server, WorkbenchInput input, String outputId) {
+        var level = server.overworld();
+        var recipe = level.recipeAccess().getRecipeFor(MismatchedWorkbench.recipeType(), input, level).orElseThrow();
+        var result = recipe.value().assemblePair(input, level.registryAccess());
+        var item = BuiltInRegistries.ITEM.getValue(Identifier.parse(outputId));
+        require(result.isComplete() && result.primary().is(item) && result.inverse().is(item),
+                "The workbench did not load both results for " + outputId);
     }
 
     private static void openWorkbench(MinecraftServer server, ServerPlayer player) {
