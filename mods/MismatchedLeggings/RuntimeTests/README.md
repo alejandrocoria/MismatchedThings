@@ -3100,6 +3100,12 @@ these are foreign integration warnings, not Leggings renderer/mixin failures.
 
 ## Workbench and synchronization
 
+On Fabric, Leggings checks its own revisioned channel during connection
+configuration. The current client and server reject a missing mod or older
+protocol before gameplay. The play packets still deliver the authoritative
+rules snapshot after a compatible connection. NeoForge uses its existing
+required play-payload registration.
+
 The client checks also inspect the screen's actual native cycling-icon inputs:
 only installed products contribute sprites, either occupied slot filters its
 partner, unsupported inputs produce no matching hint, source stacks remain

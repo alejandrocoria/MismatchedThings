@@ -4,20 +4,36 @@ import games.alejandrocoria.mismatchedleggings.compatibility.MismatchedWorkbench
 import games.alejandrocoria.mismatchedleggings.config.CompositionRuleState;
 import games.alejandrocoria.mismatchedleggings.network.ClientReadyPayload;
 import games.alejandrocoria.mismatchedleggings.network.CompositionRulesPayload;
+import games.alejandrocoria.mismatchedleggings.network.FabricCompositionRulesNetwork;
+import games.alejandrocoria.mismatchedleggings.network.FabricCompositionRulesNetwork.AdmissionPayload;
 import games.alejandrocoria.mismatchedthings.api.MismatchedWorkbench;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.recipe.v1.sync.ClientRecipeSynchronizedEvent;
 
 public final class MismatchedLeggingsClientFabric implements ClientModInitializer {
     private static boolean recipesSynchronizedSinceVanillaUpdate;
+
     @Override
     public void onInitializeClient() {
+        ClientConfigurationNetworking.registerGlobalReceiver(AdmissionPayload.TYPE, (payload, context) -> {
+        });
+        ClientConfigurationConnectionEvents.START.register((listener, client) -> {
+            if (!ClientConfigurationNetworking.canSend(AdmissionPayload.TYPE)) {
+                ClientConfigurationNetworking.getSender().disconnect(FabricCompositionRulesNetwork.mismatchReason());
+            }
+        });
         ClientPlayNetworking.registerGlobalReceiver(CompositionRulesPayload.TYPE,
                 (payload, context) -> CompositionRuleState.installPreview(payload.rules()));
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             CompositionRuleState.resetPreview();
+            if (!ClientPlayNetworking.canSend(ClientReadyPayload.TYPE)) {
+                sender.disconnect(FabricCompositionRulesNetwork.mismatchReason());
+                return;
+            }
             sender.sendPacket(new ClientReadyPayload());
         });
         ClientRecipeSynchronizedEvent.EVENT.register((client, recipes) -> {

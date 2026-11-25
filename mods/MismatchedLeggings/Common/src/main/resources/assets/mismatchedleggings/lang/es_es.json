@@ -7,5 +7,6 @@
     "tooltip.mismatchedleggings.mixed_leggings.bare_hint": "Combina dos pantalones en una %1$s",
     "tooltip.mismatchedleggings.mixed_leggings.left": "Izquierda:",
     "tooltip.mismatchedleggings.mixed_leggings.right": "Derecha:",
-    "tooltip.mismatchedleggings.mixed_leggings.name_with_natural": "%1$s (%2$s)"
+    "tooltip.mismatchedleggings.mixed_leggings.name_with_natural": "%1$s (%2$s)",
+    "disconnect.mismatchedleggings.protocol_mismatch": "Mismatched Leggings requiere protocolos de red compatibles en el cliente y el servidor. Usa versiones compatibles de Leggings."
 }
