@@ -6,9 +6,12 @@
     "mixins": [
         "GrindstoneMenuMixin",
         "GrindstoneResultSlotXpMixin",
+        "IngredientAccessor",
         "LivingEntityEquipmentMixin",
         "PlayerMixin",
         "RepairItemRecipeMixin",
+        "SmithingMenuMixin",
+        "SmithingPickupMixin",
         "TypedInstanceMixin"
     ],
     "client": [

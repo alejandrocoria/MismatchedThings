@@ -1,7 +1,7 @@
 # Mismatched Helmets runtime tests
 
 Run the source data, equipment, composition, workbench transaction, vanilla
-armor behavior, repair and grindstone checks from the repository root.
+armor behavior, repair, grindstone and smithing checks from the repository root.
 
 ```powershell
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:Fabric:runStructureServer :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer
@@ -22,6 +22,10 @@ name and enchantment rules, rejected inputs and preservation of composed data.
 The grindstone checks compare repeated previews with normal and shift-click
 extraction. They verify donor identity, root preservation, native curse rules
 and actual XP awarded in the world, including the inherited XP cap.
+
+The smithing checks take trims and upgrades from the native menu and verify
+source attribution, input payment, live state and recipe credit. A resource
+reload while the preview is open exercises both pickup paths.
 
 ## Dedicated client and server
 

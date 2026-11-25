@@ -51,7 +51,7 @@ public final class MixedHelmetFactory {
         var durability = DurabilityMerger.merge(firstSource, secondSource, rules.components().durability());
         var repairCost = RepairCostMerger.merge(firstSource, secondSource, rules.components().repairCost());
         var attributes = AttributeMerger.merge(
-                ATTRIBUTES.query(firstSource), ATTRIBUTES.query(secondSource), rules.attributes()::policyFor);
+                queryAttributes(firstSource), queryAttributes(secondSource), rules.attributes()::policyFor);
         var enchantments = EnchantmentMerger.merge(firstSource, secondSource);
         var repairable = RepairableComposer.compose(firstSource, secondSource);
 
@@ -60,6 +60,10 @@ public final class MixedHelmetFactory {
         var inverse = createOrientation(new MixedHelmetData(secondHalf, firstHalf), secondSource, components.inverse(),
                 components.managedTypes(), durability.inverse(), repairCost.inverse(), attributes.inverse(), enchantments, repairable);
         return new MixedHelmetPair(primary, inverse);
+    }
+
+    static ItemAttributeModifiers queryAttributes(ItemStack source) {
+        return ATTRIBUTES.query(source);
     }
 
     private static ItemStack createOrientation(

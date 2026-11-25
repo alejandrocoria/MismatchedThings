@@ -76,8 +76,9 @@ final class StructureChecks {
             AnvilRepairChecks.verify(server);
             CraftingRepairChecks.verify(server);
             GrindstoneChecks.verify(server);
+            SmithingChecks.verify(server);
             Files.writeString(Path.of("structure.ok"),
-                    "Helmets source, equipment, composition, workbench, vanilla behavior, repair and grindstone checks passed\n");
+                    "Helmets source, equipment, composition, workbench, vanilla behavior, repair, grindstone and smithing checks passed\n");
         } catch (IOException | ReflectiveOperationException failure) {
             throw new IllegalStateException("Helmets checks failed", failure);
         } finally {

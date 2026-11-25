@@ -8,6 +8,7 @@ import games.alejandrocoria.mismatchedhelmets.network.ClientReadyPayload;
 import games.alejandrocoria.mismatchedhelmets.network.CompositionRulesPayload;
 import games.alejandrocoria.mismatchedhelmets.network.CompositionRulesProtocol;
 import games.alejandrocoria.mismatchedhelmets.recipe.MixedHelmetRepairRecipe;
+import games.alejandrocoria.mismatchedhelmets.recipe.MixedHelmetSmithingBaseRecipe;
 import games.alejandrocoria.mismatchedhelmets.recipe.MixedHelmetWorkbenchRecipe;
 import games.alejandrocoria.mismatchedthings.api.MismatchedWorkbench;
 import net.minecraft.core.registries.Registries;
@@ -40,6 +41,7 @@ public final class MismatchedHelmetsNeoForge {
         serializers.register(MixedHelmetWorkbenchRecipe.ID.getPath(), () -> MixedHelmetWorkbenchRecipe.SERIALIZER);
         serializers.register(MixedHelmetRepairRecipe.ID.getPath(),
                 () -> new MixedHelmetRepairRecipe(ItemStack::isCombineRepairable).getSerializer());
+        serializers.register(MixedHelmetSmithingBaseRecipe.ID.getPath(), () -> MixedHelmetSmithingBaseRecipe.SERIALIZER);
         serializers.register(bus);
         MixedHelmetWorkbenchRecipe.registerContributor();
 

@@ -153,7 +153,7 @@ final class WorkbenchChecks {
         }
     }
 
-    private static void applyRecipes(MinecraftServer server, List<RecipeHolder<?>> recipes) {
+    static void applyRecipes(MinecraftServer server, List<RecipeHolder<?>> recipes) {
         var manager = server.getRecipeManager();
         ((RecipeManagerInvoker) manager).helmets$apply(RecipeMap.create(recipes), server.getResourceManager(), Profiler.get());
         manager.finalizeRecipeLoading(server.overworld().enabledFeatures());
