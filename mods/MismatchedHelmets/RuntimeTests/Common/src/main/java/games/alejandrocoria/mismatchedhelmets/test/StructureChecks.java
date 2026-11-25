@@ -44,6 +44,9 @@ final class StructureChecks {
         if (!server.isDedicatedServer() || ran) {
             return;
         }
+        if (!GrindstoneChecks.prepare(server)) {
+            return;
+        }
         ran = true;
         try {
             var item = BuiltInRegistries.ITEM.getValue(HelmetsContent.MIXED_HELMET_ID);
@@ -72,10 +75,13 @@ final class StructureChecks {
             VanillaHelmetChecks.verify(server);
             AnvilRepairChecks.verify(server);
             CraftingRepairChecks.verify(server);
-            Files.writeString(Path.of("structure.ok"), "Helmets source, equipment, composition, workbench, vanilla behavior and repair checks passed\n");
+            GrindstoneChecks.verify(server);
+            Files.writeString(Path.of("structure.ok"),
+                    "Helmets source, equipment, composition, workbench, vanilla behavior, repair and grindstone checks passed\n");
         } catch (IOException | ReflectiveOperationException failure) {
             throw new IllegalStateException("Helmets checks failed", failure);
         } finally {
+            GrindstoneChecks.release(server);
             server.halt(false);
         }
     }

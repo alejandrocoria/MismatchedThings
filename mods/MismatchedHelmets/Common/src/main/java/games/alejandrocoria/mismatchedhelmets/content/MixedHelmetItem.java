@@ -1,5 +1,6 @@
 package games.alejandrocoria.mismatchedhelmets.content;
 
+import games.alejandrocoria.mismatchedhelmets.interaction.HelmetRepair;
 import games.alejandrocoria.mismatchedhelmets.tooltip.MixedHelmetTooltipFormatter;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -17,6 +18,10 @@ import java.util.function.Consumer;
 public class MixedHelmetItem extends Item {
     public MixedHelmetItem(Properties properties) {
         super(properties);
+    }
+
+    public boolean canGrindstoneRepairWith(ItemStack stack, ItemStack donor) {
+        return HelmetRepair.acceptsDonor(stack, donor);
     }
 
     @Override
