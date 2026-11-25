@@ -99,3 +99,21 @@ enchantments and attributes, and bare and malformed diagnostics. Find
 
 For client tests, follow the shared
 [client window contract](../../MismatchedThings/RuntimeTests/README.md#client-window-contract).
+
+## Optional recipe viewers
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:Fabric:verifyViewers :MismatchedHelmets:RuntimeTests:NeoForge:verifyViewers
+```
+
+The hidden client runs Helmets alone without a viewer, then JEI and REI each
+with Helmets alone and with the full armor family. The fixtures use the shared
+pinned artifact catalog. Select individual profiles using
+`-PhelmetsViewerProfiles=none,jeiSolo,jeiFamily,reiSolo,reiFamily`.
+
+The viewer runs query the shared category, open it repeatedly and render both
+output tooltips through the installed viewer. They check that live examples
+use the server's rules and that the Helmets contribution disappears and returns
+after real recipe reloads. The vanilla usage controls require ordinary helmet
+trims and reject generic mixed helmet trim previews. Logs and `viewer.ok` are
+under `RuntimeTests/<loader>/build/run/<loader-version>/viewers/<profile>/`.

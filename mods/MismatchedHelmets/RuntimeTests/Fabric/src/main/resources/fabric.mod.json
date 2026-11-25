@@ -8,6 +8,9 @@
         ],
         "client": [
             "games.alejandrocoria.mismatchedhelmets.test.HelmetsTestClientFabric"
+        ],
+        "jei_mod_plugin": [
+            "games.alejandrocoria.mismatchedhelmets.test.JeiViewerProbe"
         ]
     },
     "mixins": [

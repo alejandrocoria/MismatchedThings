@@ -1,16 +1,21 @@
 package games.alejandrocoria.mismatchedhelmets.client;
 
+import games.alejandrocoria.mismatchedhelmets.compatibility.MismatchedWorkbenchClientRecipes;
 import games.alejandrocoria.mismatchedhelmets.config.CompositionRuleState;
 import games.alejandrocoria.mismatchedhelmets.network.ClientReadyPayload;
 import games.alejandrocoria.mismatchedhelmets.network.CompositionRulesPayload;
 import games.alejandrocoria.mismatchedhelmets.network.FabricCompositionRulesNetwork;
+import games.alejandrocoria.mismatchedthings.api.MismatchedWorkbench;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.recipe.v1.sync.ClientRecipeSynchronizedEvent;
 
 public final class MismatchedHelmetsClientFabric implements ClientModInitializer {
+    private static boolean recipesSynchronizedSinceVanillaUpdate;
+
     @Override
     public void onInitializeClient() {
         ClientConfigurationNetworking.registerGlobalReceiver(ClientReadyPayload.TYPE, (payload, context) -> {
@@ -30,5 +35,23 @@ public final class MismatchedHelmetsClientFabric implements ClientModInitializer
             }
             sender.sendPacket(ClientReadyPayload.INSTANCE);
         });
+        ClientRecipeSynchronizedEvent.EVENT.register((client, recipes) -> {
+            recipesSynchronizedSinceVanillaUpdate = true;
+            MismatchedWorkbenchClientRecipes.install(recipes.getAllOfType(MismatchedWorkbench.recipeType()));
+        });
+    }
+
+    public static void onVanillaRecipesUpdated() {
+        // Fabric sends custom recipes before vanilla's update and omits an empty custom sync.
+        if (!recipesSynchronizedSinceVanillaUpdate) {
+            MismatchedWorkbenchClientRecipes.reset();
+        }
+        recipesSynchronizedSinceVanillaUpdate = false;
+    }
+
+    public static void onClientDisconnected() {
+        recipesSynchronizedSinceVanillaUpdate = false;
+        CompositionRuleState.resetPreview();
+        MismatchedWorkbenchClientRecipes.reset();
     }
 }

@@ -8,7 +8,8 @@
         "AnvilMenuEnchantMixin"
     ],
     "client": [
-        "client.ClientDisconnectMixin"
+        "client.ClientDisconnectMixin",
+        "client.ClientRecipeReloadMixin"
     ],
     "injectors": { "defaultRequire": 1 }
 }

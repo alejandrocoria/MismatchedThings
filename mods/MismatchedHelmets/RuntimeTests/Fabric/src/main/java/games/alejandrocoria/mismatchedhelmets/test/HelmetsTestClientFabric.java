@@ -12,6 +12,8 @@ public final class HelmetsTestClientFabric implements ClientModInitializer {
             ClientTickEvents.END_CLIENT_TICK.register(ItemClient::tick);
         } else if (Boolean.getBoolean("helmets.test.tooltips")) {
             ClientTickEvents.END_CLIENT_TICK.register(TooltipClient::tick);
+        } else if (ViewerClientChecks.enabled()) {
+            ClientTickEvents.END_CLIENT_TICK.register(ViewerClientChecks::tick);
         } else {
             ClientTickEvents.END_CLIENT_TICK.register(WorkbenchConnectionClient::tick);
         }

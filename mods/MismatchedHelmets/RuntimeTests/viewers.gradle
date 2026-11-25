@@ -1,0 +1,122 @@
+import javax.inject.Inject
+import java.nio.file.Files
+import java.time.Duration
+
+abstract class HelmetsViewerFileOperations {
+    @Inject
+    abstract FileSystemOperations getFiles()
+}
+
+repositories {
+    maven { url = 'https://maven.fabricmc.net' }
+    maven { url = 'https://maven.blamejared.com' }
+    maven { url = 'https://maven.shedaniel.me' }
+}
+dependencies {
+    def loader = project.name.toLowerCase(Locale.ROOT)
+    compileOnly "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "me.shedaniel:RoughlyEnoughItems-api-${loader}:${rei_version}"
+    compileOnly "dev.architectury:architectury-${loader}:${architectury_version}"
+    compileOnly 'me.shedaniel.cloth:basic-math:0.6.1'
+}
+
+def fabric = project.name == 'Fabric'
+def baseline = fabric ? fabric_loader_version : neoforge_version
+evaluationDependsOn(':MismatchedThings')
+def artifacts = project(':MismatchedThings').testModArtifacts
+def fileOperations = objects.newInstance(HelmetsViewerFileOperations).files
+def profiles = [
+    none: [viewer: 'none', family: false],
+    jeiSolo: [viewer: 'jei', family: false],
+    jeiFamily: [viewer: 'jei', family: true],
+    reiSolo: [viewer: 'rei', family: false],
+    reiFamily: [viewer: 'rei', family: true]
+]
+
+profiles.each { profile, settings ->
+    def products = (settings.family ? ['MismatchedBoots', 'MismatchedLeggings', 'MismatchedHelmets'] : ['MismatchedHelmets'])
+            .collect { product -> project(":${product}:${project.name}") }
+    def archives = products.collect { it.tasks.named('jar').flatMap { jar -> jar.archiveFile } }
+    def directory = layout.buildDirectory.dir("run/${baseline}/viewers/${profile}").get().asFile
+    def runName = "viewer${profile.capitalize()}Client"
+    def report = new File(directory, 'viewer.ok')
+
+    def prepare = tasks.register("prepare${runName.capitalize()}") {
+        dependsOn 'runStructureServer', products.collect { it.tasks.named('assemble') }
+        doLast {
+            def ids = switch (settings.viewer) {
+                case 'jei' -> ['jei']
+                case 'rei' -> ['rei', 'architectury', 'clothconfig']
+                default -> []
+            }
+            def mods = archives.collect { it.get().asFile } + (ids.isEmpty() ? [] : artifacts.resolveAll(project.name, ids))
+            fileOperations.sync {
+                from mods
+                into new File(directory, 'mods')
+            }
+            fileOperations.sync {
+                from structureRun.dir('world')
+                exclude 'session.lock'
+                into new File(directory, 'saves/viewer')
+            }
+            def config = new File(directory, 'config')
+            config.mkdirs()
+            new File(config, 'fml.toml').text = 'earlyWindowControl = false\n'
+            new File(config, 'mismatchedhelmets-attributes.toml').text = '''[attributes]
+fallback = "maximum"
+[attributes."minecraft:armor"]
+policy = "maximum"
+'''
+            new File(directory, 'options.txt').text = 'soundCategory_master:0.0\nnarrator:0\npauseOnLostFocus:false\nguiScale:2\n'
+            Files.deleteIfExists(report.toPath())
+        }
+    }
+
+    if (fabric) {
+        loom.runs.create(runName) {
+            client()
+            ideConfigGenerated(false)
+            runDir(project.relativePath(directory))
+            property('helmets.test.viewer', settings.viewer)
+            property('helmets.test.viewerFamily', settings.family.toString())
+            programArgs('--quickPlaySingleplayer', 'viewer')
+            vmArg('-Xmx1G')
+        }
+    } else {
+        neoForge.runs.create(runName) {
+            client()
+            disableIdeRun()
+            gameDirectory = directory
+            systemProperty('helmets.test.viewer', settings.viewer)
+            systemProperty('helmets.test.viewerFamily', settings.family.toString())
+            if (settings.viewer == 'rei') {
+                systemProperty('neoforge.warnings.onlyin.hide', 'true')
+            }
+            programArguments.addAll('--quickPlaySingleplayer', 'viewer')
+            jvmArgument('-Xmx1G')
+        }
+    }
+
+    tasks.matching { it.name == "run${runName.capitalize()}" }.configureEach {
+        dependsOn prepare
+        timeout = Duration.ofMinutes(4)
+        doLast {
+            if (!report.isFile()) {
+                throw new GradleException("Helmets ${profile} viewer check failed. See ${directory}/logs/latest.log")
+            }
+        }
+    }
+}
+
+tasks.register('verifyViewers') {
+    group = 'verification'
+    description = 'Checks optional viewer startup, shared category, output hovers and recipe reload.'
+    def selected = providers.gradleProperty('helmetsViewerProfiles').getOrElse(profiles.keySet().join(',')).split(',')
+    selected.each { profile ->
+        if (!profiles.containsKey(profile)) {
+            throw new GradleException("Unknown Helmet viewer profile: ${profile}")
+        }
+        dependsOn "runViewer${profile.capitalize()}Client"
+    }
+}

@@ -68,3 +68,4 @@ loom {
 }
 
 apply from: '../recovery.gradle'
+apply from: '../viewers.gradle'

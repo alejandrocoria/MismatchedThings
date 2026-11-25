@@ -21,6 +21,12 @@
         ],
         "client": [
             "games.alejandrocoria.mismatchedhelmets.client.MismatchedHelmetsClientFabric"
+        ],
+        "jei_mod_plugin": [
+            "games.alejandrocoria.mismatchedhelmets.compatibility.jei.MismatchedHelmetsJeiPlugin"
+        ],
+        "rei_client": [
+            "games.alejandrocoria.mismatchedhelmets.compatibility.rei.MismatchedHelmetsReiClientPlugin"
         ]
     },
     "mixins": [
