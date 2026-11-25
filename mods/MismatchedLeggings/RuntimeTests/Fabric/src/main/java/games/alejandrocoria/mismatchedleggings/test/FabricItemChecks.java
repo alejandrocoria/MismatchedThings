@@ -2,6 +2,7 @@ package games.alejandrocoria.mismatchedleggings.test;
 
 import games.alejandrocoria.mismatchedleggings.mixin.client.ItemStackRenderStateAccessor;
 import games.alejandrocoria.mismatchedleggings.mixin.client.LayerRenderStateAccessor;
+import games.alejandrocoria.mismatchedleggings.test.render.EmptyItemModelChecks;
 import games.alejandrocoria.mismatchedleggings.test.render.ItemChecks;
 import games.alejandrocoria.mismatchedleggings.test.render.ItemClient;
 import net.fabricmc.fabric.api.client.renderer.v1.render.FabricLayerRenderState;
@@ -42,6 +43,9 @@ public final class FabricItemChecks {
             meshMode = true;
             try {
                 ItemChecks.run(Minecraft.getInstance());
+                if (Boolean.getBoolean("leggings.test.emptyItems")) {
+                    EmptyItemModelChecks.run(Minecraft.getInstance());
+                }
             } finally {
                 meshMode = false;
             }

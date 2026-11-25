@@ -17,6 +17,9 @@ import static games.alejandrocoria.mismatchedleggings.test.SkeletonChecks.requir
 
 /** Requires complete diagnostic rendering without changing valid source data. */
 public final class EmptyItemModelChecks {
+    static final String EMPTY_LAYER_LEFT = "Layer left";
+    static final String EMPTY_LAYER_RIGHT = "Layer right";
+
     private static final EnumSet<ItemDisplayContext> BOOTS_SUBMITTED = EnumSet.noneOf(ItemDisplayContext.class);
     private static final EnumSet<ItemDisplayContext> LEGGINGS_SUBMITTED = EnumSet.noneOf(ItemDisplayContext.class);
     private static List<Sample> samples = List.of();
@@ -30,43 +33,67 @@ public final class EmptyItemModelChecks {
         if (samples.isEmpty()) {
             var created = new ArrayList<Sample>();
             for (boolean boots : List.of(true, false)) {
-                created.add(sample(boots, "normal", "red", "blue"));
-                created.add(sample(boots, "empty-left", "empty", "red"));
-                created.add(sample(boots, "empty-right", "red", "empty"));
-                created.add(sample(boots, "both-empty", "empty", "empty"));
+                created.add(sample(boots, "Normal", "red", "blue"));
+                created.add(sample(boots, "Empty left", "empty", "red"));
+                created.add(sample(boots, "Empty right", "red", "empty"));
+                created.add(sample(boots, "Both empty", "empty", "empty"));
+                created.add(sample(boots, EMPTY_LAYER_LEFT, "empty_layer", "red"));
+                created.add(sample(boots, EMPTY_LAYER_RIGHT, "red", "empty_layer"));
+                created.add(sample(boots, "Both layers", "empty_layer", "empty_layer"));
             }
             samples = List.copyOf(created);
         }
+        var missingFallbacks = new ArrayList<String>();
         for (ItemDisplayContext context : ItemDisplayContext.values()) {
             var empty = ItemChecks.resolve(source(true, "empty"), context);
             require(empty.isEmpty() && ((ItemStackRenderStateAccessor) (Object) empty).mismatchedleggings$getActiveLayerCount() == 0,
                     "Empty fixture resolved to a missing-texture model instead of zero layers");
+            var emptyLayer = ItemChecks.resolve(source(true, "empty_layer"), context);
+            require(!emptyLayer.isEmpty() && ItemChecks.faces(emptyLayer).isEmpty(),
+                    "Empty-layer fixture did not produce a layer without geometry in " + context);
             for (var sample : samples) {
                 var state = ItemChecks.resolve(sample.root(), context);
                 var faces = ItemChecks.faces(state);
-                var diagnostic = ItemChecks.faces(ItemChecks.resolve(new ItemStack(sample.root().getItem()), context));
+                var diagnosticState = ItemChecks.resolve(diagnostic(sample.root()), context);
+                var diagnostic = ItemChecks.faces(diagnosticState);
                 require(!diagnostic.isEmpty(), "Bare diagnostic control is unexpectedly invisible");
                 boolean red = faces.stream().anyMatch(face -> face.texture().contains("redstone_block"));
                 boolean blue = faces.stream().anyMatch(face -> face.texture().contains("lapis_block"));
                 boolean completeDiagnostic = faces.equals(diagnostic);
-                if (sample.label().equals("normal")) {
+                if (sample.label().equals("Normal")) {
                     require(red && blue, "Normal two-source item control lost its geometry");
                 } else {
-                    require(completeDiagnostic, "Empty-source pair did not select its complete diagnostic fallback: " + sample);
+                    if (!completeDiagnostic) {
+                        missingFallbacks.add((sample.boots() ? "Boots" : "Leggings") + "/" + sample.label() + "/" + context);
+                        continue;
+                    }
+                    require(state.getModelIdentity().equals(diagnosticState.getModelIdentity())
+                                    && state.isAnimated() == diagnosticState.isAnimated()
+                                    && state.isOversizedInGui() == diagnosticState.isOversizedInGui(),
+                            "Discarded source state leaked into the diagnostic fallback: " + sample);
                     checkFoil(sample, context);
                 }
                 if (context == ItemDisplayContext.FIXED) {
                     checkAppendedLayers(client, sample, faces);
                 }
-                System.out.println("EMPTY_ITEM product=" + (sample.boots() ? "boots" : "leggings") + " case=" + sample.label()
-                        + " context=" + context + " empty=" + state.isEmpty() + " faces=" + faces.size()
-                        + " diagnostic=" + completeDiagnostic + " red=" + red + " blue=" + blue);
             }
         }
+        require(missingFallbacks.isEmpty(), "Empty sources missed the complete diagnostic fallback: " + missingFallbacks);
     }
 
-    public static List<Sample> samples() {
-        return samples;
+    static List<Sample> samples(boolean boots) {
+        return samples.stream().filter(sample -> sample.boots() == boots).toList();
+    }
+
+    static ItemStack sampleRoot(boolean boots, String label) {
+        return samples.stream().filter(sample -> sample.boots() == boots && sample.label().equals(label))
+                      .findFirst().orElseThrow().root();
+    }
+
+    private static ItemStack diagnostic(ItemStack root) {
+        var stack = new ItemStack(root.getItem());
+        stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, root.hasFoil());
+        return stack;
     }
 
     private static void checkFoil(Sample sample, ItemDisplayContext context) {
@@ -93,12 +120,23 @@ public final class EmptyItemModelChecks {
         require(!prefixFaces.isEmpty(), "Prefix-layer control is unexpectedly invisible");
         // Populate the native bounds cache before replacing only this pair's newly appended ranges.
         output.getModelBoundingBox();
+        output.setAnimated();
+        output.setOversizedInGui(true);
         client.getItemModelResolver().appendItemLayers(output, sample.root(), ItemDisplayContext.FIXED,
                 client.level, client.player, 0);
         var combined = ItemChecks.faces(output);
         var expected = new ArrayList<>(prefixFaces);
         expected.addAll(expectedFaces);
         require(combined.equals(expected), "Mixed item rendering removed or altered preceding layers: " + sample);
+        require(output.isAnimated() && output.isOversizedInGui(),
+                "Mixed item rendering removed flags from preceding layers: " + sample);
+        if (!sample.label().equals("Normal")) {
+            var diagnosticOutput = ItemChecks.resolve(new ItemStack(Items.DIAMOND), ItemDisplayContext.FIXED);
+            client.getItemModelResolver().appendItemLayers(diagnosticOutput, diagnostic(sample.root()),
+                    ItemDisplayContext.FIXED, client.level, client.player, 0);
+            require(output.getModelIdentity().equals(diagnosticOutput.getModelIdentity()),
+                    "Diagnostic fallback altered the preceding model identity or retained discarded sources: " + sample);
+        }
     }
 
     private static Sample sample(boolean boots, String label, String left, String right) {
@@ -154,9 +192,9 @@ public final class EmptyItemModelChecks {
     }
 
     public static void hold(Minecraft client, int ticks) {
-        int first = ticks % 50 < 25 ? 1 : 5;
-        client.player.setItemInHand(InteractionHand.MAIN_HAND, samples.get(first).root());
-        client.player.setItemInHand(InteractionHand.OFF_HAND, samples.get(first + 1).root());
+        boolean boots = ticks % 50 < 25;
+        client.player.setItemInHand(InteractionHand.MAIN_HAND, sampleRoot(boots, EMPTY_LAYER_LEFT));
+        client.player.setItemInHand(InteractionHand.OFF_HAND, sampleRoot(boots, EMPTY_LAYER_RIGHT));
     }
 
     public record Sample(boolean boots, String label, ItemStack root) {

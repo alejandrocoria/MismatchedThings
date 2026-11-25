@@ -8,7 +8,8 @@
         "HumanoidArmorLayerMixin",
         "ItemModelResolverMixin",
         "ItemStackRenderStateAccessor",
-        "LayerRenderStateAccessor"
+        "LayerRenderStateAccessor",
+        "TrackingItemStackRenderStateAccessor"
     ],
     "injectors": {
         "defaultRequire": 1

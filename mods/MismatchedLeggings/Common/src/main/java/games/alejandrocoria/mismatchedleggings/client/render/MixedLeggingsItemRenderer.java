@@ -5,6 +5,7 @@ import games.alejandrocoria.mismatchedleggings.content.MixedLeggingsStructure;
 import games.alejandrocoria.mismatchedleggings.data.MixedLeggingsData;
 import games.alejandrocoria.mismatchedleggings.mixin.client.ItemStackRenderStateAccessor;
 import games.alejandrocoria.mismatchedleggings.mixin.client.LayerRenderStateAccessor;
+import games.alejandrocoria.mismatchedleggings.mixin.client.TrackingItemStackRenderStateAccessor;
 import games.alejandrocoria.mismatchedthings.api.client.geometry.BakedQuadClipper;
 import games.alejandrocoria.mismatchedthings.api.client.geometry.QuadClipper;
 import games.alejandrocoria.mismatchedthings.api.compatibility.neovitae.NeoVitaeHellforgedService;
@@ -46,6 +47,12 @@ public final class MixedLeggingsItemRenderer {
             return false;
         }
 
+        boolean wasAnimated = output.isAnimated();
+        boolean wasOversized = output.isOversizedInGui();
+        List<Object> identities = output instanceof TrackingItemStackRenderStateAccessor tracking
+                ? tracking.mismatchedleggings$getModelIdentityElements() : null;
+        int identityStart = identities == null ? 0 : identities.size();
+
         boolean foil = stack.hasFoil();
         // Item artwork is front-facing: the wearer's left appears on the viewer's right.
         LayerRange left = appendSource(output, sourceView(stack, data.left().source(), foil), resolver,
@@ -55,16 +62,22 @@ public final class MixedLeggingsItemRenderer {
                                         displayContext, level, owner, seed, QuadClipper.Side.LEFT);
 
         oversized |= output.isOversizedInGui();
-        if (left.size() == 0 || right.size() == 0) {
+        if (!drawable(output, left) || !drawable(output, right)) {
             // A removed/empty source item model must not leave a silently half-drawn pair.
             ItemStackRenderStateAccessor fields = (ItemStackRenderStateAccessor) (Object) output;
             for (int i = left.firstLayer(); i < right.lastLayer(); i++) {
                 fields.mismatchedleggings$getLayers()[i].clear();
             }
             fields.mismatchedleggings$setActiveLayerCount(left.firstLayer());
+            fields.mismatchedleggings$setAnimated(wasAnimated);
+            output.setOversizedInGui(false);
+            if (identities != null) {
+                identities.subList(identityStart, identities.size()).clear();
+            }
             ItemStack diagnostic = new ItemStack(stack.getItem());
             diagnostic.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, foil);
             resolver.appendItemLayers(output, diagnostic, displayContext, level, owner, seed);
+            output.setOversizedInGui(wasOversized || (displayContext == ItemDisplayContext.GUI && output.isOversizedInGui()));
             ((ItemStackRenderStateAccessor) (Object) output).mismatchedleggings$setCachedModelBoundingBox(null);
             return true;
         }
@@ -74,7 +87,7 @@ public final class MixedLeggingsItemRenderer {
         }
 
         ((ItemStackRenderStateAccessor) (Object) output).mismatchedleggings$setCachedModelBoundingBox(null);
-        output.setOversizedInGui(displayContext == ItemDisplayContext.GUI && oversized);
+        output.setOversizedInGui(wasOversized || (displayContext == ItemDisplayContext.GUI && oversized));
         return true;
     }
 
@@ -102,9 +115,11 @@ public final class MixedLeggingsItemRenderer {
                                   ItemDisplayContext.GUI, level, owner, seed);
         resolver.updateForTopItem(right, sourceView(root, data.right().source(), foil),
                                   ItemDisplayContext.GUI, level, owner, seed);
-        return new GuiPreparation(left, right,
-                                  clipAtomically(left, wholeSource(left, QuadClipper.Side.RIGHT),
-                                                 right, wholeSource(right, QuadClipper.Side.LEFT)));
+        LayerRange leftRange = wholeSource(left, QuadClipper.Side.RIGHT);
+        LayerRange rightRange = wholeSource(right, QuadClipper.Side.LEFT);
+        boolean drawable = drawable(left, leftRange) && drawable(right, rightRange);
+        return new GuiPreparation(left, right, drawable,
+                drawable && clipAtomically(left, leftRange, right, rightRange));
     }
 
     private static LayerRange wholeSource(ItemStackRenderState state, QuadClipper.Side side) {
@@ -115,6 +130,7 @@ public final class MixedLeggingsItemRenderer {
     public record GuiPreparation(
             TrackingItemStackRenderState left,
             TrackingItemStackRenderState right,
+            boolean drawable,
             boolean clipped) {
         public MixedLeggingsGuiRenderState compose() {
             if (!clipped) {
@@ -153,6 +169,19 @@ public final class MixedLeggingsItemRenderer {
                 firstLayer,
                 state.mismatchedleggings$getActiveLayerCount(),
                 side);
+    }
+
+    private static boolean drawable(ItemStackRenderState output, LayerRange range) {
+        var layers = ((ItemStackRenderStateAccessor) (Object) output).mismatchedleggings$getLayers();
+        for (int index = range.firstLayer(); index < range.lastLayer(); index++) {
+            var layer = layers[index];
+            var fields = (LayerRenderStateAccessor) (Object) layer;
+            if (!fields.mismatchedleggings$getQuads().isEmpty() || fields.mismatchedleggings$getSpecialRenderer() != null
+                    || (layer instanceof LayerGeometryExtension extension && extension.mismatchedleggings$hasMeshGeometry())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean clipAtomically(

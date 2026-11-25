@@ -19,7 +19,8 @@
         "client.GuiGraphicsExtractorMixin",
         "client.ItemModelResolverMixin",
         "client.ItemStackRenderStateAccessor",
-        "client.LayerRenderStateAccessor"
+        "client.LayerRenderStateAccessor",
+        "client.TrackingItemStackRenderStateAccessor"
     ],
     "injectors": { "defaultRequire": 1 }
 }

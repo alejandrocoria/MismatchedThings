@@ -13,6 +13,12 @@ import org.spongepowered.asm.mixin.Mixin;
 @Mixin(ItemStackRenderState.LayerRenderState.class)
 abstract class LayerRenderStateExtensionMixin implements LayerGeometryExtension {
     @Override
+    public boolean mismatchedleggings$hasMeshGeometry() {
+        MutableMesh mesh = ((LayerRenderStateExtension) (Object) this).fabric_getMutableMesh();
+        return mesh != null && mesh.size() > 0;
+    }
+
+    @Override
     public Plan mismatchedleggings$planGeometry(Matrix4fc localTransform, QuadClipper.Side side) {
         MutableMesh mesh = ((LayerRenderStateExtension) (Object) this).fabric_getMutableMesh();
         return FabricMeshClipper.plan(mesh, localTransform, side);

@@ -7,6 +7,8 @@ import org.joml.Matrix4fc;
 import java.util.Objects;
 
 public interface LayerGeometryExtension {
+    boolean mismatchedboots$hasMeshGeometry();
+
     Plan mismatchedboots$planGeometry(Matrix4fc localTransform, QuadClipper.Side side);
 
     record Plan(boolean compatible, Runnable commit, boolean animated) {

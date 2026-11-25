@@ -17,6 +17,9 @@ public interface ItemStackRenderStateAccessor {
     @Accessor("layers")
     ItemStackRenderState.LayerRenderState[] mismatchedboots$getLayers();
 
+    @Accessor("animated")
+    void mismatchedboots$setAnimated(boolean animated);
+
     @Accessor("cachedModelBoundingBox")
     void mismatchedboots$setCachedModelBoundingBox(@Nullable AABB boundingBox);
 }

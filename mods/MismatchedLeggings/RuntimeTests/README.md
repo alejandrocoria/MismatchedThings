@@ -3012,24 +3012,25 @@ Normal profiles still load Things only from Leggings.
 
 Add `-PleggingsEmptyItems=true -PleggingsBoots=true` to `verifyItems`, using both
 current products, not historical Boots. The isolated `items-boots-empty-model`
-variant uses the fixture resource definition `minecraft:empty` through source
-`item_model` components and requires truly zero native layers. Eight pairs cover
-normal controls, empty left/right and both empty for each product, in all display
-contexts, before and after native resource reload. No indev mods or external packs
-are read. Default item-profile behavior is unchanged.
+variant assigns test models through source `item_model` components. It verifies
+that `minecraft:empty` contributes zero layers and that a baked model with no
+elements contributes a layer with no drawable geometry. Fourteen pairs cover
+normal controls, either source empty, and both sources empty for each model
+format and product, in all display contexts before and after native resource
+reload. Fabric also repeats these assertions with the visible source geometry
+emitted as Fabric meshes. The fixture uses its own packaged resources.
 
 The relevant `empty-item-models.png` replaces the ordinary item panel. It renders
 the actual GUI hook and native third-person hands. The actual first-person player
-hands also cycle opposite source orders for both products; submission observations
-must repeat after reload. Clients retain the hidden/muted contract.
+hands cycle the two empty-layer orientations for both products. Submission
+observations must repeat after reload. Clients retain the hidden/muted contract.
 
-Both products must select their complete diagnostic geometry for any zero-layer
-source, including both-empty pairs. Actual hand submissions must contain both
-diagnostic materials, not a surviving source half. Root foil overrides are checked
-with and without glint in every context; FIXED controls preserve preceding output
-layers for normal and diagnostic pairs. Rendering must not change root components
-or source provenance. The ordinary item assertions still run alongside these checks.
-No equipped-armor or arbitrary transparency guarantee is implied.
+Both products must select their complete diagnostic geometry if either source
+has nothing to draw. Actual hand submissions must contain both diagnostic
+materials. Root foil overrides are checked with and without glint in every
+context. FIXED controls preserve preceding geometry, identity and state flags.
+The root components and source provenance remain intact. The ordinary item
+assertions run alongside these checks.
 
 ## Equipped rendering
 
