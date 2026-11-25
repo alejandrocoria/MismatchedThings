@@ -1,7 +1,7 @@
 # Mismatched Helmets runtime tests
 
-Run the source data, equipment, composition and workbench transaction checks
-from the repository root.
+Run the source data, equipment, composition, workbench transaction and vanilla
+armor behavior checks from the repository root.
 
 ```powershell
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:Fabric:runStructureServer :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer
@@ -10,7 +10,10 @@ from the repository root.
 Each check uses a dedicated server and installs the corresponding packaged
 Helmets JAR in a disposable instance under
 `RuntimeTests/<loader>/build/run/<loader-version>/structure/`. The server
-log and `structure.ok` marker are in that instance.
+log and `structure.ok` marker are in that instance. The vanilla checks compare
+both turtle orientations with the native shell over a dry, submerged, surfaced
+and unequipped cycle. They also cover wearer effects, enchantment eligibility
+and native wear and repair.
 
 ## Dedicated client and server
 
@@ -52,6 +55,18 @@ submissions with ordinary sprites, a cuboid, a special renderer and empty
 models. It also checks the prepared models after a resource reload. Find
 `items.png`, `items.ok` and the client log under
 `RuntimeTests/<loader>/build/run/<loader-version>/items/`.
+
+## Tooltips
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:Fabric:runTooltipsClient :MismatchedHelmets:RuntimeTests:NeoForge:runTooltipsClient
+```
+
+The hidden client checks the native tooltip for both orientations with
+advanced tooltips off and on. It verifies source IDs and trims, live root
+enchantments and attributes, and bare and malformed diagnostics. Find
+`tooltips.png`, `tooltips.ok` and the client log under
+`RuntimeTests/<loader>/build/run/<loader-version>/tooltips/`.
 
 For client tests, follow the shared
 [client window contract](../../MismatchedThings/RuntimeTests/README.md#client-window-contract).

@@ -4,7 +4,9 @@
     "package": "games.alejandrocoria.mismatchedhelmets.mixin",
     "compatibilityLevel": "JAVA_25",
     "mixins": [
-        "LivingEntityEquipmentMixin"
+        "LivingEntityEquipmentMixin",
+        "PlayerMixin",
+        "TypedInstanceMixin"
     ],
     "client": [
         "client.ArmorLayerMixin",

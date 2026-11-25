@@ -69,7 +69,8 @@ final class StructureChecks {
             equipment(server, data);
             CompositionChecks.verify(server, expectedEffectiveLuck);
             WorkbenchChecks.verify(server);
-            Files.writeString(Path.of("structure.ok"), "Helmets source, equipment, composition and workbench checks passed\n");
+            VanillaHelmetChecks.verify(server);
+            Files.writeString(Path.of("structure.ok"), "Helmets source, equipment, composition, workbench and vanilla behavior checks passed\n");
         } catch (IOException | ReflectiveOperationException failure) {
             throw new IllegalStateException("Helmets checks failed", failure);
         } finally {

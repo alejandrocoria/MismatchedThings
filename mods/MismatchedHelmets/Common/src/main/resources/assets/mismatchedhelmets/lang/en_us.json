@@ -1,5 +1,9 @@
 {
     "item.mismatchedhelmets.mixed_helmet": "Mismatched Helmet",
     "tooltip.mismatchedhelmets.mixed_helmet.invalid": "Invalid mixed helmet data",
+    "tooltip.mismatchedhelmets.mixed_helmet.bare_hint": "Combine two helmets in a %1$s",
+    "tooltip.mismatchedhelmets.mixed_helmet.left": "Left:",
+    "tooltip.mismatchedhelmets.mixed_helmet.right": "Right:",
+    "tooltip.mismatchedhelmets.mixed_helmet.name_with_natural": "%1$s (%2$s)",
     "disconnect.mismatchedhelmets.protocol_mismatch": "Mismatched Helmets requires compatible network protocols on the client and server. Use matching Helmets builds."
 }

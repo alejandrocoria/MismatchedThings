@@ -7,6 +7,8 @@ neoForge { neoFormVersion = neo_form_version }
 
 dependencies {
     compileOnly 'org.spongepowered:mixin:0.8.5'
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.3.5'
+    annotationProcessor 'io.github.llamalad7:mixinextras-common:0.3.5'
     api "com.electronwill.night-config:core:${nightconfig_version}"
     api "com.electronwill.night-config:toml:${nightconfig_version}"
     compileOnly(project(':MismatchedThings:Common')) {

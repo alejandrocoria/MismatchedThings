@@ -1,5 +1,9 @@
 {
     "item.mismatchedhelmets.mixed_helmet": "Casco mezclado",
     "tooltip.mismatchedhelmets.mixed_helmet.invalid": "Datos inválidos de casco mezclado",
+    "tooltip.mismatchedhelmets.mixed_helmet.bare_hint": "Combina dos cascos en una %1$s",
+    "tooltip.mismatchedhelmets.mixed_helmet.left": "Izquierda:",
+    "tooltip.mismatchedhelmets.mixed_helmet.right": "Derecha:",
+    "tooltip.mismatchedhelmets.mixed_helmet.name_with_natural": "%1$s (%2$s)",
     "disconnect.mismatchedhelmets.protocol_mismatch": "Mismatched Helmets requiere protocolos de red compatibles en el cliente y el servidor. Usa versiones equivalentes de Helmets."
 }

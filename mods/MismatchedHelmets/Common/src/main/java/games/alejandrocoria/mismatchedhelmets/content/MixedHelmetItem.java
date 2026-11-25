@@ -1,5 +1,6 @@
 package games.alejandrocoria.mismatchedhelmets.content;
 
+import games.alejandrocoria.mismatchedhelmets.tooltip.MixedHelmetTooltipFormatter;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -28,9 +29,19 @@ public class MixedHelmetItem extends Item {
     @SuppressWarnings("deprecation")
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
                                 Consumer<Component> tooltip, TooltipFlag flag) {
-        if (MixedHelmetStructure.classify(stack) != MixedHelmetStructure.State.VALID) {
+        var state = MixedHelmetStructure.classify(stack);
+        if (state != MixedHelmetStructure.State.VALID) {
             tooltip.accept(Component.translatable("tooltip.mismatchedhelmets.mixed_helmet.invalid")
                     .withStyle(ChatFormatting.RED));
+            if (state == MixedHelmetStructure.State.BARE) {
+                tooltip.accept(Component.translatable("tooltip.mismatchedhelmets.mixed_helmet.bare_hint",
+                                Component.translatable("block.mismatchedthings.mismatched_workbench"))
+                        .withStyle(ChatFormatting.GRAY));
+            }
+            return;
         }
+
+        MixedHelmetTooltipFormatter.appendSourceSections(
+                stack.get(HelmetsContent.mixedHelmetDataType()), context, flag, tooltip);
     }
 }

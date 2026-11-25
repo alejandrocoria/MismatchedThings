@@ -53,5 +53,13 @@ neoForge {
             programArguments.addAll('--quickPlaySingleplayer', 'items')
             jvmArgument('-Xmx1G')
         }
+        tooltipsClient {
+            client()
+            disableIdeRun()
+            gameDirectory = tooltipsRun
+            systemProperty('helmets.test.tooltips', 'true')
+            programArguments.addAll('--quickPlaySingleplayer', 'tooltips')
+            jvmArgument('-Xmx1G')
+        }
     }
 }

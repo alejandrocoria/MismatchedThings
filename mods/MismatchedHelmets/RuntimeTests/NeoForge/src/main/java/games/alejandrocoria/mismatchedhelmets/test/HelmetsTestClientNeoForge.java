@@ -13,6 +13,8 @@ final class HelmetsTestClientNeoForge {
             NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> EquippedClient.tick(Minecraft.getInstance()));
         } else if (Boolean.getBoolean("helmets.test.items")) {
             NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> ItemClient.tick(Minecraft.getInstance()));
+        } else if (Boolean.getBoolean("helmets.test.tooltips")) {
+            NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> TooltipClient.tick(Minecraft.getInstance()));
         } else {
             NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> WorkbenchConnectionClient.tick(Minecraft.getInstance()));
         }

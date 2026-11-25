@@ -57,5 +57,12 @@ loom {
             programArgs('--quickPlaySingleplayer', 'items')
             vmArg('-Xmx1G')
         }
+        tooltipsClient {
+            client()
+            runDir(project.relativePath(tooltipsRun))
+            property('helmets.test.tooltips', 'true')
+            programArgs('--quickPlaySingleplayer', 'tooltips')
+            vmArg('-Xmx1G')
+        }
     }
 }
