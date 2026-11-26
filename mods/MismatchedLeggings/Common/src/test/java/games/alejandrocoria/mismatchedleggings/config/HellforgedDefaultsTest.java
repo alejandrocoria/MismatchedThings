@@ -28,18 +28,17 @@ class HellforgedDefaultsTest {
     void installsMissingDefaultButKeepsExplicitPolicies() throws Exception {
         var id = Identifier.parse("neovitae:hellforged");
         assertEquals("SHARE", ComponentRuleDefaults.rules().get(id).policy().name());
-        var missing = directory.resolve("missing.toml");
-        Files.writeString(missing, "[components]\n");
-        var loaded = new ComponentRulesConfig(missing).load();
+        var file = directory.resolve(CompositionRules.COMPONENTS_FILE);
+        Files.writeString(file, "[components]\n");
+        var loaded = CompositionRules.load(directory).components();
         assertEquals("SHARE", loaded.declarations().get(id).policy().name());
-        assertTrue(Files.readString(missing).contains("neovitae:hellforged"));
+        assertTrue(Files.readString(file).contains("neovitae:hellforged"));
         for (String policy : new String[]{"owner", "omit", "share"}) {
-            var explicit = directory.resolve(policy + ".toml");
-            Files.writeString(explicit, """
+            Files.writeString(file, """
                     [components."neovitae:hellforged"]
                     policy = "%s"
                     """.formatted(policy));
-            var rules = new ComponentRulesConfig(explicit).load();
+            var rules = CompositionRules.load(directory).components();
             assertEquals(policy.toUpperCase(java.util.Locale.ROOT), rules.declarations().get(id).policy().name());
         }
     }

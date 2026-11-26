@@ -1,4 +1,4 @@
-package games.alejandrocoria.mismatchedleggings.mixin;
+package games.alejandrocoria.mismatchedleggings.mixin.client;
 
 import games.alejandrocoria.mismatchedleggings.client.MismatchedLeggingsClientFabric;
 import net.minecraft.client.Minecraft;

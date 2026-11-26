@@ -29,7 +29,7 @@ public final class MismatchedLeggingsFabric implements ModInitializer {
         RecipeSynchronization.synchronizeRecipeSerializer(repairSerializer);
         Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, MixedLeggingsSmithingBaseRecipe.ID, MixedLeggingsSmithingBaseRecipe.SERIALIZER);
         RecipeSynchronization.synchronizeRecipeSerializer(MixedLeggingsSmithingBaseRecipe.SERIALIZER);
-        CompositionRulesLifecycle.registerContributor();
+        MixedLeggingsWorkbenchRecipe.registerContributor();
 
         FabricCompositionRulesNetwork.register();
 

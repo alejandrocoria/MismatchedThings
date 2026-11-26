@@ -9,9 +9,9 @@
         "PowderSnowBlockMixin"
     ],
     "client": [
-        "ClientRecipeDisconnectMixin",
-        "ClientRecipeReloadMixin",
-        "LayerRenderStateExtensionMixin"
+        "LayerRenderStateExtensionMixin",
+        "client.ClientRecipeDisconnectMixin",
+        "client.ClientRecipeReloadMixin"
     ],
     "injectors": {
         "defaultRequire": 1

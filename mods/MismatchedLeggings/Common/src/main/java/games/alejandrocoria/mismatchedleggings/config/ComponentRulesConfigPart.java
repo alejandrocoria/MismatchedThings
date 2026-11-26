@@ -55,7 +55,7 @@ final class ComponentRulesConfigPart implements DynamicConfigPart {
         if (rawComponents instanceof CommentedConfig components) {
             for (Map.Entry<String, Object> entry : components.valueMap().entrySet()) {
                 String rawId = entry.getKey();
-                Identifier id = parseExplicitIdentifier(rawId);
+                Identifier id = CompositionRules.parseExplicitIdentifier(rawId);
                 if (id == null) {
                     LeggingsContent.LOG.warn("Discarding invalid component ID '{}' from the MismatchedLeggings config", rawId);
                     dirty = true;
@@ -230,19 +230,6 @@ final class ComponentRulesConfigPart implements DynamicConfigPart {
                     .forEach(entry -> ordered.put(entry.getKey(), entry.getValue()));
 
         return ordered;
-    }
-
-    private static Identifier parseExplicitIdentifier(String value) {
-        int separator = value.indexOf(':');
-        if (separator <= 0 || separator != value.lastIndexOf(':') || separator == value.length() - 1) {
-            return null;
-        }
-
-        try {
-            return Identifier.parse(value);
-        } catch (RuntimeException ignored) {
-            return null;
-        }
     }
 
     private record Parsed<T>(T value, boolean dirty) {

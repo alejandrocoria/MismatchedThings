@@ -63,7 +63,7 @@ public final class MismatchedLeggingsNeoForge {
         serializers.register("mixed_leggings_repair", () -> new MixedLeggingsRepairRecipe(ItemStack::isCombineRepairable).getSerializer());
         serializers.register("mixed_leggings_smithing_base", () -> MixedLeggingsSmithingBaseRecipe.SERIALIZER);
         serializers.register(bus);
-        CompositionRulesLifecycle.registerContributor();
+        MixedLeggingsWorkbenchRecipe.registerContributor();
         IceAndFireTideCompatibility.initialize();
         SilentGearCompatibility.initialize(bus);
         JustDireState.initialize(bus);

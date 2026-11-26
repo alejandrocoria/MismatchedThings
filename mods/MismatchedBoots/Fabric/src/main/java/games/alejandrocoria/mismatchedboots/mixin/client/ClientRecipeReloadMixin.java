@@ -1,4 +1,4 @@
-package games.alejandrocoria.mismatchedboots.mixin;
+package games.alejandrocoria.mismatchedboots.mixin.client;
 
 import games.alejandrocoria.mismatchedboots.client.MismatchedBootsClientFabric;
 import net.minecraft.client.multiplayer.ClientPacketListener;

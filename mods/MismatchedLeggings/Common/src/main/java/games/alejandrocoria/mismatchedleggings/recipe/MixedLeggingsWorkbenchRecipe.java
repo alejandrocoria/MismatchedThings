@@ -6,12 +6,14 @@ import games.alejandrocoria.mismatchedleggings.config.CompositionRuleState;
 import games.alejandrocoria.mismatchedleggings.config.CompositionRules;
 import games.alejandrocoria.mismatchedleggings.content.LeggingsContent;
 import games.alejandrocoria.mismatchedleggings.data.LeggingHalf;
+import games.alejandrocoria.mismatchedthings.api.MismatchedWorkbench;
 import games.alejandrocoria.mismatchedthings.api.WorkbenchInput;
 import games.alejandrocoria.mismatchedthings.api.WorkbenchRecipe;
 import games.alejandrocoria.mismatchedthings.api.WorkbenchResult;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
@@ -21,6 +23,12 @@ public final class MixedLeggingsWorkbenchRecipe implements WorkbenchRecipe {
     private static final MixedLeggingsWorkbenchRecipe INSTANCE = new MixedLeggingsWorkbenchRecipe();
     public static final RecipeSerializer<MixedLeggingsWorkbenchRecipe> SERIALIZER = new RecipeSerializer<>(
             MapCodec.unit(INSTANCE), StreamCodec.unit(INSTANCE));
+
+    public static void registerContributor() {
+        MismatchedWorkbench.registerContributor(
+                Identifier.fromNamespaceAndPath(LeggingsContent.MOD_ID, "leggings"),
+                LeggingHalf::isValidSource, InventoryMenu.EMPTY_ARMOR_SLOT_LEGGINGS);
+    }
 
     @Override
     public boolean matches(WorkbenchInput input, Level level) {

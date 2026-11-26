@@ -4,7 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import games.alejandrocoria.mismatchedleggings.attribute.AttributeRuleDefaults;
-import games.alejandrocoria.mismatchedleggings.config.AttributeRulesConfig;
+import games.alejandrocoria.mismatchedleggings.config.CompositionRules;
 import games.alejandrocoria.mismatchedthings.api.composition.AttributeMerger;
 import games.alejandrocoria.mismatchedthings.api.composition.AttributePolicy;
 import net.minecraft.core.Holder;
@@ -97,11 +97,11 @@ class SilentGearFoundationTest {
 
     @Test
     void existingExplicitMagicPolicySurvivesNormalConfigLoading(@TempDir java.nio.file.Path directory) throws Exception {
-        var file = directory.resolve("attributes.toml");
+        var file = directory.resolve(CompositionRules.ATTRIBUTES_FILE);
         java.nio.file.Files.writeString(file, "[attributes]\nfallback = 'separate'\n[attributes.\"silentgear:magic_armor\"]\npolicy = 'maximum'\n");
-        var config = new AttributeRulesConfig(file);
-        assertEquals(AttributePolicy.MAXIMUM, config.load().policyFor(Identifier.parse("silentgear:magic_armor")));
-        assertEquals(AttributePolicy.MAXIMUM, config.load().policyFor(Identifier.parse("silentgear:magic_armor")));
+        var id = Identifier.parse("silentgear:magic_armor");
+        assertEquals(AttributePolicy.MAXIMUM, CompositionRules.load(directory).attributes().policyFor(id));
+        assertEquals(AttributePolicy.MAXIMUM, CompositionRules.load(directory).attributes().policyFor(id));
     }
 
     private static ItemAttributeModifiers.Entry entry(double amount, AttributeModifier.Operation operation,

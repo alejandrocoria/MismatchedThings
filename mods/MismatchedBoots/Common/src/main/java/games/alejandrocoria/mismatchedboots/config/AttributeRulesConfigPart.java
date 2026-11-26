@@ -50,7 +50,7 @@ final class AttributeRulesConfigPart implements DynamicConfigPart {
                 continue;
             }
 
-            Identifier id = parseExplicitIdentifier(rawId);
+            Identifier id = ConfigIdentifiers.parseExplicitIdentifier(rawId);
             if (id == null) {
                 Constants.LOG.warn("Discarding invalid attribute ID '{}' from the MismatchedBoots config", rawId);
                 dirty = true;
@@ -112,18 +112,5 @@ final class AttributeRulesConfigPart implements DynamicConfigPart {
 
     AttributeRuleSet resolved() {
         return resolved;
-    }
-
-    private static Identifier parseExplicitIdentifier(String value) {
-        int separator = value.indexOf(':');
-        if (separator <= 0 || separator != value.lastIndexOf(':') || separator == value.length() - 1) {
-            return null;
-        }
-
-        try {
-            return Identifier.parse(value);
-        } catch (RuntimeException ignored) {
-            return null;
-        }
     }
 }
