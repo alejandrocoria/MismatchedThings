@@ -7,7 +7,11 @@ public final class HelmetsTestClientFabric implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         if (Boolean.getBoolean("helmets.test.equipped")) {
-            ClientTickEvents.END_CLIENT_TICK.register(EquippedClient::tick);
+            if (Boolean.getBoolean("helmets.test.betterend")) {
+                ClientTickEvents.END_CLIENT_TICK.register(client -> EquippedClient.tick(client, BetterEndRenderChecks::verify));
+            } else {
+                ClientTickEvents.END_CLIENT_TICK.register(EquippedClient::tick);
+            }
         } else if (Boolean.getBoolean("helmets.test.items")) {
             ClientTickEvents.END_CLIENT_TICK.register(ItemClient::tick);
         } else if (Boolean.getBoolean("helmets.test.tooltips")) {

@@ -5,8 +5,10 @@ import games.alejandrocoria.mismatchedhelmets.client.render.MixedHelmetEquipment
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.world.entity.EntityType;
@@ -22,10 +24,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(HumanoidArmorLayer.class)
-abstract class ArmorLayerMixin<S extends HumanoidRenderState> {
+abstract class ArmorLayerMixin<S extends HumanoidRenderState, M extends HumanoidModel<S>> extends RenderLayer<S, M> {
     @Shadow
     @Final
     private EquipmentLayerRenderer equipmentRenderer;
+
+    protected ArmorLayerMixin(RenderLayerParent<S, M> parent) {
+        super(parent);
+    }
 
     @Invoker("getArmorModel")
     protected abstract HumanoidModel<S> mismatchedhelmets$getModel(S state, EquipmentSlot slot);
@@ -52,7 +58,7 @@ abstract class ArmorLayerMixin<S extends HumanoidRenderState> {
 
         var layer = state.isBaby && state.entityType != EntityType.ARMOR_STAND
                 ? EquipmentClientInfo.LayerType.HUMANOID_BABY : EquipmentClientInfo.LayerType.HUMANOID;
-        MixedHelmetEquipmentRenderer.render(equipmentRenderer, mismatchedhelmets$getModel(state, slot), state,
+        MixedHelmetEquipmentRenderer.render(equipmentRenderer, mismatchedhelmets$getModel(state, slot), getParentModel(), state,
                 layer, data, stack, pose, collector, light, state.outlineColor);
         callback.cancel();
     }

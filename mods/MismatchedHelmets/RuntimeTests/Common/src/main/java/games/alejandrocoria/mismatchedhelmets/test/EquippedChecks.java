@@ -183,14 +183,7 @@ final class EquippedChecks {
     }
 
     private static void nativePasses(Minecraft client) throws ReflectiveOperationException {
-        var dispatcher = client.getEntityRenderDispatcher();
-        var assets = EntityRenderDispatcher.class.getDeclaredField("equipmentAssets");
-        assets.setAccessible(true);
-        var atlases = EntityRenderDispatcher.class.getDeclaredField("atlasManager");
-        atlases.setAccessible(true);
-        var renderer = new EquipmentLayerRenderer((EquipmentAssetManager) assets.get(dispatcher),
-                ((AtlasManager) atlases.get(dispatcher)).getAtlasOrThrow(AtlasIds.ARMOR_TRIMS));
-
+        var renderer = equipmentRenderer(client);
         var model = new HumanoidModel<HumanoidRenderState>(client.getEntityModels().bakeLayer(ModelLayers.PLAYER_ARMOR.head()));
         var leather = EquippedScene.dyedLeather(client);
         var gold = new ItemStack(Items.GOLDEN_HELMET);
@@ -257,10 +250,25 @@ final class EquippedChecks {
     }
 
     private static Capture render(EquipmentLayerRenderer renderer, HumanoidModel<HumanoidRenderState> model, ItemStack root) {
+        return render(renderer, model, model, new HumanoidRenderState(), new PoseStack(), root);
+    }
+
+    static Capture render(EquipmentLayerRenderer renderer, HumanoidModel<HumanoidRenderState> model, HumanoidModel<?> parent,
+                          HumanoidRenderState state, PoseStack pose, ItemStack root) {
         var result = new Capture();
-        MixedHelmetEquipmentRenderer.render(renderer, model, new HumanoidRenderState(), HUMANOID,
-                MixedHelmetStructure.validData(root).orElseThrow(), root, new PoseStack(), result, LIGHT, OUTLINE);
+        MixedHelmetEquipmentRenderer.render(renderer, model, parent, state, HUMANOID,
+                MixedHelmetStructure.validData(root).orElseThrow(), root, pose, result, LIGHT, OUTLINE);
         return result;
+    }
+
+    static EquipmentLayerRenderer equipmentRenderer(Minecraft client) throws ReflectiveOperationException {
+        var dispatcher = client.getEntityRenderDispatcher();
+        var assets = EntityRenderDispatcher.class.getDeclaredField("equipmentAssets");
+        assets.setAccessible(true);
+        var atlases = EntityRenderDispatcher.class.getDeclaredField("atlasManager");
+        atlases.setAccessible(true);
+        return new EquipmentLayerRenderer((EquipmentAssetManager) assets.get(dispatcher),
+                ((AtlasManager) atlases.get(dispatcher)).getAtlasOrThrow(AtlasIds.ARMOR_TRIMS));
     }
 
     private static Submission<?> nativeMaterial(EquipmentLayerRenderer renderer, HumanoidModel<HumanoidRenderState> model,
@@ -309,9 +317,13 @@ final class EquippedChecks {
     }
 
     private static <S> List<Vertex> vertices(Model<? super S> model, S state) {
+        return vertices(model, state, new PoseStack());
+    }
+
+    private static <S> List<Vertex> vertices(Model<? super S> model, S state, PoseStack pose) {
         var recorder = new Recorder();
         model.setupAnim(state);
-        model.renderToBuffer(new PoseStack(), recorder, LIGHT, OverlayTexture.NO_OVERLAY);
+        model.renderToBuffer(pose, recorder, LIGHT, OverlayTexture.NO_OVERLAY);
         return List.copyOf(recorder.vertices);
     }
 
@@ -328,7 +340,7 @@ final class EquippedChecks {
         return result.toString();
     }
 
-    private static double area(List<Vertex> vertices) {
+    static double area(List<Vertex> vertices) {
         double result = 0;
         require(vertices.size() % 4 == 0, "Incomplete native quad");
         for (int index = 0; index < vertices.size(); index += 4) {
@@ -342,7 +354,7 @@ final class EquippedChecks {
         return result;
     }
 
-    private static void close(double expected, double actual, String message) {
+    static void close(double expected, double actual, String message) {
         require(Math.abs(expected - actual) < 0.00001, message + " (" + expected + " vs " + actual + ")");
     }
 
@@ -353,14 +365,14 @@ final class EquippedChecks {
         }
     }
 
-    private record Vertex(float x, float y, float z, float u, float v) {
+    record Vertex(float x, float y, float z, float u, float v) {
         Vector3f position() {
             return new Vector3f(x, y, z);
         }
     }
 
-    private static final class Recorder implements VertexConsumer {
-        private final List<Vertex> vertices = new ArrayList<>();
+    static final class Recorder implements VertexConsumer {
+        final List<Vertex> vertices = new ArrayList<>();
 
         @Override
         public void addVertex(float x, float y, float z, int color, float u, float v, int overlay, int light,
@@ -378,8 +390,8 @@ final class EquippedChecks {
         @Override public VertexConsumer setLineWidth(float width) { return this; }
     }
 
-    private static final class Capture extends SubmitNodeStorage {
-        private final List<Submission<?>> nodes = new ArrayList<>();
+    static final class Capture extends SubmitNodeStorage {
+        final List<Submission<?>> nodes = new ArrayList<>();
 
         @Override
         public SubmitNodeCollection order(int order) {
@@ -388,16 +400,18 @@ final class EquippedChecks {
                 public <S> void submitModel(Model<? super S> model, S state, PoseStack pose, RenderType type,
                                             int light, int overlay, int color, TextureAtlasSprite sprite,
                                             int outline, ModelFeatureRenderer.CrumblingOverlay crumbling) {
-                    nodes.add(new Submission<>(model, state, type, light, overlay, color, sprite, outline));
+                    nodes.add(new Submission<>(model, state, pose.last().copy(), type, light, overlay, color, sprite, outline));
                 }
             };
         }
     }
 
-    private record Submission<S>(Model<? super S> model, S state, RenderType type, int light, int overlay, int color,
-                                 TextureAtlasSprite sprite, int outline) {
+    record Submission<S>(Model<? super S> model, S state, PoseStack.Pose pose, RenderType type, int light, int overlay,
+                         int color, TextureAtlasSprite sprite, int outline) {
         List<Vertex> vertices() {
-            return EquippedChecks.vertices(model, state);
+            var stack = new PoseStack();
+            stack.last().set(pose);
+            return EquippedChecks.vertices(model, state, stack);
         }
     }
 }

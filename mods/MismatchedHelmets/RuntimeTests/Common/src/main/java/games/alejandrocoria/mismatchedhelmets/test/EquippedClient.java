@@ -9,6 +9,7 @@ import org.lwjgl.glfw.GLFW;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 import static games.alejandrocoria.mismatchedhelmets.test.StructureChecks.require;
 
@@ -28,6 +29,10 @@ final class EquippedClient {
     }
 
     static void tick(Minecraft client) {
+        tick(client, ignored -> { });
+    }
+
+    static void tick(Minecraft client, Consumer<Minecraft> verifyLoaderPresentation) {
         if (stage == Stage.DONE) {
             return;
         }
@@ -55,6 +60,7 @@ final class EquippedClient {
                 case GALLERY -> {
                     if (scene.frames() >= 8) {
                         cachedBeforeReload = EquippedChecks.verify(client);
+                        verifyLoaderPresentation.accept(client);
                         Screenshot.takeScreenshot(client.getMainRenderTarget(), image -> {
                             try {
                                 image.writeToFile(Path.of("equipped.png"));
@@ -82,6 +88,7 @@ final class EquippedClient {
                     if (reloaded && client.getOverlay() == null && scene.frames() >= framesBeforeReload + 8) {
                         require(!EquippedChecks.cached(cachedBeforeReload), "Resource reload retained retired helmet geometry");
                         EquippedChecks.verify(client);
+                        verifyLoaderPresentation.accept(client);
                         Files.writeString(Path.of("equipped.ok"),
                                 "Packaged head geometry, live poses, native passes, fallback, routing and reload passed\n");
                         stage = Stage.DONE;

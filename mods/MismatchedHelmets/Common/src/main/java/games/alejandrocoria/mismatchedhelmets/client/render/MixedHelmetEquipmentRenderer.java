@@ -18,16 +18,27 @@ import net.minecraft.world.item.equipment.EquipmentAssets;
 public final class MixedHelmetEquipmentRenderer {
     private static final ResourceKey<EquipmentAsset> NEUTRAL = ResourceKey.create(EquipmentAssets.ROOT_ID,
             Identifier.fromNamespaceAndPath(HelmetsContent.MOD_ID, "neutral"));
+    private static HelmetEquipmentSource customSource;
 
     private MixedHelmetEquipmentRenderer() {
     }
 
+    public static void installSource(HelmetEquipmentSource source) {
+        customSource = source;
+    }
+
+    public static void clearSource() {
+        if (customSource != null) {
+            customSource.clear();
+        }
+    }
+
     public static <S extends HumanoidRenderState> void render(
-            EquipmentLayerRenderer renderer, HumanoidModel<S> model, S state, EquipmentClientInfo.LayerType layer,
+            EquipmentLayerRenderer renderer, HumanoidModel<S> model, HumanoidModel<?> parent, S state, EquipmentClientInfo.LayerType layer,
             MixedHelmetData data, ItemStack root, PoseStack pose, SubmitNodeCollector destination, int light, int outline) {
         boolean foil = root.hasFoil();
-        var left = capture(renderer, model, state, layer, data.left().source(), foil, pose, light, outline);
-        var right = capture(renderer, model, state, layer, data.right().source(), foil, pose, light, outline);
+        var left = capture(renderer, model, parent, state, layer, data.left().source(), foil, pose, light, outline);
+        var right = capture(renderer, model, parent, state, layer, data.right().source(), foil, pose, light, outline);
         if (left.prepareSplit(true) && right.prepareSplit(false)) {
             left.flush(destination);
             right.flush(destination);
@@ -41,9 +52,17 @@ public final class MixedHelmetEquipmentRenderer {
     }
 
     private static <S extends HumanoidRenderState> BufferedHelmetEquipment capture(
-            EquipmentLayerRenderer renderer, HumanoidModel<S> model, S state, EquipmentClientInfo.LayerType layer,
+            EquipmentLayerRenderer renderer, HumanoidModel<S> model, HumanoidModel<?> parent, S state, EquipmentClientInfo.LayerType layer,
             ItemStack source, boolean foil, PoseStack pose, int light, int outline) {
         var result = new BufferedHelmetEquipment();
+        if (customSource != null) {
+            switch (customSource.capture(source, parent, state, foil, pose, result, light, outline)) {
+                case CAPTURED -> { return result; }
+                case HIDDEN -> { return new BufferedHelmetEquipment(true); }
+                case UNSUPPORTED -> { return new BufferedHelmetEquipment(); }
+                case STANDARD -> { }
+            }
+        }
         var equipment = source.get(DataComponents.EQUIPPABLE);
         if (equipment != null && equipment.assetId().isPresent()) {
             source.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, foil);

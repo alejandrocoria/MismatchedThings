@@ -33,12 +33,17 @@ import java.util.List;
 
 final class EquippedScene extends Screen {
     private final boolean advancedNetherite = Boolean.getBoolean("helmets.test.advancednetherite");
+    private final boolean betterEnd = Boolean.getBoolean("helmets.test.betterend");
     private final List<Example> examples;
     private int frames;
 
     EquippedScene(Minecraft client, SiblingEquipment siblings) {
         super(Component.literal("Equipped mixed helmets"));
-        examples = advancedNetherite ? advancedNetheriteExamples(client) : standardExamples(client);
+        if (betterEnd) {
+            examples = crystaliteExamples(client);
+        } else {
+            examples = advancedNetherite ? advancedNetheriteExamples(client) : standardExamples(client);
+        }
         for (var example : examples) {
             var state = example.state();
             state.legsEquipment = siblings.leggings();
@@ -87,6 +92,31 @@ final class EquippedScene extends Screen {
                 new Example("Native Advanced Netherite", player(client, diamond)),
                 new Example("Advanced Netherite / Gold", player(client, mix(diamond, gold))),
                 new Example("Gold / Advanced Netherite", player(client, mix(gold, diamond))));
+    }
+
+    private static List<Example> crystaliteExamples(Minecraft client) {
+        var crystalite = BetterEndChecks.item("crystalite_helmet");
+        var gold = new ItemStack(Items.GOLDEN_HELMET);
+        var left = mix(crystalite, gold);
+        var right = mix(gold, crystalite);
+        var crouching = player(client, right);
+        crouching.isCrouching = true;
+        crouching.yRot = -38;
+        crouching.xRot = 18;
+        var swimming = player(client, left);
+        swimming.swimAmount = 1;
+        swimming.isVisuallySwimming = true;
+        swimming.yRot = 24;
+        swimming.xRot = -25;
+        var decorated = mix(crystalite, dyedLeather(client));
+        decorated.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        return List.of(
+                new Example("Native Crystalite", player(client, crystalite)),
+                new Example("Crystalite / Gold", player(client, left)),
+                new Example("Gold / Crystalite (crouch)", crouching),
+                new Example("Crystalite / Gold (swim)", swimming),
+                new Example("Double Crystalite (small stand)", stand(mix(crystalite, crystalite), true)),
+                new Example("Crystalite / Dyed leather (trim + foil)", player(client, decorated)));
     }
 
     static ItemStack trimmedAdvancedNetherite(Minecraft client) {
@@ -167,13 +197,13 @@ final class EquippedScene extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         graphics.fill(0, 0, width, height, 0xFF20252C);
         int cellWidth = width / 3;
-        int cellHeight = advancedNetherite ? height : height / 3;
+        int cellHeight = height / (betterEnd ? 2 : advancedNetherite ? 1 : 3);
         for (int index = 0; index < examples.size(); index++) {
             int x = index % 3 * cellWidth;
             int y = index / 3 * cellHeight;
             var example = examples.get(index);
             graphics.text(font, example.label(), x + 5, y + 5, 0xFFFFFFFF, false);
-            if (advancedNetherite) {
+            if (advancedNetherite || betterEnd) {
                 graphics.item(example.state().headEquipment, x + 6, y + 18);
             }
             graphics.entity(example.state(), Math.min(advancedNetherite ? 85 : 55, (cellHeight - 14) / 2), new Vector3f(0, 1.1F, 0),

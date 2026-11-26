@@ -17,9 +17,18 @@ import java.util.function.Function;
 
 /** Records native equipment passes until the complete pair can be submitted safely. */
 final class BufferedHelmetEquipment extends SubmitNodeStorage {
+    private final boolean hidden;
     private final List<Node<?>> nodes = new ArrayList<>();
     private final List<SubmitNodeCollection> collections = new ArrayList<>();
     private final Map<Model<?>, Model<?>> views = new IdentityHashMap<>();
+
+    BufferedHelmetEquipment() {
+        this(false);
+    }
+
+    BufferedHelmetEquipment(boolean hidden) {
+        this.hidden = hidden;
+    }
 
     @Override
     public SubmitNodeCollection order(int order) {
@@ -44,6 +53,9 @@ final class BufferedHelmetEquipment extends SubmitNodeStorage {
     }
 
     private boolean prepare(Function<Model<?>, Model<?>> bind) {
+        if (hidden) {
+            return true;
+        }
         if (nodes.isEmpty() || collections.stream().anyMatch(SubmitNodeCollection::wasUsed)) {
             return false;
         }

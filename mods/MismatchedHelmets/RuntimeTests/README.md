@@ -72,7 +72,11 @@ the same property to run only the server checks.
 
 The hidden, muted client checks the native immunity description and the
 single native set-bonus line with the complete and incomplete colors in
-normal and advanced tooltips. The checks repeat after resource reload.
+normal and advanced tooltips. It compares both mixed orientations and
+double Crystalite against the native layers and head pose, including
+intentionally hidden geometry and complete-head fallbacks. It checks the
+ordinary source's dye and trim and the mixed root glint. The checks repeat
+after resource reload. The equipped gallery is saved as `equipped.png`.
 Find logs and success markers in `structure-better-end` and
 `equipped-better-end` under `Fabric/build/run/<loader-version>/`.
 
