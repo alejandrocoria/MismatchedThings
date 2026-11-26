@@ -33,6 +33,7 @@ import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 final class StructureChecks {
     private static boolean ran;
@@ -41,6 +42,10 @@ final class StructureChecks {
     }
 
     static void tick(MinecraftServer server, double expectedEffectiveLuck) {
+        tick(server, expectedEffectiveLuck, ignored -> { });
+    }
+
+    static void tick(MinecraftServer server, double expectedEffectiveLuck, Consumer<MinecraftServer> verifyCompatibility) {
         if (!server.isDedicatedServer() || ran) {
             return;
         }
@@ -83,6 +88,7 @@ final class StructureChecks {
             if (Boolean.getBoolean("helmets.test.betterend")) {
                 BetterEndChecks.verify(server);
             }
+            verifyCompatibility.accept(server);
             Files.writeString(Path.of("structure.ok"),
                     "Helmets source, equipment, composition, workbench, vanilla behavior, repair, grindstone and smithing checks passed\n");
         } catch (IOException | ReflectiveOperationException failure) {

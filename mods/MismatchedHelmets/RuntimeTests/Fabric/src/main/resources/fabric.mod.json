@@ -14,7 +14,8 @@
         ]
     },
     "mixins": [
-        "helmets-structure-test.mixins.json"
+        "helmets-structure-test.mixins.json",
+        "helmets-structure-test.fabric.mixins.json"
     ],
     "depends": {
         "mismatchedhelmets": "*"

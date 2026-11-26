@@ -13,6 +13,8 @@ public final class StructureTestFabric implements ModInitializer {
             ServerTickEvents.END_SERVER_TICK.register(WorkbenchConnectionServer::tick);
         } else if (RecoveryChecks.enabled()) {
             ServerTickEvents.END_SERVER_TICK.register(RecoveryChecks::tick);
+        } else if (Boolean.getBoolean("helmets.test.createfly")) {
+            ServerTickEvents.END_SERVER_TICK.register(server -> StructureChecks.tick(server, 0, CreateFlyCardboardChecks::verify));
         } else {
             ServerTickEvents.END_SERVER_TICK.register(server -> StructureChecks.tick(server, 0));
         }

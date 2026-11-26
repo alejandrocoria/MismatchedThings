@@ -67,7 +67,7 @@ public final class MixedHelmetTooltipFormatter {
         }
 
         if (!flag.isAdvanced()) {
-            source.addDetailsToTooltip(context, display, null, flag, tooltip);
+            appendSourceDetails(source, context, display, flag, tooltip);
             return;
         }
 
@@ -76,9 +76,14 @@ public final class MixedHelmetTooltipFormatter {
         tooltip.accept(id);
 
         List<Component> details = new ArrayList<>();
-        source.addDetailsToTooltip(context, display, null, flag, details::add);
+        appendSourceDetails(source, context, display, flag, details::add);
         removeAdvancedStackDiagnostics(source, id, details);
         details.forEach(tooltip);
+    }
+
+    private static void appendSourceDetails(ItemStack source, Item.TooltipContext context, TooltipDisplay display,
+                                            TooltipFlag flag, Consumer<Component> tooltip) {
+        source.addDetailsToTooltip(context, display, null, flag, tooltip);
     }
 
     private static Component sourceName(ItemStack source) {

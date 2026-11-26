@@ -2,13 +2,14 @@ package games.alejandrocoria.mismatchedhelmets.test;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
 
 public final class HelmetsTestClientFabric implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         if (Boolean.getBoolean("helmets.test.equipped")) {
-            if (Boolean.getBoolean("helmets.test.betterend")) {
-                ClientTickEvents.END_CLIENT_TICK.register(client -> EquippedClient.tick(client, BetterEndRenderChecks::verify));
+            if (Boolean.getBoolean("helmets.test.betterend") || Boolean.getBoolean("helmets.test.createfly")) {
+                ClientTickEvents.END_CLIENT_TICK.register(client -> EquippedClient.tick(client, HelmetsTestClientFabric::verifyCompatibility));
             } else {
                 ClientTickEvents.END_CLIENT_TICK.register(EquippedClient::tick);
             }
@@ -20,6 +21,15 @@ public final class HelmetsTestClientFabric implements ClientModInitializer {
             ClientTickEvents.END_CLIENT_TICK.register(ViewerClientChecks::tick);
         } else {
             ClientTickEvents.END_CLIENT_TICK.register(WorkbenchConnectionClient::tick);
+        }
+    }
+
+    private static void verifyCompatibility(Minecraft client) {
+        if (Boolean.getBoolean("helmets.test.betterend")) {
+            BetterEndRenderChecks.verify(client);
+        }
+        if (Boolean.getBoolean("helmets.test.createfly")) {
+            CreateFlyCardboardClientChecks.verify(client);
         }
     }
 }

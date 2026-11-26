@@ -7,6 +7,7 @@ plugins {
 base.archivesName = "${mod_name}-${minecraft_version}-fabric"
 
 dependencies {
+    compileOnly files(providers.provider { project(':MismatchedThings').testModArtifacts.resolve('Fabric', 'createfly') })
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-fabric-api:${jei_version}"
     compileOnly "me.shedaniel:RoughlyEnoughItems-api-fabric:${rei_version}"

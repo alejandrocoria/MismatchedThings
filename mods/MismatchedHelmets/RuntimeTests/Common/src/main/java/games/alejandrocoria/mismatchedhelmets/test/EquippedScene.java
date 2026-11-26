@@ -13,8 +13,10 @@ import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.entity.state.ZombieRenderState;
 import net.minecraft.core.Rotations;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -34,6 +36,7 @@ import java.util.List;
 final class EquippedScene extends Screen {
     private final boolean advancedNetherite = Boolean.getBoolean("helmets.test.advancednetherite");
     private final boolean betterEnd = Boolean.getBoolean("helmets.test.betterend");
+    private final boolean createFly = Boolean.getBoolean("helmets.test.createfly");
     private final List<Example> examples;
     private int frames;
 
@@ -41,6 +44,13 @@ final class EquippedScene extends Screen {
         super(Component.literal("Equipped mixed helmets"));
         if (betterEnd) {
             examples = crystaliteExamples(client);
+        } else if (createFly) {
+            var cardboard = trimmedCardboard(client);
+            var iron = new ItemStack(Items.IRON_HELMET);
+            examples = List.of(
+                    new Example("Native Cardboard with trim", player(client, cardboard)),
+                    new Example("Cardboard / Iron", player(client, mix(cardboard, iron))),
+                    new Example("Iron / Cardboard", player(client, mix(iron, cardboard))));
         } else {
             examples = advancedNetherite ? advancedNetheriteExamples(client) : standardExamples(client);
         }
@@ -128,6 +138,16 @@ final class EquippedScene extends Screen {
         return diamond;
     }
 
+    static ItemStack trimmedCardboard(Minecraft client) {
+        var id = Identifier.parse("create:cardboard_helmet");
+        var cardboard = new ItemStack(BuiltInRegistries.ITEM.getOptional(id).orElseThrow());
+        var registries = client.level.registryAccess();
+        cardboard.set(DataComponents.TRIM, new ArmorTrim(
+                registries.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.AMETHYST),
+                registries.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SENTRY)));
+        return cardboard;
+    }
+
     private static AvatarRenderState player(Minecraft client, ItemStack helmet) {
         var player = client.player;
         var original = player.getItemBySlot(EquipmentSlot.HEAD);
@@ -197,16 +217,17 @@ final class EquippedScene extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         graphics.fill(0, 0, width, height, 0xFF20252C);
         int cellWidth = width / 3;
-        int cellHeight = height / (betterEnd ? 2 : advancedNetherite ? 1 : 3);
+        boolean singleRow = advancedNetherite || createFly;
+        int cellHeight = height / (betterEnd ? 2 : singleRow ? 1 : 3);
         for (int index = 0; index < examples.size(); index++) {
             int x = index % 3 * cellWidth;
             int y = index / 3 * cellHeight;
             var example = examples.get(index);
             graphics.text(font, example.label(), x + 5, y + 5, 0xFFFFFFFF, false);
-            if (advancedNetherite || betterEnd) {
+            if (singleRow || betterEnd) {
                 graphics.item(example.state().headEquipment, x + 6, y + 18);
             }
-            graphics.entity(example.state(), Math.min(advancedNetherite ? 85 : 55, (cellHeight - 14) / 2), new Vector3f(0, 1.1F, 0),
+            graphics.entity(example.state(), Math.min(singleRow ? 85 : 55, (cellHeight - 14) / 2), new Vector3f(0, 1.1F, 0),
                     new Quaternionf().rotateZ((float) Math.PI), new Quaternionf(),
                     x + 4, y + 15, x + cellWidth - 4, y + cellHeight - 4);
         }

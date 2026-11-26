@@ -80,6 +80,26 @@ after resource reload. The equipped gallery is saved as `equipped.png`.
 Find logs and success markers in `structure-better-end` and
 `equipped-better-end` under `Fabric/build/run/<loader-version>/`.
 
+## Create Fly Cardboard
+
+Run the Fabric profile with the pinned Create Fly JAR and packaged Helmets,
+Leggings and Boots.
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:Fabric:runEquippedClient '-PhelmetsCreateFly=true'
+```
+
+The dedicated server checks both workbench orientations, Create's native
+disguise and box hitbox with mixed head, legs and feet, and paid source-wise
+trimming. Use `runStructureServer` with the same property for server checks
+alone.
+
+The hidden, muted client checks the native box renderer, equipped trim, and
+the native Cardboard tooltip with Shift and with Create's tooltip option on
+and off. The client repeats the checks after resource reload. The gallery
+`equipped.png` and success markers are in the corresponding
+`*-create-fly` run directories under `Fabric/build/run/<loader-version>/`.
+
 ## Missing-source recovery
 
 ```powershell

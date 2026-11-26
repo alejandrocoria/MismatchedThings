@@ -273,11 +273,15 @@ final class EquippedChecks {
 
     private static Submission<?> nativeMaterial(EquipmentLayerRenderer renderer, HumanoidModel<HumanoidRenderState> model,
                                                 ItemStack stack) {
+        return nativeDraws(renderer, model, stack).nodes.getFirst();
+    }
+
+    static Capture nativeDraws(EquipmentLayerRenderer renderer, HumanoidModel<HumanoidRenderState> model, ItemStack stack) {
         var capture = new Capture();
         var equipment = stack.get(DataComponents.EQUIPPABLE);
         renderer.renderLayers(HUMANOID, equipment.assetId().orElseThrow(), model, new HumanoidRenderState(),
                 stack, new PoseStack(), capture, LIGHT, OUTLINE);
-        return capture.nodes.getFirst();
+        return capture;
     }
 
     private static void routing(Minecraft client) {

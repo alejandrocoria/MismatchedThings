@@ -24,29 +24,33 @@ dependencies.add('compileOnly', files(advancedNetheriteJar))
 
 ext.helmetsBetterEnd = project.name == 'Fabric' && providers.gradleProperty('helmetsBetterEnd')
         .map { it.toBoolean() }.getOrElse(false)
-ext.helmetsTestVariant = (helmetsAdvancedNetherite ? '-advanced-netherite' : '') + (helmetsBetterEnd ? '-better-end' : '')
-ext.helmetsBetterEndArtifacts = { String side ->
-    project(':MismatchedThings').testModArtifacts.resolveRuntime('Fabric', side, ['betterend'])
+ext.helmetsCreateFly = project.name == 'Fabric' && providers.gradleProperty('helmetsCreateFly')
+        .map { it.toBoolean() }.getOrElse(false)
+ext.helmetsTestVariant = (helmetsAdvancedNetherite ? '-advanced-netherite' : '') +
+        (helmetsBetterEnd ? '-better-end' : '') + (helmetsCreateFly ? '-create-fly' : '')
+def fabricArtifacts = []
+if (helmetsBetterEnd) { fabricArtifacts.add('betterend') }
+if (helmetsCreateFly) { fabricArtifacts.add('createfly') }
+ext.helmetsFabricArtifacts = { String side ->
+    fabricArtifacts.isEmpty() ? [] : project(':MismatchedThings').testModArtifacts.resolveRuntime('Fabric', side, fabricArtifacts)
 }
-def betterEndSiblings = helmetsBetterEnd ? ['MismatchedBoots', 'MismatchedLeggings'].collect { sibling ->
+def siblings = fabricArtifacts.isEmpty() ? [] : ['MismatchedBoots', 'MismatchedLeggings'].collect { sibling ->
     def siblingProject = project(":${sibling}:Fabric")
     evaluationDependsOn(siblingProject.path)
     siblingProject.tasks.named('jar')
-} : []
+}
 
 ext.structureRun = layout.buildDirectory.dir("run/${baseline}/structure${helmetsTestVariant}").get()
 def runDirectory = structureRun.asFile
 def marker = new File(runDirectory, 'structure.ok')
 
 def prepare = tasks.register('prepareStructureServer') {
-    dependsOn product.tasks.named('assemble'), betterEndSiblings
+    dependsOn product.tasks.named('assemble'), siblings
     doLast {
         def archives = [productJar.get().asFile]
         if (helmetsAdvancedNetherite) { archives.add(advancedNetheriteJar.get()) }
-        if (helmetsBetterEnd) {
-            archives.addAll(helmetsBetterEndArtifacts('server'))
-            archives.addAll(betterEndSiblings.collect { it.get().archiveFile.get().asFile })
-        }
+        archives.addAll(helmetsFabricArtifacts('server'))
+        archives.addAll(siblings.collect { it.get().archiveFile.get().asFile })
         def mods = new File(runDirectory, 'mods')
         mods.mkdirs()
         if (mods.listFiles().any { candidate -> !archives.any { it.name == candidate.name } }) {
