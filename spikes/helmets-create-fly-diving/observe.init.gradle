@@ -1,0 +1,53 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+gradle.beforeProject { target ->
+    if (target.path != ':MismatchedHelmets:RuntimeTests:Fabric') { return }
+
+    def spike = target.rootProject.file('spikes/helmets-create-fly-diving')
+    target.layout.buildDirectory.set(target.rootProject.file('build/helmets-create-fly-diving/runtime'))
+    target.afterEvaluate {
+        if (!target.helmetsCreateFly) {
+            throw new GradleException('The diving spike requires -PhelmetsCreateFly=true')
+        }
+        def generated = target.layout.buildDirectory.dir('generated/spike')
+        def common = '../Common/src/main/java/games/alejandrocoria/mismatchedhelmets/test'
+        def fabric = 'src/main/java/games/alejandrocoria/mismatchedhelmets/test'
+        def replacements = [
+                ("${common}/StructureChecks.java"): ['if (!server.isDedicatedServer() || ran)',
+                        'if (!server.isDedicatedServer() || ran || server.overworld().getGameTime() % 20 != 0)'],
+                ("${fabric}/StructureTestFabric.java"): ['CreateFlyCardboardChecks::verify', 'CreateFlyDivingServerChecks::verify'],
+                ("${fabric}/HelmetsTestClientFabric.java"): ['CreateFlyCardboardClientChecks.verify(client);',
+                        'CreateFlyDivingClientChecks.verify(client);']
+        ].collectEntries { path, edit -> [(target.file(path)): edit] }
+        def generate = target.tasks.register('generateDivingSpike') {
+            inputs.files(replacements.keySet())
+            inputs.property('replacements', replacements.values().flatten())
+            outputs.dir(generated)
+            doLast {
+                def directory = generated.get().asFile
+                directory.mkdirs()
+                replacements.each { file, edit ->
+                    if (!file.text.contains(edit[0])) {
+                        throw new GradleException("The diving spike needs an updated hook in ${file.name}")
+                    }
+                    new File(directory, file.name).text = file.text.replace(edit[0], edit[1])
+                }
+            }
+        }
+        target.tasks.named('compileJava').configure {
+            dependsOn generate
+            setSource(source.files - replacements.keySet())
+            source new File(spike, 'src'), generated
+        }
+        target.tasks.named('processResources').configure {
+            from new File(spike, 'resources')
+            doLast {
+                def metadata = new File(destinationDir, 'fabric.mod.json')
+                def info = new JsonSlurper().parse(metadata)
+                info.mixins.add('helmet-diving-spike.mixins.json')
+                metadata.text = JsonOutput.prettyPrint(JsonOutput.toJson(info))
+            }
+        }
+    }
+}
