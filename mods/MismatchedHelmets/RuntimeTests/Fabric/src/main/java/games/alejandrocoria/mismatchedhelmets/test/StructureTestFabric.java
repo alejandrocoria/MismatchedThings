@@ -14,7 +14,15 @@ public final class StructureTestFabric implements ModInitializer {
         } else if (RecoveryChecks.enabled()) {
             ServerTickEvents.END_SERVER_TICK.register(RecoveryChecks::tick);
         } else if (Boolean.getBoolean("helmets.test.createfly")) {
-            ServerTickEvents.END_SERVER_TICK.register(server -> StructureChecks.tick(server, 0, CreateFlyCardboardChecks::verify));
+            ServerTickEvents.END_SERVER_TICK.register(server -> {
+                // Run on the world tick in which Create spends air.
+                if (server.isDedicatedServer() && server.overworld().getGameTime() % 20 == 0) {
+                    StructureChecks.tick(server, 0, runningServer -> {
+                        CreateFlyCardboardChecks.verify(runningServer);
+                        CreateFlyDivingServerChecks.verify(runningServer);
+                    });
+                }
+            });
         } else {
             ServerTickEvents.END_SERVER_TICK.register(server -> StructureChecks.tick(server, 0));
         }

@@ -5,8 +5,9 @@ import com.zurrtum.create.AllItems;
 import com.zurrtum.create.AllSynchedDatas;
 import com.zurrtum.create.content.equipment.armor.DivingHelmetItem;
 import com.zurrtum.create.content.equipment.armor.NetheriteDivingHandler;
-import games.alejandrocoria.divingspike.mixin.FluidProbe;
+import games.alejandrocoria.mismatchedhelmets.test.fabricmixin.CreateFlyFluidProbe;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
@@ -16,11 +17,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 
 import static games.alejandrocoria.mismatchedhelmets.test.DivingFixtures.AIR;
@@ -38,8 +34,8 @@ final class CreateFlyDivingServerChecks {
             level.setBlock(pos.offset(6, 0, 0), Blocks.LAVA.defaultBlockState(), 2);
         }
 
-        var rows = new ArrayList<String>();
-        for (var head : DivingFixtures.heads()) {
+        var heads = DivingFixtures.heads();
+        for (var head : heads) {
             var player = actor(server, head.stack());
             var worn = DivingHelmetItem.getWornItem(player);
             require(head.water() ? worn == head.stack() : worn.isEmpty(), "Wrong equipped lookup: " + head.label());
@@ -49,11 +45,9 @@ final class CreateFlyDivingServerChecks {
             var airSupply = player.getAirSupply();
             require(head.water() ? airSupply > 100 : airSupply < 100, "Wrong underwater breathing: " + head.label());
             sampleAndTick(player, true, head.lava(), head.label());
-            rows.add(head.label() + " waterSpent=" + (head.water() ? 1 : 0) + " lungAir=" + airSupply
-                    + " lavaSpent=" + (head.lava() ? 1 : 0) + " fireImmune=" + head.lava());
         }
 
-        for (var head : DivingFixtures.heads().stream().filter(head -> head.lava() && head.label().contains(" + ")).toList()) {
+        for (var head : heads.stream().filter(DivingFixtures.Head::lava).toList()) {
             var player = actor(server, head.stack());
             for (ItemStack tank : List.of(ItemStack.EMPTY, DivingFixtures.tank(AllItems.NETHERITE_BACKTANK, 0),
                     DivingFixtures.tank(AllItems.COPPER_BACKTANK, AIR))) {
@@ -76,12 +70,12 @@ final class CreateFlyDivingServerChecks {
             checkFire(player, false, "helmet in hand");
             sampleAndTick(player, false, false, "helmet in hand");
         }
-        rows.add("missing, depleted, and copper tanks; incomplete fire set; held-only control passed");
-        try {
-            Files.write(Path.of("diving-server.txt"), rows);
-        } catch (IOException failure) {
-            throw new UncheckedIOException(failure);
-        }
+
+        var malformed = DivingFixtures.resistantMixedHelmet(heads).copy();
+        malformed.remove(DataComponents.EQUIPPABLE);
+        var player = actor(server, malformed);
+        require(DivingHelmetItem.getWornItem(player).isEmpty(), "Create recognized an invalid mixed helmet");
+        checkFire(player, false, "invalid mixed helmet");
     }
 
     private static ServerPlayer actor(MinecraftServer server, ItemStack head) {
@@ -98,7 +92,7 @@ final class CreateFlyDivingServerChecks {
     private static void sampleAndTick(ServerPlayer player, boolean lava, boolean consumes, String label) {
         player.setDeltaMovement(Vec3.ZERO);
         player.setPos(lava ? 8.5 : 2.5, 80, 2.5);
-        ((FluidProbe) player).helmets$sampleFluids();
+        ((CreateFlyFluidProbe) player).helmets$sampleFluids();
         require(lava ? player.isInLava() : player.isEyeInFluid(FluidTags.WATER), "Fixture not in expected fluid: " + label);
         var tank = player.getItemBySlot(EquipmentSlot.CHEST);
         int before = tank.getOrDefault(AllDataComponents.BACKTANK_AIR, 0);

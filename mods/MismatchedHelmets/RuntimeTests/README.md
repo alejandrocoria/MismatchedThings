@@ -80,7 +80,7 @@ after resource reload. The equipped gallery is saved as `equipped.png`.
 Find logs and success markers in `structure-better-end` and
 `equipped-better-end` under `Fabric/build/run/<loader-version>/`.
 
-## Create Fly Cardboard
+## Create Fly Cardboard and diving
 
 Run the Fabric profile with the pinned Create Fly JAR and packaged Helmets,
 Leggings and Boots.
@@ -91,13 +91,16 @@ Leggings and Boots.
 
 The dedicated server checks both workbench orientations, Create's native
 disguise and box hitbox with mixed head, legs and feet, and paid source-wise
-trimming. Use `runStructureServer` with the same property for server checks
-alone.
+trimming. It also checks air consumption during water and lava ticks and
+the native fire-set requirements for both diving helmets. Use
+`runStructureServer` with the same property for server checks alone.
 
 The hidden, muted client checks the native box renderer, equipped trim,
-and the native Cardboard tooltip with Shift and with Create's tooltip option
-on and off. It also compares the first-person overlay drawn by Minecraft
-and Create's native fade for both mixed orientations and double Cardboard.
+and the Cardboard and diving source descriptions with Shift and with
+Create's tooltip option on and off. It compares the first-person overlay
+and native fade for both mixed orientations and double Cardboard. It also
+checks the tank icon and time label sent to the diving HUD and the native
+fog range with the camera in lava.
 The client repeats the checks after resource reload. The gallery
 `equipped.png` and success markers are in the corresponding
 `*-create-fly` run directories under `Fabric/build/run/<loader-version>/`.

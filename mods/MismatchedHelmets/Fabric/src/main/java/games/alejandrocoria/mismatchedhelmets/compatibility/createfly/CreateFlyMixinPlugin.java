@@ -26,6 +26,12 @@ public final class CreateFlyMixinPlugin implements IMixinConfigPlugin {
             "games.alejandrocoria.mismatchedhelmets.mixin.compatibility.createfly.CreateFlyMixedHelmetTooltipFormatterMixin";
     private static final String OVERLAY_MIXIN =
             "games.alejandrocoria.mismatchedhelmets.mixin.compatibility.createfly.CreateFlyCardboardCameraOverlayMixin";
+    private static final String DIVING_MIXIN =
+            "games.alejandrocoria.mismatchedhelmets.mixin.compatibility.createfly.CreateFlyDivingHelmetItemMixin";
+    private static final String DIVING_SET_MIXIN =
+            "games.alejandrocoria.mismatchedhelmets.mixin.compatibility.createfly.CreateFlyNetheriteDivingHandlerMixin";
+    private static final String DIVING_ITEM = "com.zurrtum.create.content.equipment.armor.DivingHelmetItem";
+    private static final String DIVING_HANDLER = "com.zurrtum.create.content.equipment.armor.NetheriteDivingHandler";
     private static final String TOOLTIP_MODIFIER = "com.zurrtum.create.client.foundation.item.TooltipModifier";
     private static final String REGISTRY = "com.zurrtum.create.api.registry.SimpleRegistry";
     private static final String CONFIGS = "com.zurrtum.create.client.infrastructure.config.AllConfigs";
@@ -33,6 +39,8 @@ public final class CreateFlyMixinPlugin implements IMixinConfigPlugin {
     private static final String CONFIG_BOOL = "com.zurrtum.create.catnip.config.ConfigBase$ConfigBool";
     private static final String CONFIG_VALUE = "com.zurrtum.create.catnip.config.ConfigBase$CValue";
     private Boolean cardboardCompatible;
+    private Boolean divingCompatible;
+    private Boolean divingSetCompatible;
     private Boolean tooltipCompatible;
 
     @Override
@@ -54,6 +62,12 @@ public final class CreateFlyMixinPlugin implements IMixinConfigPlugin {
         }
         if (OVERLAY_MIXIN.equals(mixinClassName)) {
             return FabricLoader.getInstance().isModLoaded("create");
+        }
+        if (DIVING_MIXIN.equals(mixinClassName)) {
+            return isDivingCompatible();
+        }
+        if (DIVING_SET_MIXIN.equals(mixinClassName)) {
+            return isDivingSetCompatible();
         }
         return true;
     }
@@ -168,6 +182,50 @@ public final class CreateFlyMixinPlugin implements IMixinConfigPlugin {
             HelmetsContent.LOG.warn("Could not inspect Create Fly Cardboard API; helmet recognition disabled", failure);
         }
         return cardboardCompatible;
+    }
+
+    private synchronized boolean isDivingCompatible() {
+        if (divingCompatible != null) {
+            return divingCompatible;
+        }
+        divingCompatible = false;
+        if (!FabricLoader.getInstance().isModLoaded("create")) {
+            return false;
+        }
+
+        try {
+            var item = MixinService.getService().getBytecodeProvider().getClassNode(DIVING_ITEM);
+            divingCompatible = isPublicClass(item) && hasMethod(item, "getWornItem",
+                    "(Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/item/ItemStack;",
+                    Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC);
+            if (!divingCompatible) {
+                HelmetsContent.LOG.warn("Create Fly diving API is incompatible; mixed diving recognition disabled");
+            }
+        } catch (Exception | LinkageError failure) {
+            HelmetsContent.LOG.warn("Could not inspect Create Fly diving API; mixed diving recognition disabled", failure);
+        }
+        return divingCompatible;
+    }
+
+    private synchronized boolean isDivingSetCompatible() {
+        if (divingSetCompatible != null) {
+            return divingSetCompatible;
+        }
+        divingSetCompatible = false;
+        if (!isDivingCompatible()) {
+            return false;
+        }
+
+        try {
+            var handler = MixinService.getService().getBytecodeProvider().getClassNode(DIVING_HANDLER);
+            divingSetCompatible = hasMethod(handler, "isValidArmorSet", CreateFlyDivingHeadCheck.DESCRIPTOR, Opcodes.ACC_STATIC);
+            if (!divingSetCompatible) {
+                HelmetsContent.LOG.warn("Create Fly diving set API is incompatible; mixed diving fire-set support disabled");
+            }
+        } catch (Exception | LinkageError failure) {
+            HelmetsContent.LOG.warn("Could not inspect Create Fly's diving set check; mixed diving fire-set support disabled", failure);
+        }
+        return divingSetCompatible;
     }
 
     private synchronized boolean isTooltipCompatible() {

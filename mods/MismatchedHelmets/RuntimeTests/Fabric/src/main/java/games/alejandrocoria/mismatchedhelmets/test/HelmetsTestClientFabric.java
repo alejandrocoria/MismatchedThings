@@ -30,6 +30,8 @@ public final class HelmetsTestClientFabric implements ClientModInitializer {
         }
         if (Boolean.getBoolean("helmets.test.createfly")) {
             CreateFlyCardboardClientChecks.verify(client);
+            CreateFlyDivingClientChecks.verify(client);
+            CreateFlyTooltipChecks.verify(client);
         }
     }
 }

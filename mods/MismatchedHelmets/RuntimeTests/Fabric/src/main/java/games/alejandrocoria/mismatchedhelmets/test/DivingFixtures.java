@@ -4,6 +4,7 @@ import com.zurrtum.create.AllDataComponents;
 import com.zurrtum.create.AllItems;
 import games.alejandrocoria.mismatchedhelmets.composition.MixedHelmetFactory;
 import games.alejandrocoria.mismatchedhelmets.config.CompositionRules;
+import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -33,6 +34,11 @@ final class DivingFixtures {
         var tank = new ItemStack(item);
         tank.set(AllDataComponents.BACKTANK_AIR, air);
         return tank;
+    }
+
+    static ItemStack resistantMixedHelmet(List<Head> heads) {
+        return heads.stream().filter(head -> head.lava() && MixedHelmetStructure.validData(head.stack()).isPresent())
+                .findFirst().orElseThrow().stack();
     }
 
     private static void addBoth(List<Head> heads, String name, Item first, Item second, boolean water, boolean lava) {

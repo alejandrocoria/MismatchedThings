@@ -4,7 +4,11 @@
     "plugin": "games.alejandrocoria.mismatchedhelmets.compatibility.createfly.CreateFlyMixinPlugin",
     "package": "games.alejandrocoria.mismatchedhelmets.mixin.compatibility.createfly",
     "compatibilityLevel": "JAVA_25",
-    "mixins": ["CreateFlyCardboardArmorHandlerMixin"],
+    "mixins": [
+        "CreateFlyCardboardArmorHandlerMixin",
+        "CreateFlyDivingHelmetItemMixin",
+        "CreateFlyNetheriteDivingHandlerMixin"
+    ],
     "client": ["CreateFlyCardboardCameraOverlayMixin", "CreateFlyMixedHelmetTooltipFormatterMixin"],
     "injectors": { "defaultRequire": 1 }
 }

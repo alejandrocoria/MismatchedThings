@@ -5,10 +5,6 @@ import com.zurrtum.create.AllItems;
 import com.zurrtum.create.client.content.equipment.armor.CardboardArmorHandlerClient;
 import com.zurrtum.create.client.content.equipment.armor.CardboardArmorStealthOverlay;
 import com.zurrtum.create.client.content.equipment.armor.CardboardRenderState;
-import com.zurrtum.create.client.foundation.item.TooltipModifier;
-import com.zurrtum.create.client.infrastructure.config.AllConfigs;
-import games.alejandrocoria.mismatchedthings.api.tooltip.TooltipSeparator;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -22,27 +18,21 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.TooltipDisplay;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 import static games.alejandrocoria.mismatchedhelmets.test.StructureChecks.require;
 
 public final class CreateFlyCardboardClientChecks {
     private static final Identifier PACKAGE_BLUR = Identifier.parse("create:textures/misc/package_blur.png");
-    public static Boolean shiftDown;
     private static List<CameraOverlay> recordedOverlays;
 
     private CreateFlyCardboardClientChecks() {
@@ -53,76 +43,7 @@ public final class CreateFlyCardboardClientChecks {
         var iron = new ItemStack(Items.IRON_HELMET);
         var roots = List.of(EquippedScene.mix(nativeStack, iron), EquippedScene.mix(iron, nativeStack));
         presentation(client, nativeStack, roots);
-        tooltips(client, nativeStack, iron, roots);
         cameraOverlay(client, nativeStack, roots);
-    }
-
-    private static void tooltips(Minecraft client, ItemStack nativeStack, ItemStack iron, List<ItemStack> roots) {
-        var config = AllConfigs.client().tooltips;
-        boolean priorConfig = config.get();
-        try {
-            config.set(true);
-            shiftDown = false;
-            var collapsed = nativeDescription(client, nativeStack);
-            shiftDown = true;
-            var expanded = nativeDescription(client, nativeStack);
-            require(!collapsed.equals(expanded), "Create's Cardboard tooltip did not respond to Shift");
-            for (boolean shifted : List.of(false, true)) {
-                shiftDown = shifted;
-                var expected = shifted ? expanded : collapsed;
-                for (boolean enabled : List.of(true, false, true)) {
-                    config.set(enabled);
-                    require((Collections.indexOfSubList(tooltip(client, nativeStack, TooltipFlag.NORMAL), expected) >= 0) == enabled,
-                            "The native reference did not follow the tooltip config");
-                    for (int side = 0; side < roots.size(); side++) {
-                        for (var flag : List.of(TooltipFlag.NORMAL, TooltipFlag.ADVANCED)) {
-                            verifyDescription(tooltip(client, roots.get(side), flag), expected, side, flag.isAdvanced(), enabled);
-                        }
-                    }
-                }
-            }
-            var hidden = nativeStack.copy();
-            hidden.set(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(true, TooltipDisplay.DEFAULT.hiddenComponents()));
-            require(Collections.indexOfSubList(tooltip(client, EquippedScene.mix(hidden, iron), TooltipFlag.NORMAL), expanded) < 0,
-                    "A hidden Cardboard source leaked the native description");
-        } finally {
-            config.set(priorConfig);
-            shiftDown = null;
-        }
-    }
-
-    private static void verifyDescription(List<Component> lines, List<Component> expected, int side, boolean advanced,
-                                          boolean enabled) {
-        int start = Collections.indexOfSubList(lines, expected);
-        if (!enabled) {
-            require(start == -1, "A mixed helmet ignored Create's disabled tooltip option");
-            return;
-        }
-        int firstDivider = lines.indexOf(TooltipSeparator.INSTANCE);
-        int secondDivider = lines.lastIndexOf(TooltipSeparator.INSTANCE);
-        require(start > 0 && firstDivider >= 0 && secondDivider > firstDivider
-                        && (side == 0 ? start + expected.size() <= firstDivider
-                                      : start > firstDivider && start + expected.size() <= secondDivider)
-                        && start == Collections.lastIndexOfSubList(lines, expected),
-                "The native description was duplicated or moved outside the Cardboard source");
-        if (advanced) {
-            var id = Component.literal("create:cardboard_helmet").withStyle(ChatFormatting.DARK_GRAY);
-            require(lines.get(start - 1).equals(id), "The source ID no longer precedes the Create description");
-        }
-    }
-
-    private static List<Component> nativeDescription(Minecraft client, ItemStack stack) {
-        var modifier = TooltipModifier.REGISTRY.get(stack.getItem());
-        require(modifier != null, "Native Cardboard did not register a tooltip modifier");
-        List<Component> lines = new ArrayList<>();
-        lines.add(Component.empty());
-        modifier.modify(lines, client.player);
-        require(lines.size() > 1, "Native Cardboard provided no tooltip lines");
-        return List.copyOf(lines.subList(1, lines.size()));
-    }
-
-    private static List<Component> tooltip(Minecraft client, ItemStack stack, TooltipFlag flag) {
-        return stack.getTooltipLines(Item.TooltipContext.of(client.level), client.player, flag);
     }
 
     private static void presentation(Minecraft client, ItemStack nativeStack, List<ItemStack> roots) {

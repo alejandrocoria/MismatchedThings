@@ -3,7 +3,7 @@ package games.alejandrocoria.mismatchedhelmets.test;
 import com.zurrtum.create.AllItems;
 import com.zurrtum.create.AllSynchedDatas;
 import com.zurrtum.create.client.content.equipment.armor.RemainingAirOverlay;
-import games.alejandrocoria.divingspike.mixin.FluidProbe;
+import games.alejandrocoria.mismatchedhelmets.test.fabricmixin.CreateFlyFluidProbe;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -19,10 +19,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FogType;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -49,26 +45,25 @@ final class CreateFlyDivingClientChecks {
             originalBlocks.put(pos.immutable(), level.getBlockState(pos));
         }
 
-        var rows = new ArrayList<String>();
         try (var fogRenderer = new FogRenderer()) {
             gameMode.setLocalMode(GameType.SURVIVAL);
             player.setPos(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
             player.setItemSlot(EquipmentSlot.CHEST, DivingFixtures.tank(AllItems.NETHERITE_BACKTANK, AIR));
             originalBlocks.keySet().forEach(pos -> level.setBlock(pos, Blocks.WATER.defaultBlockState(), 2));
-            ((FluidProbe) player).helmets$sampleFluids();
+            ((CreateFlyFluidProbe) player).helmets$sampleFluids();
             require(player.isEyeInFluid(FluidTags.WATER) && !player.isInLava(), "HUD fixture is not in water");
             var heads = DivingFixtures.heads();
             for (var head : heads) {
                 player.setItemSlot(EquipmentSlot.HEAD, head.stack());
-                hud(client, head.water() ? AIR : 0, head.label() + " in water", rows);
+                hud(client, head.water() ? AIR : 0, head.label() + " in water");
             }
             var eye = BlockPos.containing(player.getX(), player.getEyeY(), player.getZ());
             level.setBlock(eye, Blocks.BUBBLE_COLUMN.defaultBlockState(), 2);
             player.setItemSlot(EquipmentSlot.HEAD, heads.getFirst().stack());
-            hud(client, 0, "bubble column", rows);
+            hud(client, 0, "bubble column");
 
             originalBlocks.keySet().forEach(pos -> level.setBlock(pos, Blocks.LAVA.defaultBlockState(), 2));
-            ((FluidProbe) player).helmets$sampleFluids();
+            ((CreateFlyFluidProbe) player).helmets$sampleFluids();
             require(player.isInLava(), "HUD fixture is not in lava");
             var camera = new ImmersedCamera();
             camera.setLevel(level);
@@ -78,34 +73,30 @@ final class CreateFlyDivingClientChecks {
             require(camera.getFluidInCamera() == FogType.LAVA, "Camera fixture is not in lava");
             for (var head : heads) {
                 player.setItemSlot(EquipmentSlot.HEAD, head.stack());
-                hud(client, head.lava() ? AIR : 0, head.label() + " in lava", rows);
-                fog(fogRenderer, camera, client, head.lava(), head.label(), rows);
+                hud(client, head.lava() ? AIR : 0, head.label() + " in lava");
+                fog(fogRenderer, camera, client, head.lava(), head.label());
             }
 
-            var resistant = heads.stream().filter(head -> head.lava() && head.label().endsWith("(left)")).findFirst().orElseThrow();
-            player.setItemSlot(EquipmentSlot.HEAD, resistant.stack());
+            player.setItemSlot(EquipmentSlot.HEAD, DivingFixtures.resistantMixedHelmet(heads));
             player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
-            hud(client, 0, "resistant mixed helmet with no tank", rows);
-            fog(fogRenderer, camera, client, true, "resistant mixed helmet with no tank", rows);
+            hud(client, 0, "resistant mixed helmet with no tank");
+            fog(fogRenderer, camera, client, true, "resistant mixed helmet with no tank");
             player.setItemSlot(EquipmentSlot.CHEST, DivingFixtures.tank(AllItems.NETHERITE_BACKTANK, 0));
-            hud(client, 0, "empty netherite tank", rows);
+            hud(client, 0, "empty netherite tank");
             player.setItemSlot(EquipmentSlot.CHEST, DivingFixtures.tank(AllItems.COPPER_BACKTANK, AIR));
-            hud(client, 0, "charged copper tank in lava", rows);
-            Files.write(Path.of("diving-client.txt"), rows);
-        } catch (IOException failure) {
-            throw new UncheckedIOException(failure);
+            hud(client, 0, "charged copper tank in lava");
         } finally {
             originalBlocks.forEach((pos, state) -> level.setBlock(pos, state, 2));
             player.setItemSlot(EquipmentSlot.HEAD, startHead);
             player.setItemSlot(EquipmentSlot.CHEST, startChest);
             player.setPos(startPosition);
             gameMode.setLocalMode(startMode);
-            ((FluidProbe) player).helmets$sampleFluids();
+            ((CreateFlyFluidProbe) player).helmets$sampleFluids();
             AllSynchedDatas.VISUAL_BACKTANK_AIR.set(player, startVisualAir);
         }
     }
 
-    private static void hud(Minecraft client, int expectedAir, String label, List<String> rows) {
+    private static void hud(Minecraft client, int expectedAir, String label) {
         RemainingAirOverlay.update(client.player, client.level);
         int air = AllSynchedDatas.VISUAL_BACKTANK_AIR.get(client.player);
         require(air == expectedAir, "Wrong backtank HUD air for " + label + ": " + air);
@@ -115,13 +106,11 @@ final class CreateFlyDivingClientChecks {
         state.forEachItem(item -> submissions.add("tank"));
         state.forEachText(text -> submissions.add("time"));
         require(submissions.equals(air == 0 ? List.of() : List.of("tank", "time")), "Wrong HUD draw for " + label);
-        rows.add(label + ": HUD air=" + air + " draw=" + submissions);
     }
 
-    private static void fog(FogRenderer renderer, Camera camera, Minecraft client, boolean extended, String label, List<String> rows) {
+    private static void fog(FogRenderer renderer, Camera camera, Minecraft client, boolean extended, String label) {
         var fog = renderer.setupFog(camera, 12, DeltaTracker.ZERO, 0, client.level);
         require((fog.environmentalStart == -4 && fog.environmentalEnd == 20) == extended, "Wrong lava fog for " + label);
-        rows.add(label + ": lava fog=" + fog.environmentalStart + "/" + fog.environmentalEnd);
     }
 
     private static final class ImmersedCamera extends Camera {

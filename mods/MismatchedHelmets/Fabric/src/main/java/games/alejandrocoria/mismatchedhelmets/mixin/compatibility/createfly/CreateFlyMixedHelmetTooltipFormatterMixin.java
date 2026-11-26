@@ -2,6 +2,7 @@ package games.alejandrocoria.mismatchedhelmets.mixin.compatibility.createfly;
 
 import com.zurrtum.create.client.foundation.item.TooltipModifier;
 import com.zurrtum.create.client.infrastructure.config.AllConfigs;
+import games.alejandrocoria.mismatchedhelmets.compatibility.createfly.CreateFlyDivingHelmets;
 import games.alejandrocoria.mismatchedhelmets.tooltip.MixedHelmetTooltipFormatter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -38,7 +39,8 @@ abstract class CreateFlyMixedHelmetTooltipFormatterMixin {
             TooltipFlag flag,
             Consumer<Component> tooltip,
             CallbackInfo callback) {
-        if (!mismatchedhelmets$cardboard.equals(BuiltInRegistries.ITEM.getKey(source.getItem()))) {
+        var item = source.getItem();
+        if (!mismatchedhelmets$cardboard.equals(BuiltInRegistries.ITEM.getKey(item)) && !CreateFlyDivingHelmets.isDivingHelmet(item)) {
             return;
         }
 
@@ -47,7 +49,7 @@ abstract class CreateFlyMixedHelmetTooltipFormatterMixin {
             return;
         }
 
-        TooltipModifier modifier = TooltipModifier.REGISTRY.get(source.getItem());
+        TooltipModifier modifier = TooltipModifier.REGISTRY.get(item);
         if (modifier == null) {
             return;
         }
