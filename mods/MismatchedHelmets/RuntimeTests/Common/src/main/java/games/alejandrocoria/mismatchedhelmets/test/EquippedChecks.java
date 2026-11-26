@@ -1,5 +1,6 @@
 package games.alejandrocoria.mismatchedhelmets.test;
 
+import com.autovw.advancednetherite.core.util.ModTooltips;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import games.alejandrocoria.mismatchedhelmets.client.render.HeadGeometry;
@@ -37,8 +38,10 @@ import net.minecraft.data.AtlasIds;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -201,6 +204,10 @@ final class EquippedChecks {
         require(ItemStack.matches(leather, MixedHelmetStructure.validData(root).orElseThrow().left().source()),
                 "The renderer changed the saved source components");
 
+        if (Boolean.getBoolean("helmets.test.advancednetherite")) {
+            advancedNetherite(client, renderer, model, gold);
+        }
+
         var missing = EquippedScene.withoutAsset();
         var complete = render(renderer, model, EquippedScene.mix(gold, missing));
         var neutral = render(renderer, model, EquippedScene.mix(missing, gold));
@@ -224,6 +231,26 @@ final class EquippedChecks {
         require(customMixed.nodes.size() == 1 && customMixed.nodes.getFirst().type() == customNative.type(),
                 "A custom cube compiler did not select the complete left appearance");
         close(area(customNative.vertices()), area(customMixed.nodes.getFirst().vertices()), "Custom fallback clipped the head");
+    }
+
+    private static void advancedNetherite(Minecraft client, EquipmentLayerRenderer renderer,
+                                           HumanoidModel<HumanoidRenderState> model, ItemStack gold) {
+        var source = EquippedScene.trimmedAdvancedNetherite(client);
+        var advancedMaterial = nativeMaterial(renderer, model, source).type();
+        var goldMaterial = nativeMaterial(renderer, model, gold).type();
+        var context = Item.TooltipContext.of(client.level);
+        require(!client.hasShiftDown() && source.getTooltipLines(context, client.player, TooltipFlag.NORMAL)
+                                               .contains(ModTooltips.SHIFT_KEY_TOOLTIP),
+                "The native helmet did not provide the expected tooltip control");
+        for (var root : List.of(EquippedScene.mix(source, gold), EquippedScene.mix(gold, source))) {
+            var passes = render(renderer, model, root).nodes;
+            require(passes.stream().anyMatch(node -> node.type() == advancedMaterial && !node.vertices().isEmpty())
+                            && passes.stream().anyMatch(node -> node.type() == goldMaterial && !node.vertices().isEmpty())
+                            && passes.stream().anyMatch(node -> node.sprite() != null && !node.vertices().isEmpty()),
+                    "Mixed helmet lost a native material or the Advanced Netherite trim");
+            require(root.getTooltipLines(context, client.player, TooltipFlag.NORMAL).contains(ModTooltips.SHIFT_KEY_TOOLTIP),
+                    "The Advanced Netherite source tooltip did not reach the mixed helmet");
+        }
     }
 
     private static Capture render(EquipmentLayerRenderer renderer, HumanoidModel<HumanoidRenderState> model, ItemStack root) {

@@ -32,11 +32,21 @@ import org.joml.Vector3f;
 import java.util.List;
 
 final class EquippedScene extends Screen {
+    private final boolean advancedNetherite = Boolean.getBoolean("helmets.test.advancednetherite");
     private final List<Example> examples;
     private int frames;
 
     EquippedScene(Minecraft client, SiblingEquipment siblings) {
         super(Component.literal("Equipped mixed helmets"));
+        examples = advancedNetherite ? advancedNetheriteExamples(client) : standardExamples(client);
+        for (var example : examples) {
+            var state = example.state();
+            state.legsEquipment = siblings.leggings();
+            state.feetEquipment = siblings.boots();
+        }
+    }
+
+    private static List<Example> standardExamples(Minecraft client) {
         var iron = new ItemStack(Items.IRON_HELMET);
         var gold = new ItemStack(Items.GOLDEN_HELMET);
         var missing = withoutAsset();
@@ -58,7 +68,7 @@ final class EquippedScene extends Screen {
         baby.yRot = 30;
         baby.headEquipment = mix(iron, gold);
 
-        examples = List.of(
+        return List.of(
                 new Example("Iron / gold", player(client, mix(iron, gold))),
                 new Example("Gold / iron", player(client, mix(gold, iron))),
                 new Example("Dye / trim / foil", player(client, dyed)),
@@ -68,12 +78,24 @@ final class EquippedScene extends Screen {
                 new Example("Small stand", stand(mix(iron, gold), true)),
                 new Example("Left owner", stand(mix(gold, missing), false)),
                 new Example("Neutral", stand(mix(missing, gold), false)));
+    }
 
-        for (var example : examples) {
-            var state = example.state();
-            state.legsEquipment = siblings.leggings();
-            state.feetEquipment = siblings.boots();
-        }
+    private static List<Example> advancedNetheriteExamples(Minecraft client) {
+        var diamond = trimmedAdvancedNetherite(client);
+        var gold = new ItemStack(Items.GOLDEN_HELMET);
+        return List.of(
+                new Example("Native Advanced Netherite", player(client, diamond)),
+                new Example("Advanced Netherite / Gold", player(client, mix(diamond, gold))),
+                new Example("Gold / Advanced Netherite", player(client, mix(gold, diamond))));
+    }
+
+    static ItemStack trimmedAdvancedNetherite(Minecraft client) {
+        var diamond = AdvancedNetheriteChecks.helmet("diamond");
+        var registries = client.level.registryAccess();
+        diamond.set(DataComponents.TRIM, new ArmorTrim(
+                registries.lookupOrThrow(Registries.TRIM_MATERIAL).getOrThrow(TrimMaterials.AMETHYST),
+                registries.lookupOrThrow(Registries.TRIM_PATTERN).getOrThrow(TrimPatterns.SENTRY)));
+        return diamond;
     }
 
     private static AvatarRenderState player(Minecraft client, ItemStack helmet) {
@@ -145,13 +167,16 @@ final class EquippedScene extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         graphics.fill(0, 0, width, height, 0xFF20252C);
         int cellWidth = width / 3;
-        int cellHeight = height / 3;
+        int cellHeight = advancedNetherite ? height : height / 3;
         for (int index = 0; index < examples.size(); index++) {
             int x = index % 3 * cellWidth;
             int y = index / 3 * cellHeight;
             var example = examples.get(index);
             graphics.text(font, example.label(), x + 5, y + 5, 0xFFFFFFFF, false);
-            graphics.entity(example.state(), Math.min(55, (cellHeight - 14) / 2), new Vector3f(0, 1.1F, 0),
+            if (advancedNetherite) {
+                graphics.item(example.state().headEquipment, x + 6, y + 18);
+            }
+            graphics.entity(example.state(), Math.min(advancedNetherite ? 85 : 55, (cellHeight - 14) / 2), new Vector3f(0, 1.1F, 0),
                     new Quaternionf().rotateZ((float) Math.PI), new Quaternionf(),
                     x + 4, y + 15, x + cellWidth - 4, y + cellHeight - 4);
         }

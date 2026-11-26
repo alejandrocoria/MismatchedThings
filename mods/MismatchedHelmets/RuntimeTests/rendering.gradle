@@ -8,7 +8,8 @@ def products = ['MismatchedBoots', 'MismatchedLeggings', 'MismatchedHelmets'].co
 def archives = products.collect { it.tasks.named('jar').flatMap { jar -> jar.archiveFile } }
 
 ['equipped', 'items', 'tooltips'].each { profile ->
-    def directory = layout.buildDirectory.dir("run/${baseline}/${profile}").get().asFile
+    def variant = helmetsAdvancedNetherite ? "${profile}-advanced-netherite" : profile
+    def directory = layout.buildDirectory.dir("run/${baseline}/${variant}").get().asFile
     ext.set("${profile}Run", directory)
     def report = new File(directory, "${profile}.ok")
     def image = new File(directory, "${profile}.png")
@@ -20,6 +21,7 @@ def archives = products.collect { it.tasks.named('jar').flatMap { jar -> jar.arc
             def mods = new File(directory, 'mods')
             mods.mkdirs()
             def selected = archives.collect { it.get().asFile }
+            if (helmetsAdvancedNetherite) { selected.add(helmetsAdvancedNetheriteJar.get()) }
             if (mods.listFiles().any { extra -> !selected.any { it.name == extra.name } }) {
                 throw new GradleException("Unexpected content in disposable Helmets client mods: ${mods}")
             }

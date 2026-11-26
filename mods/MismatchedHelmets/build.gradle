@@ -15,4 +15,15 @@ allprojects { child ->
 
 evaluationDependsOn(':MismatchedThings')
 
+def compatibilityArtifacts = project(':MismatchedThings').testModArtifacts
+['Common', 'Fabric', 'NeoForge'].each { name ->
+    def module = project(name)
+    module.pluginManager.withPlugin('java-library') {
+        def loader = name == 'Common' ? 'Fabric' : name
+        module.dependencies.add('compileOnly', module.files(module.providers.provider {
+            compatibilityArtifacts.resolve(loader, 'advancednetherite')
+        }))
+    }
+}
+
 apply from: 'gradle/packaging.gradle'

@@ -25,6 +25,7 @@ loom {
         structureServer {
             server()
             runDir(project.relativePath(structureRun.asFile))
+            property('helmets.test.advancednetherite', helmetsAdvancedNetherite.toString())
             programArg('--nogui')
             vmArg('-Xmx1G')
         }
@@ -47,6 +48,7 @@ loom {
             client()
             runDir(project.relativePath(equippedRun))
             property('helmets.test.equipped', 'true')
+            property('helmets.test.advancednetherite', helmetsAdvancedNetherite.toString())
             programArgs('--quickPlaySingleplayer', 'equipped')
             vmArg('-Xmx1G')
         }

@@ -14,21 +14,31 @@ def coreJar = core.tasks.named('jar').flatMap { it.archiveFile }
 dependencies.add('compileOnly', files(productJar, coreJar))
 
 def baseline = project.name == 'Fabric' ? fabric_loader_version : neoforge_version
-ext.structureRun = layout.buildDirectory.dir("run/${baseline}/structure").get()
+ext.helmetsAdvancedNetherite = providers.gradleProperty('helmetsAdvancedNetherite')
+        .map { it.toBoolean() }.getOrElse(false)
+def advancedNetheriteJar = providers.provider {
+    project(':MismatchedThings').testModArtifacts.resolve(project.name, 'advancednetherite')
+}
+ext.helmetsAdvancedNetheriteJar = advancedNetheriteJar
+dependencies.add('compileOnly', files(advancedNetheriteJar))
+
+def profile = helmetsAdvancedNetherite ? 'structure-advanced-netherite' : 'structure'
+ext.structureRun = layout.buildDirectory.dir("run/${baseline}/${profile}").get()
 def runDirectory = structureRun.asFile
 def marker = new File(runDirectory, 'structure.ok')
 
 def prepare = tasks.register('prepareStructureServer') {
     dependsOn product.tasks.named('assemble')
     doLast {
-        def archive = productJar.get().asFile
+        def archives = [productJar.get().asFile]
+        if (helmetsAdvancedNetherite) { archives.add(advancedNetheriteJar.get()) }
         def mods = new File(runDirectory, 'mods')
         mods.mkdirs()
-        if (mods.listFiles().any { it.name != archive.name }) {
+        if (mods.listFiles().any { candidate -> !archives.any { it.name == candidate.name } }) {
             throw new GradleException("Unexpected content in Helmets test mods directory: ${mods}")
         }
         copy {
-            from archive
+            from archives
             into mods
         }
         Files.deleteIfExists(marker.toPath())

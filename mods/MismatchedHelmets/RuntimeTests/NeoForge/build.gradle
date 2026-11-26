@@ -17,6 +17,7 @@ neoForge {
             server()
             disableIdeRun()
             gameDirectory = structureRun.asFile
+            systemProperty('helmets.test.advancednetherite', helmetsAdvancedNetherite.toString())
             programArgument('--nogui')
             jvmArgument('-Xmx1G')
         }
@@ -42,6 +43,7 @@ neoForge {
             disableIdeRun()
             gameDirectory = equippedRun
             systemProperty('helmets.test.equipped', 'true')
+            systemProperty('helmets.test.advancednetherite', helmetsAdvancedNetherite.toString())
             programArguments.addAll('--quickPlaySingleplayer', 'equipped')
             jvmArgument('-Xmx1G')
         }

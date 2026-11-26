@@ -31,6 +31,30 @@ The smithing checks take trims and upgrades from the native menu and verify
 source attribution, input payment, live state and recipe credit. A resource
 reload while the preview is open exercises both pickup paths.
 
+## Advanced Netherite
+
+Run the equipped client on each loader with the pinned Advanced Netherite
+artifact. Each command first runs the dedicated structure server with the
+same optional mod.
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:Fabric:runEquippedClient '-PhelmetsAdvancedNetherite=true'
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runEquippedClient '-PhelmetsAdvancedNetherite=true'
+```
+
+The server checks native and mixed wearer predicates for all four tiers,
+both orientations, combined effects, bare and unequipped controls, and
+payment and state preservation for all four native smithing upgrades. Use
+`runStructureServer` for the server-only profile, including on NeoForge .99.
+The ordinary structure profile provides the absence check.
+
+The hidden client runs with Boots and Leggings and checks an equipped
+trimmed Diamond helmet's native material and trim passes, plus the
+upstream Shift hint on both mixed orientations. The `equipped.png` capture
+shows the native helmet and both orientations as items and equipped. Find
+the results in `build/run/<loader-version>/equipped-advanced-netherite/`
+under each runtime test project.
+
 ## Missing-source recovery
 
 ```powershell

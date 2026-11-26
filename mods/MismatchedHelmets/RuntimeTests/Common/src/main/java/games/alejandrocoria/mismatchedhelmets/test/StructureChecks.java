@@ -77,6 +77,9 @@ final class StructureChecks {
             CraftingRepairChecks.verify(server);
             GrindstoneChecks.verify(server);
             SmithingChecks.verify(server);
+            if (Boolean.getBoolean("helmets.test.advancednetherite")) {
+                AdvancedNetheriteChecks.verify(server);
+            }
             Files.writeString(Path.of("structure.ok"),
                     "Helmets source, equipment, composition, workbench, vanilla behavior, repair, grindstone and smithing checks passed\n");
         } catch (IOException | ReflectiveOperationException failure) {
