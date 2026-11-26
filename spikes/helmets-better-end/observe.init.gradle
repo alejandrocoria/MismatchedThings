@@ -1,0 +1,86 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+gradle.beforeProject { target ->
+    if (target.path != ':MismatchedHelmets:RuntimeTests:Fabric') { return }
+
+    def spike = target.rootProject.file('spikes/helmets-better-end')
+    target.layout.buildDirectory.set(target.rootProject.file('build/helmets-better-end-renderer/probe'))
+    target.afterEvaluate {
+        def things = target.rootProject.project(':MismatchedThings')
+        def install = { String phase, String taskName, File directory ->
+            def artifacts = target.providers.provider {
+                things.testModArtifacts.resolveRuntime('Fabric', phase, ['betterend'])
+            }
+            def mods = new File(directory, 'mods')
+            target.tasks.named(taskName).configure {
+                // The maintained preparation rejects unexpected mods on repeat runs.
+                doFirst {
+                    artifacts.get().each { mod ->
+                        java.nio.file.Files.deleteIfExists(new File(mods, mod.name).toPath())
+                    }
+                }
+                doLast {
+                    target.copy { from artifacts.get(); into mods }
+                }
+            }
+        }
+        // Seed the client with a world that already has the same Better End data.
+        install('server', 'prepareStructureServer', target.structureRun.asFile)
+        install('client', 'prepareEquippedClient', target.equippedRun)
+        def generate = target.tasks.register('generateCrystaliteScene') {
+            doLast {
+                def checks = target.file('../Common/src/main/java/games/alejandrocoria/mismatchedhelmets/test/EquippedChecks.java')
+                def scene = target.file('../Common/src/main/java/games/alejandrocoria/mismatchedhelmets/test/EquippedScene.java')
+                def client = target.file('../Common/src/main/java/games/alejandrocoria/mismatchedhelmets/test/EquippedClient.java')
+                def generated = target.layout.buildDirectory.dir('generated/spike').get().asFile
+                generated.mkdirs()
+                new File(generated, checks.name).text = checks.text.replace(
+                        '        seamAndChild();', '        CrystaliteChecks.verify(client);\n        seamAndChild();')
+                new File(generated, scene.name).text = scene.text
+                        .replace('advancedNetherite ? advancedNetheriteExamples(client) : standardExamples(client)',
+                                'crystaliteExamples(client)')
+                        .replace('    private static List<Example> standardExamples',
+                                new File(spike, 'gallery.java.fragment').text + '\n    private static List<Example> standardExamples')
+                        .replace('advancedNetherite ? height : height / 3', 'height / 2')
+                        .replace('if (advancedNetherite) {\n                graphics.item(example.state().headEquipment, x + 6, y + 18);\n            }',
+                                'graphics.item(example.state().headEquipment, x + 6, y + 18);')
+                new File(generated, client.name).text = client.text.replace(
+                        '                        EquippedChecks.verify(client);',
+                        '                        EquippedChecks.verify(client);\n                        CrystaliteChecks.afterReload();')
+            }
+        }
+        target.tasks.named('compileJava').configure {
+            dependsOn generate
+            setSource(source.files.findAll { it.name !in ['EquippedScene.java', 'EquippedChecks.java', 'EquippedClient.java'] })
+            source new File(spike, 'src'), target.layout.buildDirectory.dir('generated/spike')
+        }
+        target.tasks.named('processResources').configure {
+            from new File(spike, 'resources')
+            // This task adds the opt-in config only to this disposable runtime test mod.
+            doLast {
+                def metadata = new File(destinationDir, 'fabric.mod.json')
+                def info = new JsonSlurper().parse(metadata)
+                info.mixins.add([config: 'helmet-crystalite-spike.mixins.json', environment: 'client'])
+                metadata.text = JsonOutput.prettyPrint(JsonOutput.toJson(info))
+            }
+        }
+        target.tasks.named('prepareEquippedClient').configure {
+            doLast {
+                // WorldWeaver's first-launch screen would block quick play.
+                def clientConfig = new File(target.equippedRun, 'config/wover/client.json')
+                clientConfig.parentFile.mkdirs()
+                clientConfig.text = '''{
+  "create_version": "26.101.6",
+  "modify_version": "26.101.6",
+  "internal": { "did_present_welcome_screen": true },
+  "general": { "check_for_new_versions": false },
+  "loading": { "disable_experimental_warning": true }
+}
+'''
+                java.nio.file.Files.deleteIfExists(new File(target.equippedRun, 'crystalite-spike.ok').toPath())
+            }
+        }
+        target.loom.runs.getByName('equippedClient').programArgs('--width', '1400', '--height', '850')
+    }
+}

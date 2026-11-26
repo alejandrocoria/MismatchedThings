@@ -1,0 +1,24 @@
+    private static List<Example> crystaliteExamples(Minecraft client) {
+        var crystalite = CrystaliteChecks.nativeHelmet();
+        var gold = new ItemStack(Items.GOLDEN_HELMET);
+        var left = mix(crystalite, gold);
+        var right = mix(gold, crystalite);
+        var crouching = player(client, right);
+        crouching.isCrouching = true;
+        crouching.yRot = -38;
+        crouching.xRot = 18;
+        var swimming = player(client, left);
+        swimming.swimAmount = 1;
+        swimming.isVisuallySwimming = true;
+        swimming.yRot = 24;
+        swimming.xRot = -25;
+        var decorated = mix(crystalite, dyedLeather(client));
+        decorated.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        return List.of(
+                new Example("Native Crystalite", player(client, crystalite)),
+                new Example("Crystalite / Gold", player(client, left)),
+                new Example("Gold / Crystalite (crouch)", crouching),
+                new Example("Crystalite / Gold (swim)", swimming),
+                new Example("Double Crystalite (small stand)", stand(mix(crystalite, crystalite), true)),
+                new Example("Crystalite / Dyed leather (trim + foil)", player(client, decorated)));
+    }
