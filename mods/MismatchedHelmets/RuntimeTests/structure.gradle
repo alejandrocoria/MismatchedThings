@@ -22,16 +22,31 @@ def advancedNetheriteJar = providers.provider {
 ext.helmetsAdvancedNetheriteJar = advancedNetheriteJar
 dependencies.add('compileOnly', files(advancedNetheriteJar))
 
-def profile = helmetsAdvancedNetherite ? 'structure-advanced-netherite' : 'structure'
-ext.structureRun = layout.buildDirectory.dir("run/${baseline}/${profile}").get()
+ext.helmetsBetterEnd = project.name == 'Fabric' && providers.gradleProperty('helmetsBetterEnd')
+        .map { it.toBoolean() }.getOrElse(false)
+ext.helmetsTestVariant = (helmetsAdvancedNetherite ? '-advanced-netherite' : '') + (helmetsBetterEnd ? '-better-end' : '')
+ext.helmetsBetterEndArtifacts = { String side ->
+    project(':MismatchedThings').testModArtifacts.resolveRuntime('Fabric', side, ['betterend'])
+}
+def betterEndSiblings = helmetsBetterEnd ? ['MismatchedBoots', 'MismatchedLeggings'].collect { sibling ->
+    def siblingProject = project(":${sibling}:Fabric")
+    evaluationDependsOn(siblingProject.path)
+    siblingProject.tasks.named('jar')
+} : []
+
+ext.structureRun = layout.buildDirectory.dir("run/${baseline}/structure${helmetsTestVariant}").get()
 def runDirectory = structureRun.asFile
 def marker = new File(runDirectory, 'structure.ok')
 
 def prepare = tasks.register('prepareStructureServer') {
-    dependsOn product.tasks.named('assemble')
+    dependsOn product.tasks.named('assemble'), betterEndSiblings
     doLast {
         def archives = [productJar.get().asFile]
         if (helmetsAdvancedNetherite) { archives.add(advancedNetheriteJar.get()) }
+        if (helmetsBetterEnd) {
+            archives.addAll(helmetsBetterEndArtifacts('server'))
+            archives.addAll(betterEndSiblings.collect { it.get().archiveFile.get().asFile })
+        }
         def mods = new File(runDirectory, 'mods')
         mods.mkdirs()
         if (mods.listFiles().any { candidate -> !archives.any { it.name == candidate.name } }) {

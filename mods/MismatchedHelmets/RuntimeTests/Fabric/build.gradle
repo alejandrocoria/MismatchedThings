@@ -26,6 +26,7 @@ loom {
             server()
             runDir(project.relativePath(structureRun.asFile))
             property('helmets.test.advancednetherite', helmetsAdvancedNetherite.toString())
+            property('helmets.test.betterend', helmetsBetterEnd.toString())
             programArg('--nogui')
             vmArg('-Xmx1G')
         }
@@ -49,6 +50,7 @@ loom {
             runDir(project.relativePath(equippedRun))
             property('helmets.test.equipped', 'true')
             property('helmets.test.advancednetherite', helmetsAdvancedNetherite.toString())
+            property('helmets.test.betterend', helmetsBetterEnd.toString())
             programArgs('--quickPlaySingleplayer', 'equipped')
             vmArg('-Xmx1G')
         }

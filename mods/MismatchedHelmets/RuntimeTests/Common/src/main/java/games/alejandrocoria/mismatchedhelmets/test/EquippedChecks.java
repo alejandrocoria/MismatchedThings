@@ -85,6 +85,9 @@ final class EquippedChecks {
         seamAndChild();
         nativePasses(client);
         routing(client);
+        if (Boolean.getBoolean("helmets.test.betterend")) {
+            BetterEndTooltips.verify(client);
+        }
         ModelPart last = null;
         for (int index = 0; index < 130; index++) {
             var model = new HumanoidModel<>(models.bakeLayer(ModelLayers.PLAYER_ARMOR.head()));

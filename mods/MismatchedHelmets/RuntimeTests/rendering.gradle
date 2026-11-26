@@ -8,7 +8,7 @@ def products = ['MismatchedBoots', 'MismatchedLeggings', 'MismatchedHelmets'].co
 def archives = products.collect { it.tasks.named('jar').flatMap { jar -> jar.archiveFile } }
 
 ['equipped', 'items', 'tooltips'].each { profile ->
-    def variant = helmetsAdvancedNetherite ? "${profile}-advanced-netherite" : profile
+    def variant = "${profile}${helmetsTestVariant}"
     def directory = layout.buildDirectory.dir("run/${baseline}/${variant}").get().asFile
     ext.set("${profile}Run", directory)
     def report = new File(directory, "${profile}.ok")
@@ -22,6 +22,7 @@ def archives = products.collect { it.tasks.named('jar').flatMap { jar -> jar.arc
             mods.mkdirs()
             def selected = archives.collect { it.get().asFile }
             if (helmetsAdvancedNetherite) { selected.add(helmetsAdvancedNetheriteJar.get()) }
+            if (helmetsBetterEnd) { selected.addAll(helmetsBetterEndArtifacts('client')) }
             if (mods.listFiles().any { extra -> !selected.any { it.name == extra.name } }) {
                 throw new GradleException("Unexpected content in disposable Helmets client mods: ${mods}")
             }
@@ -36,6 +37,16 @@ def archives = products.collect { it.tasks.named('jar').flatMap { jar -> jar.arc
             }
             def config = new File(directory, 'config')
             config.mkdirs()
+            if (helmetsBetterEnd) {
+                // WorldWeaver's welcome screen blocks quick play in the hidden client.
+                def worldWeaver = new File(config, 'wover/client.json')
+                worldWeaver.parentFile.mkdirs()
+                worldWeaver.text = groovy.json.JsonOutput.toJson([
+                        internal: [did_present_welcome_screen: true],
+                        general: [check_for_new_versions: false],
+                        loading: [disable_experimental_warning: true]
+                ])
+            }
             new File(config, 'fml.toml').text = 'earlyWindowControl = false\n'
             new File(directory, 'options.txt').text = 'soundCategory_master:0.0\nnarrator:0\npauseOnLostFocus:false\nguiScale:2\n'
             Files.deleteIfExists(report.toPath())

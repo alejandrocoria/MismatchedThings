@@ -1,12 +1,17 @@
 package games.alejandrocoria.mismatchedhelmets.compatibility;
 
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 public final class HelmetBehaviorTags {
+    private static final TagKey<Item> CRYSTALITE_SET =
+            TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("betterend", "armor_set/crystalite"));
+
     private HelmetBehaviorTags() {
     }
 
@@ -16,6 +21,9 @@ public final class HelmetBehaviorTags {
         }
         if (ItemTags.FREEZE_IMMUNE_WEARABLES.equals(tag)) {
             return hasSourceTag(stack, ItemTags.FREEZE_IMMUNE_WEARABLES);
+        }
+        if (CRYSTALITE_SET.equals(tag)) {
+            return hasSourceTag(stack, CRYSTALITE_SET);
         }
         return false;
     }

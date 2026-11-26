@@ -80,6 +80,9 @@ final class StructureChecks {
             if (Boolean.getBoolean("helmets.test.advancednetherite")) {
                 AdvancedNetheriteChecks.verify(server);
             }
+            if (Boolean.getBoolean("helmets.test.betterend")) {
+                BetterEndChecks.verify(server);
+            }
             Files.writeString(Path.of("structure.ok"),
                     "Helmets source, equipment, composition, workbench, vanilla behavior, repair, grindstone and smithing checks passed\n");
         } catch (IOException | ReflectiveOperationException failure) {

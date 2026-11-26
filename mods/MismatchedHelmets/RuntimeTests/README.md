@@ -55,6 +55,27 @@ shows the native helmet and both orientations as items and equipped. Find
 the results in `build/run/<loader-version>/equipped-advanced-netherite/`
 under each runtime test project.
 
+## Better End
+
+Run the Fabric client and its dedicated server with the pinned Better End
+artifact graph and packaged Helmets, Leggings and Boots.
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:Fabric:runEquippedClient '-PhelmetsBetterEnd=true'
+```
+
+The server checks blindness immunity in both mixed orientations, double
+Crystalite and a non-Crystalite control. It also checks the native
+Regeneration I effect, including a set with mixed Leggings and Boots, live
+tag membership and incomplete-set controls. Use `runStructureServer` with
+the same property to run only the server checks.
+
+The hidden, muted client checks the native immunity description and the
+single native set-bonus line with the complete and incomplete colors in
+normal and advanced tooltips. The checks repeat after resource reload.
+Find logs and success markers in `structure-better-end` and
+`equipped-better-end` under `Fabric/build/run/<loader-version>/`.
+
 ## Missing-source recovery
 
 ```powershell
