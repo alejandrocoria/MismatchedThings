@@ -24,6 +24,8 @@ public final class CreateFlyMixinPlugin implements IMixinConfigPlugin {
     private static final String ARMOR_INTERNAL = ARMOR_ITEM.replace('.', '/');
     private static final String TOOLTIP_MIXIN =
             "games.alejandrocoria.mismatchedhelmets.mixin.compatibility.createfly.CreateFlyMixedHelmetTooltipFormatterMixin";
+    private static final String OVERLAY_MIXIN =
+            "games.alejandrocoria.mismatchedhelmets.mixin.compatibility.createfly.CreateFlyCardboardCameraOverlayMixin";
     private static final String TOOLTIP_MODIFIER = "com.zurrtum.create.client.foundation.item.TooltipModifier";
     private static final String REGISTRY = "com.zurrtum.create.api.registry.SimpleRegistry";
     private static final String CONFIGS = "com.zurrtum.create.client.infrastructure.config.AllConfigs";
@@ -49,6 +51,9 @@ public final class CreateFlyMixinPlugin implements IMixinConfigPlugin {
         }
         if (TOOLTIP_MIXIN.equals(mixinClassName)) {
             return isTooltipCompatible();
+        }
+        if (OVERLAY_MIXIN.equals(mixinClassName)) {
+            return FabricLoader.getInstance().isModLoaded("create");
         }
         return true;
     }

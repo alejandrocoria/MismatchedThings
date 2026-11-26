@@ -3,6 +3,6 @@
     "minVersion": "0.8",
     "package": "games.alejandrocoria.mismatchedhelmets.test.fabricmixin",
     "compatibilityLevel": "JAVA_25",
-    "client": ["CreateFlyShiftProbe"],
+    "client": ["CreateFlyCameraOverlayProbe", "CreateFlyShiftProbe"],
     "injectors": { "defaultRequire": 1 }
 }

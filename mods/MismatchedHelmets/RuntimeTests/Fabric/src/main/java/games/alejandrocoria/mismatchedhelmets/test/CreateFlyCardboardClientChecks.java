@@ -3,22 +3,29 @@ package games.alejandrocoria.mismatchedhelmets.test;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.zurrtum.create.AllItems;
 import com.zurrtum.create.client.content.equipment.armor.CardboardArmorHandlerClient;
+import com.zurrtum.create.client.content.equipment.armor.CardboardArmorStealthOverlay;
 import com.zurrtum.create.client.content.equipment.armor.CardboardRenderState;
 import com.zurrtum.create.client.foundation.item.TooltipModifier;
 import com.zurrtum.create.client.infrastructure.config.AllConfigs;
 import games.alejandrocoria.mismatchedthings.api.tooltip.TooltipSeparator;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -26,6 +33,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -33,7 +41,9 @@ import java.util.List;
 import static games.alejandrocoria.mismatchedhelmets.test.StructureChecks.require;
 
 public final class CreateFlyCardboardClientChecks {
+    private static final Identifier PACKAGE_BLUR = Identifier.parse("create:textures/misc/package_blur.png");
     public static Boolean shiftDown;
+    private static List<CameraOverlay> recordedOverlays;
 
     private CreateFlyCardboardClientChecks() {
     }
@@ -44,6 +54,7 @@ public final class CreateFlyCardboardClientChecks {
         var roots = List.of(EquippedScene.mix(nativeStack, iron), EquippedScene.mix(iron, nativeStack));
         presentation(client, nativeStack, roots);
         tooltips(client, nativeStack, iron, roots);
+        cameraOverlay(client, nativeStack, roots);
     }
 
     private static void tooltips(Minecraft client, ItemStack nativeStack, ItemStack iron, List<ItemStack> roots) {
@@ -126,12 +137,114 @@ public final class CreateFlyCardboardClientChecks {
                 require(passes.size() == 3 && passes.get(side).type() == reference.getFirst().type()
                                 && passes.get(side + 1).sprite() == reference.getLast().sprite(),
                         "Mixed Cardboard lost its native material or trim");
-                require(root.get(DataComponents.EQUIPPABLE).cameraOverlay().isEmpty(), "Mixed Cardboard inherited the camera blur");
                 verifyBox(client, root);
             }
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Could not verify the Create Fly presentation", failure);
         }
+    }
+
+    public static void recordCameraOverlay(Identifier texture, float opacity) {
+        if (recordedOverlays != null) {
+            recordedOverlays.add(new CameraOverlay(texture, opacity));
+        }
+    }
+
+    private static void cameraOverlay(Minecraft client, ItemStack nativeStack, List<ItemStack> roots) {
+        var player = client.player;
+        var slots = List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND);
+        var previousEquipment = slots.stream().map(player::getItemBySlot).toList();
+        var camera = client.options.getCameraType();
+        var pose = player.getPose();
+        try {
+            var extract = Gui.class.getDeclaredMethod("extractCameraOverlays", GuiGraphicsExtractor.class, DeltaTracker.class);
+            extract.setAccessible(true);
+            client.options.setCameraType(CameraType.FIRST_PERSON);
+            player.setPose(Pose.STANDING);
+            player.setItemSlot(EquipmentSlot.HEAD, nativeStack);
+            advanceCardboardFade(client, 32);
+            float idleOpacity = extractCardboardOpacity(client, extract);
+            require(idleOpacity < 0.01F, "The native Cardboard overlay stayed visible while standing");
+
+            player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(AllItems.CARDBOARD_CHESTPLATE));
+            player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(AllItems.CARDBOARD_LEGGINGS));
+            player.setItemSlot(EquipmentSlot.FEET, new ItemStack(AllItems.CARDBOARD_BOOTS));
+            player.setPose(Pose.CROUCHING);
+            advanceCardboardFade(client, 6);
+            float nativeOpacity = extractCardboardOpacity(client, extract);
+            require(nativeOpacity > idleOpacity && nativeOpacity < 1, "The native disguise did not fade in");
+
+            var doubleCardboard = EquippedScene.mix(nativeStack, nativeStack);
+            for (var root : List.of(roots.getFirst(), roots.getLast(), doubleCardboard)) {
+                var original = root.copy();
+                require(root.get(DataComponents.EQUIPPABLE).cameraOverlay().isEmpty(), "Mixed helmet saved a camera overlay");
+                player.setItemSlot(EquipmentSlot.HEAD, root);
+                require(extractCardboardOpacity(client, extract) == nativeOpacity,
+                        "The mixed helmet changed the opacity of the native Cardboard overlay");
+                require(ItemStack.matches(root, original), "The camera overlay changed the equipped stack");
+            }
+
+            player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+            advanceCardboardFade(client, 6);
+            float faded = extractCardboardOpacity(client, extract);
+            require(faded < nativeOpacity && faded > idleOpacity, "The mixed Cardboard overlay did not fade out");
+
+            client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            require(cardboardOverlays(client, extract).isEmpty(), "Cardboard drew an overlay in third person");
+            client.options.setCameraType(CameraType.FIRST_PERSON);
+            player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+            player.setItemSlot(EquipmentSlot.MAINHAND, roots.getFirst());
+            require(cardboardOverlays(client, extract).isEmpty(), "A held helmet drew the Cardboard overlay");
+
+            var malformed = roots.getFirst().copy();
+            malformed.set(DataComponents.ITEM_MODEL, Identifier.withDefaultNamespace("iron_helmet"));
+            player.setItemSlot(EquipmentSlot.HEAD, malformed);
+            require(cardboardOverlays(client, extract).isEmpty(), "A malformed helmet drew the Cardboard overlay");
+
+            player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.CARVED_PUMPKIN));
+            var pumpkin = new CameraOverlay(Identifier.withDefaultNamespace("textures/misc/pumpkinblur.png"), 1);
+            var pumpkinOverlays = extractCameraOverlays(client, extract);
+            require(pumpkinOverlays.contains(pumpkin) && pumpkinOverlays.stream().noneMatch(overlay -> overlay.texture().equals(PACKAGE_BLUR)),
+                    "The vanilla pumpkin overlay changed");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Could not verify the Create Fly camera overlay", failure);
+        } finally {
+            for (int index = 0; index < slots.size(); index++) {
+                player.setItemSlot(slots.get(index), previousEquipment.get(index));
+            }
+            player.setPose(pose);
+            client.options.setCameraType(camera);
+        }
+    }
+
+    private static void advanceCardboardFade(Minecraft client, int ticks) {
+        for (int tick = 0; tick < ticks; tick++) {
+            CardboardArmorStealthOverlay.clientTick(client);
+        }
+    }
+
+    private static float extractCardboardOpacity(Minecraft client, Method extract) throws ReflectiveOperationException {
+        var overlays = cardboardOverlays(client, extract);
+        require(overlays.size() == 1, "Expected one Cardboard overlay draw but got " + overlays);
+        return overlays.getFirst().opacity();
+    }
+
+    private static List<CameraOverlay> cardboardOverlays(Minecraft client, Method extract) throws ReflectiveOperationException {
+        return extractCameraOverlays(client, extract).stream().filter(overlay -> overlay.texture().equals(PACKAGE_BLUR)).toList();
+    }
+
+    private static List<CameraOverlay> extractCameraOverlays(Minecraft client, Method extract) throws ReflectiveOperationException {
+        var graphics = new GuiGraphicsExtractor(client, new GuiRenderState(), 0, 0);
+        recordedOverlays = new ArrayList<>();
+        try {
+            extract.invoke(client.gui, graphics, DeltaTracker.ZERO);
+            return List.copyOf(recordedOverlays);
+        } finally {
+            recordedOverlays = null;
+        }
+    }
+
+    private record CameraOverlay(Identifier texture, float opacity) {
     }
 
     private static void verifyBox(Minecraft client, ItemStack root) {

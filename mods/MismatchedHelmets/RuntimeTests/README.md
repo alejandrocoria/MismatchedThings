@@ -94,9 +94,11 @@ disguise and box hitbox with mixed head, legs and feet, and paid source-wise
 trimming. Use `runStructureServer` with the same property for server checks
 alone.
 
-The hidden, muted client checks the native box renderer, equipped trim, and
-the native Cardboard tooltip with Shift and with Create's tooltip option on
-and off. The client repeats the checks after resource reload. The gallery
+The hidden, muted client checks the native box renderer, equipped trim,
+and the native Cardboard tooltip with Shift and with Create's tooltip option
+on and off. It also compares the first-person overlay drawn by Minecraft
+and Create's native fade for both mixed orientations and double Cardboard.
+The client repeats the checks after resource reload. The gallery
 `equipped.png` and success markers are in the corresponding
 `*-create-fly` run directories under `Fabric/build/run/<loader-version>/`.
 

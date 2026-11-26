@@ -16,6 +16,7 @@ def createFlyMixin = 'mismatchedhelmets.createfly.mixins.json'
 def createFlyEntries = [
     createFlyMixin,
     "${packageRoot}compatibility/createfly/CreateFlyMixinPlugin.class",
+    "${packageRoot}mixin/compatibility/createfly/CreateFlyCardboardCameraOverlayMixin.class",
     "${packageRoot}mixin/compatibility/createfly/CreateFlyCardboardArmorHandlerMixin.class",
     "${packageRoot}mixin/compatibility/createfly/CreateFlyMixedHelmetTooltipFormatterMixin.class"
 ].collect { it.toString() }
