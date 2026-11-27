@@ -37,7 +37,7 @@ def archives = products.collect { it.tasks.named('jar').flatMap { jar -> jar.arc
             }
             def config = new File(directory, 'config')
             config.mkdirs()
-            if (helmetsBetterEnd) {
+            if (helmetsBetterEnd || helmetsBetterNether) {
                 // WorldWeaver's welcome screen blocks quick play in the hidden client.
                 def worldWeaver = new File(config, 'wover/client.json')
                 worldWeaver.parentFile.mkdirs()

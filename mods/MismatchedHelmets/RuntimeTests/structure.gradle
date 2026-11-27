@@ -24,17 +24,24 @@ dependencies.add('compileOnly', files(advancedNetheriteJar))
 
 ext.helmetsBetterEnd = project.name == 'Fabric' && providers.gradleProperty('helmetsBetterEnd')
         .map { it.toBoolean() }.getOrElse(false)
+ext.helmetsBetterNether = project.name == 'Fabric' && providers.gradleProperty('helmetsBetterNether')
+        .map { it.toBoolean() }.getOrElse(false)
+def betterNetherWithSiblings = helmetsBetterNether && providers.gradleProperty('helmetsBetterNetherSiblings')
+        .map { it.toBoolean() }.getOrElse(false)
 ext.helmetsCreateFly = project.name == 'Fabric' && providers.gradleProperty('helmetsCreateFly')
         .map { it.toBoolean() }.getOrElse(false)
 ext.helmetsTestVariant = (helmetsAdvancedNetherite ? '-advanced-netherite' : '') +
-        (helmetsBetterEnd ? '-better-end' : '') + (helmetsCreateFly ? '-create-fly' : '')
+        (helmetsBetterEnd ? '-better-end' : '') + (helmetsBetterNether ? '-better-nether' : '') +
+        (betterNetherWithSiblings ? '-siblings' : '') + (helmetsCreateFly ? '-create-fly' : '')
 def fabricArtifacts = []
 if (helmetsBetterEnd) { fabricArtifacts.add('betterend') }
+if (helmetsBetterNether) { fabricArtifacts.add('betternether') }
 if (helmetsCreateFly) { fabricArtifacts.add('createfly') }
 ext.helmetsFabricArtifacts = { String side ->
     fabricArtifacts.isEmpty() ? [] : project(':MismatchedThings').testModArtifacts.resolveRuntime('Fabric', side, fabricArtifacts)
 }
-def siblings = fabricArtifacts.isEmpty() ? [] : ['MismatchedBoots', 'MismatchedLeggings'].collect { sibling ->
+def includeSiblings = helmetsBetterEnd || helmetsCreateFly || betterNetherWithSiblings
+def siblings = !includeSiblings ? [] : ['MismatchedBoots', 'MismatchedLeggings'].collect { sibling ->
     def siblingProject = project(":${sibling}:Fabric")
     evaluationDependsOn(siblingProject.path)
     siblingProject.tasks.named('jar')

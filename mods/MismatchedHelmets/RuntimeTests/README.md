@@ -80,6 +80,25 @@ after resource reload. The equipped gallery is saved as `equipped.png`.
 Find logs and success markers in `structure-better-end` and
 `equipped-better-end` under `Fabric/build/run/<loader-version>/`.
 
+## Better Nether piglin recognition
+
+The Fabric profile resolves the pinned Better Nether, BCLib and WorldWeaver
+JARs from the shared artifact catalog. The dedicated endpoint runs first
+with Helmets alone and can also check coexistence with packaged Boots and
+Leggings.
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:Fabric:runStructureServer '-PhelmetsBetterNether=true'
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:Fabric:runStructureServer '-PhelmetsBetterNether=true' '-PhelmetsBetterNetherSiblings=true'
+```
+
+The checks evaluate Better Nether's live option on, off, and on again for
+all three native helmets and both mixed orientations. They cover invalid,
+suspended, wrong-slot and inventory-only stacks, independent vanilla gold
+and the optional mixed pieces separately and together. Success markers
+and logs are under `structure-better-nether` and
+`structure-better-nether-siblings` in `Fabric/build/run/<loader-version>/`.
+
 ## Create Fly Cardboard and diving
 
 Run the Fabric profile with the pinned Create Fly JAR and packaged Helmets,
