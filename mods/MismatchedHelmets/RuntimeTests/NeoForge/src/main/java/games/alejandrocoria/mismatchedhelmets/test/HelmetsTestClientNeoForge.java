@@ -1,20 +1,38 @@
 package games.alejandrocoria.mismatchedhelmets.test;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.BackupConfirmScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import org.lwjgl.glfw.GLFW;
+
+import static games.alejandrocoria.mismatchedhelmets.test.StructureChecks.require;
 
 final class HelmetsTestClientNeoForge {
+    private static BackupConfirmScreen confirmed;
+
     private HelmetsTestClientNeoForge() {
     }
 
     static void register() {
         if (Boolean.getBoolean("helmets.test.equipped")) {
-            if (Boolean.getBoolean("helmets.test.allthemodium")) {
+            boolean allTheModium = Boolean.getBoolean("helmets.test.allthemodium");
+            boolean aquaculture = Boolean.getBoolean("helmets.test.aquaculture");
+            if (allTheModium || aquaculture) {
                 NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
                     var client = Minecraft.getInstance();
-                    if (!AllTheModiumHelmetClientChecks.confirmExperimentalWorld(client)) {
-                        EquippedClient.tick(client, AllTheModiumHelmetClientChecks::verify);
+                    if (!confirmExperimentalWorld(client)) {
+                        EquippedClient.tick(client, runningClient -> {
+                            if (allTheModium) {
+                                AllTheModiumHelmetClientChecks.verify(runningClient);
+                            }
+                            if (aquaculture) {
+                                AquacultureHelmetTooltipChecks.verify(runningClient);
+                            }
+                        });
                     }
                 });
             } else {
@@ -29,5 +47,21 @@ final class HelmetsTestClientNeoForge {
         } else {
             NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> WorkbenchConnectionClient.tick(Minecraft.getInstance()));
         }
+    }
+
+    private static boolean confirmExperimentalWorld(Minecraft client) {
+        if (client.player != null || !(client.screen instanceof BackupConfirmScreen backup)) {
+            return false;
+        }
+        if (confirmed != backup) {
+            confirmed = backup;
+            require(GLFW.glfwGetWindowAttrib(client.getWindow().handle(), GLFW.GLFW_VISIBLE) == GLFW.GLFW_FALSE,
+                    "The equipped test client became visible");
+            // Confirm the prompt for this disposable world copy.
+            backup.children().stream().filter(child -> child instanceof Button button
+                            && button.getMessage().equals(Component.translatable("selectWorld.backupJoinSkipButton")))
+                    .map(Button.class::cast).findFirst().orElseThrow().onPress(new KeyEvent(GLFW.GLFW_KEY_ENTER, 0, 0));
+        }
+        return true;
     }
 }

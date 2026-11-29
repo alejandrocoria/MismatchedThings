@@ -5,9 +5,6 @@ import games.alejandrocoria.mismatchedhelmets.mixin.client.ItemStackRenderStateA
 import games.alejandrocoria.mismatchedhelmets.mixin.client.LayerRenderStateAccessor;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.BackupConfirmScreen;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
@@ -18,7 +15,6 @@ import net.minecraft.client.renderer.fog.environment.LavaFogEnvironment;
 import net.minecraft.client.renderer.fog.environment.WaterFogEnvironment;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -30,7 +26,6 @@ import net.minecraft.world.item.equipment.trim.TrimPatterns;
 import net.minecraft.world.level.material.FogType;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.HashSet;
 import java.util.List;
@@ -39,25 +34,7 @@ import java.util.Set;
 import static games.alejandrocoria.mismatchedhelmets.test.StructureChecks.require;
 
 final class AllTheModiumHelmetClientChecks {
-    private static BackupConfirmScreen confirmed;
-
     private AllTheModiumHelmetClientChecks() {
-    }
-
-    static boolean confirmExperimentalWorld(Minecraft client) {
-        if (client.player != null || !(client.screen instanceof BackupConfirmScreen backup)) {
-            return false;
-        }
-        if (confirmed != backup) {
-            confirmed = backup;
-            require(GLFW.glfwGetWindowAttrib(client.getWindow().handle(), GLFW.GLFW_VISIBLE) == GLFW.GLFW_FALSE,
-                    "The AllTheModium test client became visible");
-            // Confirm only the disposable test world's normal experimental-world prompt.
-            backup.children().stream().filter(child -> child instanceof Button button
-                            && button.getMessage().equals(Component.translatable("selectWorld.backupJoinSkipButton")))
-                    .map(Button.class::cast).findFirst().orElseThrow().onPress(new KeyEvent(GLFW.GLFW_KEY_ENTER, 0, 0));
-        }
-        return true;
     }
 
     static void verify(Minecraft client) {

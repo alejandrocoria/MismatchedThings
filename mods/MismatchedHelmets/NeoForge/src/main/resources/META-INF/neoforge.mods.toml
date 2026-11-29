@@ -22,6 +22,10 @@ issueTrackerURL="${mod_issues}"
     config="mismatchedhelmets.allthemodium.mixins.json"
 
 [[mixins]]
+    config="mismatchedhelmets.aquaculture.mixins.json"
+    requiredMods=["aquaculture"]
+
+[[mixins]]
     config="mismatchedhelmets.advancednetherite.mixins.json"
 
 [[mixins]]

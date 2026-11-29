@@ -32,19 +32,22 @@ ext.helmetsCreateFly = project.name == 'Fabric' && providers.gradleProperty('hel
         .map { it.toBoolean() }.getOrElse(false)
 ext.helmetsAllTheModium = project.name == 'NeoForge' && providers.gradleProperty('helmetsAllTheModium')
         .map { it.toBoolean() }.getOrElse(false)
+ext.helmetsAquaculture = project.name == 'NeoForge' && providers.gradleProperty('helmetsAquaculture')
+        .map { it.toBoolean() }.getOrElse(false)
 ext.helmetsTestVariant = (helmetsAdvancedNetherite ? '-advanced-netherite' : '') +
         (helmetsBetterEnd ? '-better-end' : '') + (helmetsBetterNether ? '-better-nether' : '') +
         (betterNetherWithSiblings ? '-siblings' : '') + (helmetsCreateFly ? '-create-fly' : '') +
-        (helmetsAllTheModium ? '-allthemodium' : '')
+        (helmetsAllTheModium ? '-allthemodium' : '') + (helmetsAquaculture ? '-aquaculture' : '')
 def compatibilityArtifacts = []
 if (helmetsBetterEnd) { compatibilityArtifacts.add('betterend') }
 if (helmetsBetterNether) { compatibilityArtifacts.add('betternether') }
 if (helmetsCreateFly) { compatibilityArtifacts.add('createfly') }
 if (helmetsAllTheModium) { compatibilityArtifacts.add('allthemodium') }
+if (helmetsAquaculture) { compatibilityArtifacts.add('aquaculture') }
 ext.helmetsCompatibilityArtifacts = { String side ->
     compatibilityArtifacts.isEmpty() ? [] : project(':MismatchedThings').testModArtifacts.resolveRuntime(project.name, side, compatibilityArtifacts)
 }
-def includeSiblings = helmetsBetterEnd || helmetsCreateFly || betterNetherWithSiblings || helmetsAllTheModium
+def includeSiblings = helmetsBetterEnd || helmetsCreateFly || betterNetherWithSiblings || helmetsAllTheModium || helmetsAquaculture
 def siblings = !includeSiblings ? [] : ['MismatchedBoots', 'MismatchedLeggings'].collect { sibling ->
     def siblingProject = project(":${sibling}:${project.name}")
     evaluationDependsOn(siblingProject.path)

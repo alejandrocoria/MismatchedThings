@@ -22,13 +22,21 @@ public final class StructureTestNeoForge {
         components.register(CompositionChecks.CHARGE_ID.getPath(), () -> CompositionChecks.CHARGE);
         components.register(bus);
         NeoForge.EVENT_BUS.addListener(StructureTestNeoForge::effectiveAttributes);
+        boolean allTheModium = Boolean.getBoolean("helmets.test.allthemodium");
+        boolean aquaculture = Boolean.getBoolean("helmets.test.aquaculture");
         if (Boolean.getBoolean("helmets.test.connection")) {
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> WorkbenchConnectionServer.tick(event.getServer()));
         } else if (RecoveryChecks.enabled()) {
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> RecoveryChecks.tick(event.getServer()));
-        } else if (Boolean.getBoolean("helmets.test.allthemodium")) {
-            NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> StructureChecks.tick(event.getServer(), 3,
-                    AllTheModiumHelmetChecks::verify));
+        } else if (allTheModium || aquaculture) {
+            NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> StructureChecks.tick(event.getServer(), 3, server -> {
+                if (allTheModium) {
+                    AllTheModiumHelmetChecks.verify(server);
+                }
+                if (aquaculture) {
+                    AquacultureHelmetChecks.verify(server);
+                }
+            }));
         } else {
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> StructureChecks.tick(event.getServer(), 3));
         }

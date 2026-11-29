@@ -145,6 +145,23 @@ experimental-world confirmation is limited to the disposable test world.
 Logs and success markers are in the `*-allthemodium` directories under
 `NeoForge/build/run/<loader-version>/`.
 
+## Aquaculture 2 helmet
+
+The NeoForge profile installs the pinned Aquaculture JAR with the packaged
+family mods. The dedicated server checks Night Vision activation and expiry
+for both mixed orientations, coexistence with native and mixed sibling
+pieces, and the stronger potion and foreign gravity controls. The hidden,
+muted client compares the native source tooltip with and without left
+Shift and F3+H, including a hidden-source control and a resource reload.
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runEquippedClient '-PhelmetsAquaculture=true'
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runEquippedClient '-PhelmetsAquaculture=true' '-Pneoforge_version=26.1.2.99'
+```
+
+Use `runStructureServer` for the server checks alone. Find logs and success
+markers in the `*-aquaculture` directories under `NeoForge/build/run/<loader-version>/`.
+
 ## Missing-source recovery
 
 ```powershell
