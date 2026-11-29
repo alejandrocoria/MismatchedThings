@@ -9,6 +9,10 @@ license="MIT"
 [[mixins]]
     config="helmets-structure-test.mixins.json"
 
+[[mixins]]
+    config="helmets-allthemodium-test.mixins.json"
+    requiredMods=["allthemodium"]
+
 [[dependencies.helmets_structure_test]]
     modId="mismatchedhelmets"
     type="required"

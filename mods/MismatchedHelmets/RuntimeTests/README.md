@@ -124,6 +124,27 @@ The client repeats the checks after resource reload. The gallery
 `equipped.png` and success markers are in the corresponding
 `*-create-fly` run directories under `Fabric/build/run/<loader-version>/`.
 
+## AllTheModium helmets
+
+The NeoForge profile installs the pinned AllTheModium JAR and its required
+dependencies from the shared catalog. It runs the packaged family mods on
+the dedicated server and on the hidden, muted client.
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runEquippedClient '-PhelmetsAllTheModium=true'
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runEquippedClient '-PhelmetsAllTheModium=true' '-Pneoforge_version=26.1.2.99'
+```
+
+The dedicated server verifies the wearer tick and its cadence and stack
+identity, piglin neutrality, paid smithing for each tier, and NeoForge's
+damage checks with and without mixed sibling pieces equipped. Use
+`runStructureServer` with the same properties to run only those checks.
+The client compares native fog distance and native equipped/item passes,
+including the Vibranium trim, before and after a resource reload. Its
+experimental-world confirmation is limited to the disposable test world.
+Logs and success markers are in the `*-allthemodium` directories under
+`NeoForge/build/run/<loader-version>/`.
+
 ## Missing-source recovery
 
 ```powershell
