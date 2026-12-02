@@ -35,7 +35,7 @@ public final class HelmetSmithing {
             return Optional.empty();
         }
         try {
-            var output = MixedHelmetRecomposer.recompose(root, left.stack(), right.stack());
+            var output = MixedHelmetRecomposer.recompose(root, left.stack(), right.stack(), level.registryAccess());
             inheritNewEnchantments(output, oldLeft, left.stack());
             inheritNewEnchantments(output, oldRight, right.stack());
             var primary = left.recipe() != null ? left.recipe() : right.recipe();

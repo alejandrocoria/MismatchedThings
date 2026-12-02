@@ -1,9 +1,11 @@
 package games.alejandrocoria.mismatchedhelmets.client;
 
+import games.alejandrocoria.mismatchedhelmets.client.compatibility.forbiddenarcanus.ForbiddenModifierTooltip;
 import games.alejandrocoria.mismatchedhelmets.compatibility.MismatchedWorkbenchClientRecipes;
 import games.alejandrocoria.mismatchedhelmets.config.CompositionRuleState;
 import games.alejandrocoria.mismatchedhelmets.network.ClientReadyPayload;
 import games.alejandrocoria.mismatchedthings.api.MismatchedWorkbench;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
@@ -16,6 +18,9 @@ public final class MismatchedHelmetsClientNeoForge {
 
     public static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            if (ModList.get().isLoaded("forbidden_arcanus")) {
+                NeoForge.EVENT_BUS.addListener(ForbiddenModifierTooltip::title);
+            }
             NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn login) -> {
                 CompositionRuleState.resetPreview();
                 ClientPacketDistributor.sendToServer(ClientReadyPayload.INSTANCE);

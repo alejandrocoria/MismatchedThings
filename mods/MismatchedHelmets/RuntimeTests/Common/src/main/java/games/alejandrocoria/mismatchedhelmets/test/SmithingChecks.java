@@ -244,7 +244,7 @@ final class SmithingChecks {
         return new ItemStack(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE, 2);
     }
 
-    private static SmithingMenu ready(ServerPlayer player, ItemStack template, ItemStack root, ItemStack addition) {
+    static SmithingMenu ready(ServerPlayer player, ItemStack template, ItemStack root, ItemStack addition) {
         var menu = menu(player);
         require(menu.getSlot(SmithingMenu.BASE_SLOT).mayPlace(root), "The native smithing base slot rejected the helmet");
         menu.getSlot(SmithingMenu.TEMPLATE_SLOT).set(template);
@@ -257,15 +257,15 @@ final class SmithingChecks {
         return new SmithingMenu(91, player.getInventory(), ContainerLevelAccess.create(player.level(), STATION));
     }
 
-    private static ItemStack preview(SmithingMenu menu) {
+    static ItemStack preview(SmithingMenu menu) {
         return menu.getSlot(SmithingMenu.RESULT_SLOT).getItem();
     }
 
-    private static RecipeHolder<?> recipeUsed(SmithingMenu menu) {
+    static RecipeHolder<?> recipeUsed(SmithingMenu menu) {
         return ((ResultContainer) menu.getSlot(SmithingMenu.RESULT_SLOT).container).getRecipeUsed();
     }
 
-    private static ItemStack take(ServerPlayer player, SmithingMenu menu, boolean shift) {
+    static ItemStack take(ServerPlayer player, SmithingMenu menu, boolean shift) {
         return shift ? menu.quickMoveStack(player, SmithingMenu.RESULT_SLOT)
                 : menu.getSlot(SmithingMenu.RESULT_SLOT).safeTake(1, 1, player);
     }

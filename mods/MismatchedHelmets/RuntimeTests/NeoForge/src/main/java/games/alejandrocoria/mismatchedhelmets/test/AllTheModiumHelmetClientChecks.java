@@ -1,8 +1,6 @@
 package games.alejandrocoria.mismatchedhelmets.test;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import games.alejandrocoria.mismatchedhelmets.mixin.client.ItemStackRenderStateAccessor;
-import games.alejandrocoria.mismatchedhelmets.mixin.client.LayerRenderStateAccessor;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
@@ -27,10 +25,9 @@ import net.minecraft.world.level.material.FogType;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
+import static games.alejandrocoria.mismatchedhelmets.test.ItemChecks.sprites;
 import static games.alejandrocoria.mismatchedhelmets.test.StructureChecks.require;
 
 final class AllTheModiumHelmetClientChecks {
@@ -99,17 +96,5 @@ final class AllTheModiumHelmetClientChecks {
         event.setFarPlaneDistance(10);
         NeoForge.EVENT_BUS.post(event);
         require(event.getFarPlaneDistance() == (expected ? 50 : 10), "Wrong native fog multiplier for " + medium);
-    }
-
-    private static Set<String> sprites(ItemStack stack, ItemDisplayContext context) {
-        var state = (ItemStackRenderStateAccessor) ItemChecks.resolve(stack, context);
-        var sprites = new HashSet<String>();
-        for (int index = 0; index < state.mismatchedhelmets$getActiveLayerCount(); index++) {
-            var layer = (LayerRenderStateAccessor) (Object) state.mismatchedhelmets$getLayers()[index];
-            for (var quad : layer.mismatchedhelmets$getQuads()) {
-                sprites.add(quad.materialInfo().sprite().contents().name().toString());
-            }
-        }
-        return sprites;
     }
 }

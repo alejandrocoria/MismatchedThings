@@ -33,7 +33,8 @@ public final class ComponentRuleSupport {
         var id = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(type);
         return !FIXED_TYPES.contains(type)
                 && !HelmetsContent.MIXED_HELMET_DATA_ID.equals(id)
-                && !HelmetsContent.SUSPENDED_HELMET_ID.equals(id);
+                && !HelmetsContent.SUSPENDED_HELMET_ID.equals(id)
+                && !HelmetsContent.FORBIDDEN_MODIFIERS_ID.equals(id);
     }
 
     /** Empty means a fixed/dedicated field; unsupported rules resolve to the component's default. */

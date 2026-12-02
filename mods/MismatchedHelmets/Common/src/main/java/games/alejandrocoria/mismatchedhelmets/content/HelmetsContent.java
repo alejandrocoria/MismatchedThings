@@ -2,6 +2,7 @@ package games.alejandrocoria.mismatchedhelmets.content;
 
 import games.alejandrocoria.mismatchedhelmets.data.MixedHelmetData;
 import games.alejandrocoria.mismatchedhelmets.data.SuspendedHelmetData;
+import games.alejandrocoria.mismatchedthings.api.compatibility.forbiddenarcanus.ForbiddenModifiers;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -21,6 +22,7 @@ public final class HelmetsContent {
     public static final Identifier MIXED_HELMET_ID = Identifier.fromNamespaceAndPath(MOD_ID, "mixed_helmet");
     public static final Identifier MIXED_HELMET_DATA_ID = Identifier.fromNamespaceAndPath(MOD_ID, "mixed_helmet_data");
     public static final Identifier SUSPENDED_HELMET_ID = Identifier.fromNamespaceAndPath(MOD_ID, "suspended_helmet");
+    public static final Identifier FORBIDDEN_MODIFIERS_ID = Identifier.fromNamespaceAndPath(MOD_ID, "forbidden_modifiers");
 
     private HelmetsContent() {
     }
@@ -39,6 +41,19 @@ public final class HelmetsContent {
                 .networkSynchronized(SuspendedHelmetData.STREAM_CODEC)
                 .cacheEncoding()
                 .build();
+    }
+
+    public static DataComponentType<ForbiddenModifiers> createForbiddenModifiersType() {
+        return DataComponentType.<ForbiddenModifiers>builder()
+                .persistent(ForbiddenModifiers.CODEC)
+                .networkSynchronized(ForbiddenModifiers.STREAM_CODEC)
+                .cacheEncoding()
+                .build();
+    }
+
+    @SuppressWarnings("unchecked")
+    public static DataComponentType<ForbiddenModifiers> forbiddenModifiersType() {
+        return (DataComponentType<ForbiddenModifiers>) BuiltInRegistries.DATA_COMPONENT_TYPE.getValue(FORBIDDEN_MODIFIERS_ID);
     }
 
     public static Optional<SuspendedHelmetData> suspendedHelmetData(ItemStack stack) {

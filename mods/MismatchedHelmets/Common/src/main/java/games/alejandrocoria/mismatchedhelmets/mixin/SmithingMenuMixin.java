@@ -3,6 +3,7 @@ package games.alejandrocoria.mismatchedhelmets.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import games.alejandrocoria.mismatchedhelmets.compatibility.forbiddenarcanus.ForbiddenModifierAdapter;
 import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
 import games.alejandrocoria.mismatchedhelmets.interaction.HelmetSmithing;
@@ -32,11 +33,14 @@ abstract class SmithingMenuMixin implements HelmetSmithingState {
     private HelmetSmithing.Result mismatchedhelmets$match;
     @Unique
     private List<ItemStack> mismatchedhelmets$inputs;
+    @Unique
+    private boolean mismatchedhelmets$modifierHandled;
 
     @Inject(method = "createResult", at = @At("HEAD"), cancellable = true)
     private void mismatchedhelmets$begin(CallbackInfo callback) {
         mismatchedhelmets$match = null;
         mismatchedhelmets$inputs = null;
+        mismatchedhelmets$modifierHandled = false;
         var menu = (SmithingMenu) (Object) this;
         for (int slot = SmithingMenu.TEMPLATE_SLOT; slot <= SmithingMenu.ADDITIONAL_SLOT; slot++) {
             if (HelmetsContent.suspendedHelmetData(menu.getSlot(slot).getItem()).isPresent()) {
@@ -49,6 +53,17 @@ abstract class SmithingMenuMixin implements HelmetSmithingState {
         if (MixedHelmetStructure.isMixedItem(base) && MixedHelmetStructure.validData(base).isEmpty()) {
             mismatchedhelmets$clearResult();
             callback.cancel();
+            return;
+        }
+        if (level instanceof ServerLevel server && MixedHelmetStructure.isMixedItem(base)) {
+            var decision = ForbiddenModifierAdapter.smithing(server, menu.getSlot(SmithingMenu.TEMPLATE_SLOT).getItem(),
+                    base, menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).getItem());
+            if (decision.handled()) {
+                mismatchedhelmets$modifierHandled = true;
+                mismatchedhelmets$clearResult();
+                decision.result().ifPresent(this::mismatchedhelmets$installMatch);
+                callback.cancel();
+            }
         }
     }
 
@@ -56,7 +71,7 @@ abstract class SmithingMenuMixin implements HelmetSmithingState {
     private void mismatchedhelmets$trySources(CallbackInfo callback) {
         var menu = (SmithingMenu) (Object) this;
         var base = menu.getSlot(SmithingMenu.BASE_SLOT).getItem();
-        if (!(level instanceof ServerLevel server) || MixedHelmetStructure.validData(base).isEmpty()) {
+        if (mismatchedhelmets$modifierHandled || !(level instanceof ServerLevel server) || MixedHelmetStructure.validData(base).isEmpty()) {
             return;
         }
         var result = (ResultContainer) menu.getSlot(SmithingMenu.RESULT_SLOT).container;
@@ -81,7 +96,9 @@ abstract class SmithingMenuMixin implements HelmetSmithingState {
         var menu = (SmithingMenu) (Object) this;
         var inputs = List.of(menu.getSlot(SmithingMenu.TEMPLATE_SLOT).getItem(), menu.getSlot(SmithingMenu.BASE_SLOT).getItem(),
                 menu.getSlot(SmithingMenu.ADDITIONAL_SLOT).getItem());
-        var fresh = HelmetSmithing.hasDirectResult(server, inputs.get(0), inputs.get(1), inputs.get(2)) ? null
+        var modifiers = ForbiddenModifierAdapter.smithing(server, inputs.get(0), inputs.get(1), inputs.get(2));
+        var fresh = modifiers.handled() ? modifiers.result().orElse(null)
+                : HelmetSmithing.hasDirectResult(server, inputs.get(0), inputs.get(1), inputs.get(2)) ? null
                 : HelmetSmithing.evaluate(server, inputs.get(0), inputs.get(1), inputs.get(2)).orElse(null);
         if (mismatchedhelmets$sameInputs(inputs) && fresh != null
                 && fresh.primary() == mismatchedhelmets$match.primary()

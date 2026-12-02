@@ -10,11 +10,13 @@ import games.alejandrocoria.mismatchedthings.api.MismatchedWorkbench;
 import games.alejandrocoria.mismatchedthings.api.WorkbenchInput;
 import games.alejandrocoria.mismatchedthings.api.WorkbenchRecipe;
 import games.alejandrocoria.mismatchedthings.api.WorkbenchResult;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
 
 public final class MixedHelmetWorkbenchRecipe implements WorkbenchRecipe {
     public static final Identifier ID = Identifier.fromNamespaceAndPath(HelmetsContent.MOD_ID, "mixed_helmet_workbench");
@@ -35,18 +37,23 @@ public final class MixedHelmetWorkbenchRecipe implements WorkbenchRecipe {
 
     @Override
     public WorkbenchResult assemblePair(WorkbenchInput input) {
-        return assemble(input, CompositionRuleState.server());
+        return assemblePair(input, null);
+    }
+
+    @Override
+    public WorkbenchResult assemblePair(WorkbenchInput input, HolderLookup.@Nullable Provider registries) {
+        return assemble(input, CompositionRuleState.server(), registries);
     }
 
     @Override
     public WorkbenchResult assemblePreview(WorkbenchInput input, Level level) {
         var snapshot = CompositionRuleState.synchronizedPreview();
-        return snapshot == null ? WorkbenchResult.EMPTY : assemble(input, snapshot);
+        return snapshot == null ? WorkbenchResult.EMPTY : assemble(input, snapshot, level.registryAccess());
     }
 
-    private WorkbenchResult assemble(WorkbenchInput input, CompositionRules rules) {
+    private WorkbenchResult assemble(WorkbenchInput input, CompositionRules rules, HolderLookup.@Nullable Provider registries) {
         try {
-            var pair = MixedHelmetFactory.createPair(input.left(), input.right(), rules);
+            var pair = MixedHelmetFactory.createPair(input.left(), input.right(), rules, registries);
             return new WorkbenchResult(pair.primary(), pair.inverse());
         } catch (IllegalArgumentException exception) {
             HelmetsContent.LOG.debug("Rejected helmet workbench composition: {}", exception.getMessage());

@@ -162,6 +162,25 @@ Shift and F3+H, including a hidden-source control and a resource reload.
 Use `runStructureServer` for the server checks alone. Find logs and success
 markers in the `*-aquaculture` directories under `NeoForge/build/run/<loader-version>/`.
 
+## Forbidden Arcanus helmets
+
+The NeoForge profile installs the pinned Forbidden Arcanus and Valhelsia Core
+JARs with the packaged family mods. The dedicated server compares the native and
+mixed Aureal rates, including equipped mixed siblings. It also exercises
+modifier inheritance in the workbench, both purchase orders in smithing, native
+wear and respawn, trim recomposition, and item codecs. The hidden, muted client
+checks the native model passes and sprites, modifier title and texture selection,
+and the custom-name exception. The client stages pinned JEI for the upstream
+recipe sync path.
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runEquippedClient '-PhelmetsForbiddenArcanus=true'
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runEquippedClient '-PhelmetsForbiddenArcanus=true' '-Pneoforge_version=26.1.2.99'
+```
+
+Use `runStructureServer` for the server checks alone. Logs and success markers
+are in the `*-forbidden-arcanus` directories under `NeoForge/build/run/<loader-version>/`.
+
 ## Missing-source recovery
 
 ```powershell

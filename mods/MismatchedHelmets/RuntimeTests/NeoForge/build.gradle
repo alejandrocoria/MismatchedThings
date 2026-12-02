@@ -20,6 +20,7 @@ neoForge {
             systemProperty('helmets.test.advancednetherite', helmetsAdvancedNetherite.toString())
             systemProperty('helmets.test.allthemodium', helmetsAllTheModium.toString())
             systemProperty('helmets.test.aquaculture', helmetsAquaculture.toString())
+            systemProperty('helmets.test.forbiddenarcanus', helmetsForbiddenArcanus.toString())
             programArgument('--nogui')
             jvmArgument('-Xmx1G')
         }
@@ -48,6 +49,7 @@ neoForge {
             systemProperty('helmets.test.advancednetherite', helmetsAdvancedNetherite.toString())
             systemProperty('helmets.test.allthemodium', helmetsAllTheModium.toString())
             systemProperty('helmets.test.aquaculture', helmetsAquaculture.toString())
+            systemProperty('helmets.test.forbiddenarcanus', helmetsForbiddenArcanus.toString())
             programArguments.addAll('--quickPlaySingleplayer', 'equipped')
             jvmArgument('-Xmx1G')
         }

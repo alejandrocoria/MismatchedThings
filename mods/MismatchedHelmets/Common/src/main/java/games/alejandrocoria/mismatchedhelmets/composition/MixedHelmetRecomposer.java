@@ -1,5 +1,6 @@
 package games.alejandrocoria.mismatchedhelmets.composition;
 
+import games.alejandrocoria.mismatchedhelmets.compatibility.forbiddenarcanus.ForbiddenModifierAdapter;
 import games.alejandrocoria.mismatchedhelmets.component.ComponentProjection;
 import games.alejandrocoria.mismatchedhelmets.config.CompositionRuleState;
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
@@ -9,6 +10,7 @@ import games.alejandrocoria.mismatchedthings.api.composition.AttributeMerger;
 import games.alejandrocoria.mismatchedthings.api.composition.ComponentValueMerger;
 import games.alejandrocoria.mismatchedthings.api.composition.DurabilityMerger;
 import games.alejandrocoria.mismatchedthings.api.composition.RepairableComposer;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
@@ -22,7 +24,7 @@ public final class MixedHelmetRecomposer {
     private MixedHelmetRecomposer() {
     }
 
-    public static ItemStack recompose(ItemStack root, ItemStack newLeft, ItemStack newRight) {
+    public static ItemStack recompose(ItemStack root, ItemStack newLeft, ItemStack newRight, HolderLookup.Provider registries) {
         var previous = MixedHelmetStructure.validData(root)
                 .orElseThrow(() -> new IllegalArgumentException("Recomposition requires a valid mixed helmet root"));
         var data = new MixedHelmetData(new HelmetHalf(newLeft), new HelmetHalf(newRight));
@@ -50,8 +52,10 @@ public final class MixedHelmetRecomposer {
                 MixedHelmetFactory.queryAttributes(left), MixedHelmetFactory.queryAttributes(right), rules.attributes()::policyFor).primary());
         output.remove(DataComponents.REPAIRABLE);
         RepairableComposer.compose(left, right).ifPresent(value -> output.set(DataComponents.REPAIRABLE, value));
-        MixedHelmetStructure.apply(output, data);
-        return output;
+
+        var finalized = ForbiddenModifierAdapter.finish(output, registries);
+        MixedHelmetStructure.apply(finalized, data);
+        return finalized;
     }
 
     private static <T> void mergeComponent(ItemStack root, DataComponentMap previous, DataComponentMap replacement,

@@ -23,7 +23,9 @@ import org.joml.Vector3f;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static games.alejandrocoria.mismatchedhelmets.test.StructureChecks.require;
 
@@ -177,6 +179,16 @@ final class ItemChecks {
 
     private static List<Face> tintedFaces(ItemStackRenderState state, int color) {
         return faces(state, "").stream().filter(face -> face.tint() == color).toList();
+    }
+
+    static Set<String> sprites(ItemStack stack, ItemDisplayContext context) {
+        var sprites = new HashSet<String>();
+        for (var layer : layers(resolve(stack, context))) {
+            for (var quad : fields(layer).mismatchedhelmets$getQuads()) {
+                sprites.add(quad.materialInfo().sprite().contents().name().toString());
+            }
+        }
+        return sprites;
     }
 
     private static List<Face> faces(ItemStackRenderState state, String sprite) {
