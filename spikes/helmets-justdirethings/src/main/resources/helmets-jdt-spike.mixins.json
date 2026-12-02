@@ -1,0 +1,8 @@
+{
+    "required": true,
+    "package": "games.alejandrocoria.helmetsjdtspike.mixin",
+    "compatibilityLevel": "JAVA_25",
+    "mixins": ["PairMixin", "SmithingMixin"],
+    "client": ["ScreenAccess", "ScreenMixin"],
+    "injectors": { "defaultRequire": 1 }
+}
