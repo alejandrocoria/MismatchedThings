@@ -1,6 +1,7 @@
 package games.alejandrocoria.mismatchedhelmets;
 
 import games.alejandrocoria.mismatchedhelmets.client.MismatchedHelmetsClientNeoForge;
+import games.alejandrocoria.mismatchedhelmets.compatibility.iceandfire.IceAndFireTideCompatibility;
 import games.alejandrocoria.mismatchedhelmets.config.CompositionRuleState;
 import games.alejandrocoria.mismatchedhelmets.config.CompositionRulesLifecycle;
 import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
@@ -29,6 +30,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 @Mod(HelmetsContent.MOD_ID)
 public final class MismatchedHelmetsNeoForge {
     public MismatchedHelmetsNeoForge(IEventBus bus) {
+        IceAndFireTideCompatibility.initialize();
+
         var components = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, HelmetsContent.MOD_ID);
         components.register(HelmetsContent.MIXED_HELMET_DATA_ID.getPath(), HelmetsContent::createDataType);
         components.register(HelmetsContent.SUSPENDED_HELMET_ID.getPath(), HelmetsContent::createSuspendedDataType);

@@ -30,6 +30,10 @@ issueTrackerURL="${mod_issues}"
     requiredMods=["iceandfire"]
 
 [[mixins]]
+    config="mismatchedhelmets.iceandfire-tide.mixins.json"
+    requiredMods=["iceandfire"]
+
+[[mixins]]
     config="mismatchedhelmets.advancednetherite.mixins.json"
 
 [[mixins]]

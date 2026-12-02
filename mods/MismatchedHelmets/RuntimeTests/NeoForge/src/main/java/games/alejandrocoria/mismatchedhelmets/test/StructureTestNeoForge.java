@@ -48,6 +48,7 @@ public final class StructureTestNeoForge {
                 }
                 if (iceAndFire) {
                     IceAndFireHelmetDamageChecks.verify(server);
+                    IceAndFireHelmetTideChecks.verify(server);
                 }
             }));
         } else {

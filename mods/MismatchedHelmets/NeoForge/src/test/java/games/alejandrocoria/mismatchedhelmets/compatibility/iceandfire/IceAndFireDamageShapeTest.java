@@ -97,7 +97,7 @@ class IceAndFireDamageShapeTest {
                 .findFirst().orElseThrow();
     }
 
-    private static ClassNode nativeClass(String name) throws Exception {
+    static ClassNode nativeClass(String name) throws Exception {
         var path = Path.of(System.getProperty("mismatchedhelmets.test.iceAndFireGuardJar"));
         try (var jar = new JarFile(path.toFile());
              var bytes = jar.getInputStream(jar.getJarEntry(name + ".class"))) {

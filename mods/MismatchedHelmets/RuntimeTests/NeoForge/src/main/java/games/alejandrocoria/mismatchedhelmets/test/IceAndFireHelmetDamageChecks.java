@@ -1,9 +1,6 @@
 package games.alejandrocoria.mismatchedhelmets.test;
 
-import games.alejandrocoria.mismatchedthings.api.MismatchedWorkbench;
-import games.alejandrocoria.mismatchedthings.api.WorkbenchInput;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -17,7 +14,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.EventPriority;
-import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
@@ -25,6 +21,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import static games.alejandrocoria.mismatchedhelmets.test.IceAndFireHelmetFixtures.familyInstalled;
+import static games.alejandrocoria.mismatchedhelmets.test.IceAndFireHelmetFixtures.item;
+import static games.alejandrocoria.mismatchedhelmets.test.IceAndFireHelmetFixtures.mixed;
+import static games.alejandrocoria.mismatchedhelmets.test.IceAndFireHelmetFixtures.option;
+import static games.alejandrocoria.mismatchedhelmets.test.IceAndFireHelmetFixtures.pair;
 import static games.alejandrocoria.mismatchedhelmets.test.StructureChecks.require;
 
 final class IceAndFireHelmetDamageChecks {
@@ -47,7 +48,7 @@ final class IceAndFireHelmetDamageChecks {
     }
 
     private static void checkDamage(MinecraftServer server) throws ReflectiveOperationException {
-        boolean family = ModList.get().isLoaded("mismatchedboots") && ModList.get().isLoaded("mismatchedleggings");
+        boolean family = familyInstalled();
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (LivingDamageEvent.Pre event) -> {
             if (event.getEntity() == observed) { before = event.getNewDamage(); }
         });
@@ -147,26 +148,4 @@ final class IceAndFireHelmetDamageChecks {
                 .getOrThrow(ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.parse("iceandfire:" + path))));
     }
 
-    private static Object option(String field) throws ReflectiveOperationException {
-        var type = Class.forName("com.iafenvoy.iceandfire.config.IafCommonConfig");
-        var armors = type.getField("armors").get(type.getField("INSTANCE").get(null));
-        return armors.getClass().getField(field).get(armors);
-    }
-
-    private static ItemStack mixed(MinecraftServer server, String first, ItemStack partner) {
-        return pair(server, item(first), partner).getFirst();
-    }
-
-    private static List<ItemStack> pair(MinecraftServer server, ItemStack first, ItemStack second) {
-        var input = new WorkbenchInput(first, second);
-        var level = server.overworld();
-        var recipe = level.recipeAccess().getRecipeFor(MismatchedWorkbench.recipeType(), input, level).orElseThrow();
-        var pair = recipe.value().assemblePair(input, level.registryAccess());
-        require(pair.isComplete(), "Workbench refused " + first + "/" + second);
-        return List.of(pair.primary(), pair.inverse());
-    }
-
-    private static ItemStack item(String name) {
-        return new ItemStack(BuiltInRegistries.ITEM.getOptional(Identifier.parse("iceandfire:" + name)).orElseThrow());
-    }
 }
