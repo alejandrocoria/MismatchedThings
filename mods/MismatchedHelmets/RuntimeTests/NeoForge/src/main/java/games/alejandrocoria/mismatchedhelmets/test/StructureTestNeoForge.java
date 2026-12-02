@@ -25,11 +25,12 @@ public final class StructureTestNeoForge {
         boolean allTheModium = Boolean.getBoolean("helmets.test.allthemodium");
         boolean aquaculture = Boolean.getBoolean("helmets.test.aquaculture");
         boolean forbiddenArcanus = Boolean.getBoolean("helmets.test.forbiddenarcanus");
+        boolean iceAndFire = Boolean.getBoolean("helmets.test.iceandfire");
         if (Boolean.getBoolean("helmets.test.connection")) {
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> WorkbenchConnectionServer.tick(event.getServer()));
         } else if (RecoveryChecks.enabled()) {
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> RecoveryChecks.tick(event.getServer()));
-        } else if (allTheModium || aquaculture || forbiddenArcanus) {
+        } else if (allTheModium || aquaculture || forbiddenArcanus || iceAndFire) {
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> StructureChecks.tick(event.getServer(), 3, server -> {
                 if (allTheModium) {
                     AllTheModiumHelmetChecks.verify(server);
@@ -44,6 +45,9 @@ public final class StructureTestNeoForge {
                     } catch (ReflectiveOperationException failure) {
                         throw new IllegalStateException("Could not inspect native Forbidden Arcanus state", failure);
                     }
+                }
+                if (iceAndFire) {
+                    IceAndFireHelmetDamageChecks.verify(server);
                 }
             }));
         } else {

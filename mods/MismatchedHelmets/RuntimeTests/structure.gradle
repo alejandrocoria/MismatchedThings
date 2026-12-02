@@ -36,11 +36,13 @@ ext.helmetsAquaculture = project.name == 'NeoForge' && providers.gradleProperty(
         .map { it.toBoolean() }.getOrElse(false)
 ext.helmetsForbiddenArcanus = project.name == 'NeoForge' && providers.gradleProperty('helmetsForbiddenArcanus')
         .map { it.toBoolean() }.getOrElse(false)
+ext.helmetsIceAndFire = project.name == 'NeoForge' && providers.gradleProperty('helmetsIceAndFire')
+        .map { it.toBoolean() }.getOrElse(false)
 ext.helmetsTestVariant = (helmetsAdvancedNetherite ? '-advanced-netherite' : '') +
         (helmetsBetterEnd ? '-better-end' : '') + (helmetsBetterNether ? '-better-nether' : '') +
         (betterNetherWithSiblings ? '-siblings' : '') + (helmetsCreateFly ? '-create-fly' : '') +
         (helmetsAllTheModium ? '-allthemodium' : '') + (helmetsAquaculture ? '-aquaculture' : '') +
-        (helmetsForbiddenArcanus ? '-forbidden-arcanus' : '')
+        (helmetsForbiddenArcanus ? '-forbidden-arcanus' : '') + (helmetsIceAndFire ? '-ice-and-fire' : '')
 def compatibilityArtifacts = []
 if (helmetsBetterEnd) { compatibilityArtifacts.add('betterend') }
 if (helmetsBetterNether) { compatibilityArtifacts.add('betternether') }
@@ -48,13 +50,14 @@ if (helmetsCreateFly) { compatibilityArtifacts.add('createfly') }
 if (helmetsAllTheModium) { compatibilityArtifacts.add('allthemodium') }
 if (helmetsAquaculture) { compatibilityArtifacts.add('aquaculture') }
 if (helmetsForbiddenArcanus) { compatibilityArtifacts.add('forbiddenarcanus') }
+if (helmetsIceAndFire) { compatibilityArtifacts.add('iceandfire') }
 ext.helmetsCompatibilityArtifacts = { String side ->
     // Forbidden Arcanus 2.7.2 references JEI during client recipe sync.
     def artifacts = helmetsForbiddenArcanus && side == 'client' ? compatibilityArtifacts + ['jei'] : compatibilityArtifacts
     artifacts.isEmpty() ? [] : project(':MismatchedThings').testModArtifacts.resolveRuntime(project.name, side, artifacts)
 }
 def includeSiblings = helmetsBetterEnd || helmetsCreateFly || betterNetherWithSiblings || helmetsAllTheModium ||
-        helmetsAquaculture || helmetsForbiddenArcanus
+        helmetsAquaculture || helmetsForbiddenArcanus || helmetsIceAndFire
 def siblings = !includeSiblings ? [] : ['MismatchedBoots', 'MismatchedLeggings'].collect { sibling ->
     def siblingProject = project(":${sibling}:${project.name}")
     evaluationDependsOn(siblingProject.path)

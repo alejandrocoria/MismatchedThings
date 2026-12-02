@@ -6,7 +6,13 @@ plugins {
 
 base.archivesName = "${mod_name}-${minecraft_version}-neoforge"
 
+evaluationDependsOn(':MismatchedThings')
+
 dependencies {
+    testImplementation platform('org.junit:junit-bom:5.13.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.ow2.asm:asm-tree:9.9.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     compileOnly "net.fabricmc:fabric-loader:${fabric_loader_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
@@ -37,3 +43,9 @@ neoForge {
 idea.module.excludeDirs += file('runs')
 tasks.named('assemble') { dependsOn tasks.named('jarJar') }
 jar { from(rootProject.file('LICENSE')) }
+
+tasks.named('test', Test) { test ->
+    useJUnitPlatform()
+    project(':MismatchedThings').testModArtifactBindings.bind(test, 'NeoForge', 'mismatchedhelmets.test.',
+            [iceAndFireGuardJar: 'iceandfire'])
+}
