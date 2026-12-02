@@ -18,7 +18,9 @@ final class HelmetsTestClientNeoForge {
     }
 
     static void register() {
-        if (Boolean.getBoolean("helmets.test.equipped")) {
+        if (Boolean.getBoolean("helmets.test.jdtSettings")) {
+            NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> JustDireSettingsClientChecks.tick(Minecraft.getInstance()));
+        } else if (Boolean.getBoolean("helmets.test.equipped")) {
             boolean allTheModium = Boolean.getBoolean("helmets.test.allthemodium");
             boolean aquaculture = Boolean.getBoolean("helmets.test.aquaculture");
             boolean forbiddenArcanus = Boolean.getBoolean("helmets.test.forbiddenarcanus");

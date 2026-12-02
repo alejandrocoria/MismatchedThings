@@ -1,0 +1,132 @@
+package games.alejandrocoria.mismatchedhelmets.test;
+
+import com.direwolf20.justdirethings.common.containers.ToolSettingContainer;
+import com.direwolf20.justdirethings.common.items.datacomponents.JustDireDataComponents;
+import com.direwolf20.justdirethings.common.items.interfaces.Ability;
+import com.direwolf20.justdirethings.common.items.interfaces.ToggleableTool;
+import com.direwolf20.justdirethings.setup.Config;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettingsNetwork;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettingsNetwork.SettingsReply;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettingsNetwork.SettingsRequest;
+import games.alejandrocoria.mismatchedhelmets.composition.MixedHelmetFactory;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.access.ItemAccess;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+
+import static games.alejandrocoria.mismatchedhelmets.test.StructureChecks.require;
+
+final class JustDireSettingsChecks {
+    static final int HEAD = EquipmentSlot.HEAD.getIndex(Inventory.INVENTORY_SIZE);
+
+    private JustDireSettingsChecks() {
+    }
+
+    static void verify(MinecraftServer server) {
+        var player = RepairFixtures.player(server);
+        var inventory = player.getInventory();
+        player.containerMenu = new ToolSettingContainer(41, inventory, player);
+        var pair = MixedHelmetFactory.createPair(helmet(), new ItemStack(Items.DIAMOND_HELMET));
+        var root = pair.primary();
+        var inverse = pair.inverse();
+        inventory.setItem(0, root);
+        inventory.setItem(1, inverse);
+
+        var picked = select(player, 0, 1);
+        require(picked.accepted(), "Native empty-hand menu or initial settings select failed");
+        var toggle = request(picked, 0, JustDireSettingsNetwork.TOGGLE, "mindfog", 0, -1, false);
+        require(JustDireSettingsNetwork.edit(player, toggle).accepted() && !enabled(root, Ability.MINDFOG)
+                && enabled(inverse, Ability.MINDFOG), "Settings edit changed the wrong root");
+        require(!JustDireSettingsNetwork.edit(player, toggle).accepted() && !enabled(root, Ability.MINDFOG), "Replay toggled a root again");
+
+        int generation = 2;
+        refused(player, root, generation++, JustDireSettingsNetwork.TOGGLE, "stupefy", 0, -1, false);
+        refused(player, root, generation++, JustDireSettingsNetwork.VALUE, "nightvision", 33, -1, false);
+        refused(player, root, generation++, JustDireSettingsNetwork.BINDING, "mindfog", 1, 70, false);
+        refused(player, root, generation++, JustDireSettingsNetwork.BINDING, "mindfog", 2, 1, true);
+
+        var config = Config.AVAILABLE_ABILITY_MAP.get(Ability.NIGHTVISION);
+        boolean before = config.get();
+        try {
+            config.set(false);
+            refused(player, root, generation++, JustDireSettingsNetwork.TOGGLE, "nightvision", 0, -1, false);
+        } finally {
+            config.set(before);
+        }
+
+        picked = select(player, 0, generation++);
+        charge(player, 0, 33);
+        require(JustDireSettingsNetwork.edit(player, request(picked, 0, JustDireSettingsNetwork.TOGGLE, "waterbreathing", 0, -1, false)).accepted(),
+                "Live energy transfer invalidated the selected helmet");
+        root = inventory.getItem(0);
+        require(!enabled(root, Ability.WATERBREATHING) && root.getOrDefault(JustDireDataComponents.FORGE_ENERGY, 0) == 33,
+                "The edit lost synchronized charge or the requested switch");
+
+        picked = select(player, 0, generation++);
+        var replacement = root.copy();
+        inventory.setItem(0, replacement);
+        require(!JustDireSettingsNetwork.edit(player, request(picked, 0, JustDireSettingsNetwork.TOGGLE, "mindfog", 0, -1, false)).accepted()
+                && ItemStack.matches(root, replacement), "Replacement inherited the old selection token");
+        picked = select(player, 0, generation++);
+        require(!JustDireSettingsNetwork.edit(player, request(picked, 1, JustDireSettingsNetwork.TOGGLE, "mindfog", 0, -1, false)).accepted()
+                && enabled(inverse, Ability.MINDFOG), "A packet for another slot used the selected token");
+        inventory.setItem(2, helmet());
+        inventory.setItem(3, new ItemStack(Items.DIAMOND_HELMET));
+        inventory.setItem(EquipmentSlot.FEET.getIndex(Inventory.INVENTORY_SIZE), pair.inverse());
+        require(!select(player, 2, generation++).accepted() && !select(player, 3, generation++).accepted()
+                && !select(player, EquipmentSlot.FEET.getIndex(Inventory.INVENTORY_SIZE), generation++).accepted(),
+                "Native, ordinary or feet-slot stack was accepted by the Helmets edit route");
+        picked = select(player, 0, generation);
+        player.containerMenu = player.inventoryMenu;
+        require(!JustDireSettingsNetwork.edit(player, request(picked, 0, JustDireSettingsNetwork.TOGGLE, "mindfog", 0, -1, false)).accepted()
+                && !enabled(replacement, Ability.MINDFOG), "A closed menu still authorizes edits");
+    }
+
+    private static void refused(ServerPlayer player, ItemStack root, int generation, int operation, String ability, int value, int key, boolean mouse) {
+        var before = root.copy();
+        var selected = select(player, 0, generation);
+        require(selected.accepted(), "Refusal fixture failed to select root");
+        require(!JustDireSettingsNetwork.edit(player, request(selected, 0, operation, ability, value, key, mouse)).accepted()
+                && ItemStack.matches(root, before), "Invalid settings request modified the root: " + ability);
+    }
+
+    private static SettingsReply select(ServerPlayer player, int slot, int generation) {
+        return JustDireSettingsNetwork.edit(player, new SettingsRequest(player.containerMenu.containerId, slot, generation, 1,
+                JustDireSettingsNetwork.NONE, JustDireSettingsNetwork.SELECT, "", 0, -1, false, true));
+    }
+
+    private static SettingsRequest request(SettingsReply selection, int slot, int operation, String ability, int value, int key, boolean mouse) {
+        return new SettingsRequest(selection.menu(), slot, selection.selection(), 2, selection.token(), operation, ability, value, key, mouse, true);
+    }
+
+    static void charge(ServerPlayer player, int slot, int amount) {
+        var energy = ItemAccess.forPlayerSlot(player, slot).getCapability(Capabilities.Energy.ITEM);
+        try (var transaction = Transaction.openRoot()) {
+            require(energy != null && energy.insert(amount, transaction) == amount, "Fixture FE offer refused");
+            transaction.commit();
+        }
+    }
+
+    static boolean enabled(ItemStack root, Ability ability) {
+        return ToggleableTool.getSetting(root, ability.getName());
+    }
+
+    static ItemStack helmet() {
+        var stack = nativeStack("eclipsealloy_helmet");
+        for (var ability : new Ability[]{Ability.MINDFOG, Ability.NIGHTVISION, Ability.WATERBREATHING, Ability.STUPEFY}) {
+            stack.set(JustDireDataComponents.ABILITY_UPGRADE_INSTALLS.get(ability), true);
+        }
+        return stack;
+    }
+
+    static ItemStack nativeStack(String path) {
+        return new ItemStack(BuiltInRegistries.ITEM.get(Identifier.fromNamespaceAndPath("justdirethings", path)).orElseThrow().value());
+    }
+}

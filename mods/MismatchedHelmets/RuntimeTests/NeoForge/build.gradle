@@ -81,3 +81,4 @@ neoForge {
 
 apply from: '../recovery.gradle'
 apply from: '../viewers.gradle'
+apply from: '../jdt-settings.gradle'

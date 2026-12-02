@@ -1,0 +1,281 @@
+package games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings;
+
+import com.google.gson.JsonPrimitive;
+import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
+import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/** Native widget metadata and validated edits on the live mixed helmet. */
+public final class JustDireSettings {
+    private static final String INTERFACES = "com.direwolf20.justdirethings.common.items.interfaces.";
+    private static volatile Api api;
+
+    private JustDireSettings() {
+    }
+
+    public static void initialize(IEventBus bus) {
+        if (ModList.get().isLoaded("justdirethings")) {
+            bus.addListener(JustDireSettings::bind);
+        }
+    }
+
+    private static void bind(RegisterCapabilitiesEvent event) {
+        try {
+            var ability = Class.forName(INTERFACES + "Ability");
+            var tool = Class.forName(INTERFACES + "ToggleableTool");
+            var parameters = Class.forName(INTERFACES + "AbilityParams");
+            var binding = Class.forName(INTERFACES + "ToolRecords$AbilityBinding");
+            var lookup = MethodHandles.publicLookup();
+            var settings = new ArrayList<Setting>();
+            for (String name : JustDireHelmetState.PASSIVES) {
+                settings.add(new Setting(name, (Enum<?>) ability.getField(name.toUpperCase(Locale.ROOT)).get(null),
+                        JustDireHelmetState.component(name + "_upgrade_installed", new JsonPrimitive(false), Boolean.class),
+                        JustDireHelmetState.component(name + "_toggle", new JsonPrimitive(true), Boolean.class),
+                        JustDireHelmetState.component(name + "_value", new JsonPrimitive(0), Integer.class),
+                        JustDireHelmetState.component(name + "_bindingmode", new JsonPrimitive(0), Integer.class)));
+            }
+
+            api = new Api(Class.forName("com.direwolf20.justdirethings.common.containers.ToolSettingContainer"), List.copyOf(settings),
+                    lookup.findVirtual(tool, "getAbilities", MethodType.methodType(EnumSet.class)).asType(MethodType.methodType(Set.class, Item.class)),
+                    lookup.findVirtual(tool, "getAbilityParams", MethodType.methodType(parameters, ability))
+                            .asType(MethodType.methodType(Object.class, Item.class, Object.class)),
+                    getter(lookup, parameters, "minSlider"), getter(lookup, parameters, "maxSlider"),
+                    getter(lookup, parameters, "increment"), getter(lookup, parameters, "defaultValue"),
+                    lookup.findVirtual(binding, "abilityName", MethodType.methodType(String.class)).asType(MethodType.methodType(String.class, Object.class)),
+                    lookup.findVirtual(binding, "requireEquipped", MethodType.methodType(boolean.class)).asType(MethodType.methodType(boolean.class, Object.class)),
+                    lookup.findConstructor(binding, MethodType.methodType(void.class, String.class, int.class, boolean.class, boolean.class))
+                            .asType(MethodType.methodType(Object.class, String.class, int.class, boolean.class, boolean.class)),
+                    bindings());
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            HelmetsContent.LOG.warn("Could not bind Just Dire Things helmet settings", failure);
+        }
+    }
+
+    private static MethodHandle getter(MethodHandles.Lookup lookup, Class<?> owner, String field) throws ReflectiveOperationException {
+        return lookup.findGetter(owner, field, int.class).asType(MethodType.methodType(int.class, Object.class));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static DataComponentType<List<Object>> bindings() {
+        return (DataComponentType<List<Object>>) BuiltInRegistries.DATA_COMPONENT_TYPE.get(Identifier.parse("justdirethings:ability_bindings"))
+                .orElseThrow().value();
+    }
+
+    public static boolean available() {
+        return api != null;
+    }
+
+    static boolean nativeMenu(AbstractContainerMenu menu) {
+        var binding = api;
+        return binding != null && menu.getClass() == binding.menu;
+    }
+
+    public static boolean mixed(ItemStack root) {
+        return MixedHelmetStructure.validData(root).isPresent();
+    }
+
+    public static boolean validBindingInput(int key, boolean mouse) {
+        return mouse ? key >= 2 && key <= 7 : key >= 32 && key <= 348;
+    }
+
+    public static Item metadataItem(ItemStack root) {
+        var binding = api;
+        var data = MixedHelmetStructure.validData(root).orElse(null);
+        if (binding == null || data == null) {
+            return null;
+        }
+        var left = data.left().source().getItem();
+        var right = data.right().source().getItem();
+        int leftTier = JustDireHelmetState.tier(left);
+        int rightTier = JustDireHelmetState.tier(right);
+        return leftTier < 0 && rightTier < 0 ? null : leftTier >= rightTier ? left : right;
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static EnumSet<?> screenAbilities(ItemStack root) {
+        var binding = api;
+        if (binding == null) {
+            return null;
+        }
+        EnumSet result = EnumSet.noneOf(binding.settings.getFirst().ability.getDeclaringClass());
+        for (var setting : binding.settings) {
+            if (profile(binding, root, setting) != null) {
+                result.add(setting.ability);
+            }
+        }
+        return api == binding ? result : null;
+    }
+
+    public static Object screenParameters(ItemStack root, Object ability) {
+        var binding = api;
+        if (binding == null) {
+            return null;
+        }
+        var setting = binding.settings.stream().filter(candidate -> candidate.ability == ability).findFirst().orElse(null);
+        var profile = setting == null ? null : profile(binding, root, setting);
+        return profile == null ? null : profile.parameters;
+    }
+
+    public static int screenValue(ItemStack root, String name) {
+        var binding = api;
+        var setting = setting(binding, name);
+        var profile = setting == null ? null : profile(binding, root, setting);
+        return profile == null ? 0 : Math.clamp(root.getOrDefault(setting.value, profile.defaultValue), profile.minimum, profile.maximum);
+    }
+
+    public static Object screenBinding(String name, int key, boolean mouse, boolean equipped) {
+        var binding = api;
+        if (setting(binding, name) == null) {
+            return null;
+        }
+        try {
+            return binding.createBinding.invokeExact(name, key, mouse, equipped);
+        } catch (Throwable failure) {
+            disable(binding, failure);
+            return null;
+        }
+    }
+
+    public static boolean screenEquipped(Object record) {
+        var binding = api;
+        if (binding == null || record == null) {
+            return true;
+        }
+        try {
+            return (boolean) binding.bindingEquipped.invokeExact(record);
+        } catch (Throwable failure) {
+            disable(binding, failure);
+            return true;
+        }
+    }
+
+    static boolean edit(ItemStack root, JustDireSettingsNetwork.SettingsRequest request) {
+        var binding = api;
+        var setting = setting(binding, request.ability());
+        var profile = setting == null ? null : profile(binding, root, setting);
+        if (profile == null || !root.getOrDefault(setting.installed, false)) {
+            return false;
+        }
+        switch (request.operation()) {
+            case JustDireSettingsNetwork.TOGGLE -> root.set(setting.toggle, !root.getOrDefault(setting.toggle, true));
+            case JustDireSettingsNetwork.VALUE -> {
+                int value = request.value();
+                if (profile.maximum == profile.minimum || value < profile.minimum || value > profile.maximum
+                        || (value - profile.minimum) % profile.increment != 0) {
+                    return false;
+                }
+                root.set(setting.value, value);
+            }
+            case JustDireSettingsNetwork.BINDING -> {
+                return editBinding(binding, root, setting, request);
+            }
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean editBinding(Api binding, ItemStack root, Setting setting, JustDireSettingsNetwork.SettingsRequest request) {
+        int mode = request.value();
+        if (mode != 0 && mode != 2 || request.key() != -1 && !validBindingInput(request.key(), request.mouse())) {
+            return false;
+        }
+        var updated = new ArrayList<Object>();
+        try {
+            for (Object record : root.getOrDefault(binding.bindings, List.of())) {
+                if (!setting.name.equals((String) binding.bindingName.invokeExact(record))) {
+                    updated.add(record);
+                }
+            }
+            if (mode == 2) {
+                updated.add(binding.createBinding.invokeExact(setting.name, request.key(), request.mouse(), request.equipped()));
+            }
+        } catch (Throwable failure) {
+            disable(binding, failure);
+            return false;
+        }
+        root.set(binding.bindings, List.copyOf(updated));
+        root.set(setting.mode, mode);
+        return true;
+    }
+
+    private static Setting setting(Api binding, String name) {
+        return binding == null ? null : binding.settings.stream().filter(candidate -> candidate.name.equals(name)).findFirst().orElse(null);
+    }
+
+    private static Profile profile(Api binding, ItemStack root, Setting setting) {
+        var data = MixedHelmetStructure.validData(root).orElse(null);
+        if (data == null) {
+            return null;
+        }
+        try {
+            Item selected = null;
+            int tier = -1;
+            for (var source : List.of(data.left().source(), data.right().source())) {
+                var item = source.getItem();
+                int rank = JustDireHelmetState.tier(item);
+                if (rank > tier && ((Set<?>) binding.abilities.invokeExact(item)).contains(setting.ability)) {
+                    selected = item;
+                    tier = rank;
+                }
+            }
+            if (selected == null) {
+                return null;
+            }
+
+            Object parameters = binding.parameters.invokeExact(selected, (Object) setting.ability);
+            int min = (int) binding.minimum.invokeExact(parameters);
+            int max = (int) binding.maximum.invokeExact(parameters);
+            int step = (int) binding.increment.invokeExact(parameters);
+            int defaultValue = (int) binding.defaultValue.invokeExact(parameters);
+            // Native toggles and fixed-range abilities do not expose an editable numeric value.
+            if (min > max || defaultValue < min || defaultValue > max || max > min && (min < 0 || step <= 0)) {
+                throw new IllegalStateException("Unsupported Just Dire Things helmet settings range: " + setting.name);
+            }
+            return new Profile(parameters, min, max, step, defaultValue);
+        } catch (Throwable failure) {
+            disable(binding, failure);
+            return null;
+        }
+    }
+
+    private static synchronized void disable(Api binding, Throwable failure) {
+        if (failure instanceof Error fatal && !(fatal instanceof LinkageError)) {
+            throw fatal;
+        }
+        if (api == binding) {
+            api = null;
+            HelmetsContent.LOG.warn("Just Dire Things helmet settings became unavailable", failure);
+        }
+    }
+
+    private record Setting(String name, Enum<?> ability, DataComponentType<Boolean> installed, DataComponentType<Boolean> toggle,
+                           DataComponentType<Integer> value, DataComponentType<Integer> mode) {
+    }
+
+    private record Profile(Object parameters, int minimum, int maximum, int increment, int defaultValue) {
+    }
+
+    private record Api(Class<?> menu, List<Setting> settings, MethodHandle abilities, MethodHandle parameters, MethodHandle minimum,
+                       MethodHandle maximum, MethodHandle increment, MethodHandle defaultValue, MethodHandle bindingName,
+                       MethodHandle bindingEquipped, MethodHandle createBinding, DataComponentType<List<Object>> bindings) {
+    }
+}

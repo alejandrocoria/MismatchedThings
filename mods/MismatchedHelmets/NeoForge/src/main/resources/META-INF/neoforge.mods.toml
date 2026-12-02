@@ -34,6 +34,14 @@ issueTrackerURL="${mod_issues}"
     requiredMods=["iceandfire"]
 
 [[mixins]]
+    config="mismatchedhelmets.justdirethings-settings.mixins.json"
+    requiredMods=["justdirethings"]
+
+[[mixins]]
+    config="mismatchedhelmets.justdirethings-settings-client.mixins.json"
+    requiredMods=["justdirethings"]
+
+[[mixins]]
     config="mismatchedhelmets.advancednetherite.mixins.json"
 
 [[mixins]]

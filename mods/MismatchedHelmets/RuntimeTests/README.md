@@ -216,6 +216,19 @@ state saved to disk. The regular structure run covers optional absence.
 Find the log and `structure.ok` in `structure-just-dire-things` under
 `NeoForge/build/run/<loader-version>/`.
 
+The hidden, muted JDT settings client reuses that profile's world. It opens the
+native menu from empty hands and drives the actual edit packets, including
+keyboard and mouse capture, equipped and offhand slots, a charge while editing,
+and closing and reopening. The dedicated checks cover stale and invalid edits.
+The sibling variant also edits a native tool, mixed Boots and mixed Leggings
+through their own controls. Find `settings.ok` in `jdt-settings` or
+`jdt-settings-siblings` under the same loader-version directory.
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runJdtSettingsClient '-PhelmetsJustDireThings=true'
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runJdtSettingsClient '-PhelmetsJustDireThings=true' '-PhelmetsJdtSettingsSiblings=true'
+```
+
 ## Missing-source recovery
 
 ```powershell

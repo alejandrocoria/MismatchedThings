@@ -33,7 +33,7 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
     private static final String NAMESPACE = "justdirethings";
     private static final String NATIVE_PACKAGE = "com.direwolf20.justdirethings.";
     private static final List<String> HELMETS = List.of("ferricore_helmet", "blazegold_helmet", "celestigem_helmet", "eclipsealloy_helmet");
-    private static final Set<String> PASSIVES = Set.of("mindfog", "nightvision", "waterbreathing");
+    static final List<String> PASSIVES = List.of("mindfog", "nightvision", "waterbreathing");
     private static final List<String> ABILITIES = List.of("mindfog", "nightvision", "waterbreathing", "stupefy", "debuffremover", "noai");
     private static final AtomicBoolean RECIPE_WARNED = new AtomicBoolean();
     private static volatile @Nullable Binding binding;
@@ -195,6 +195,11 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
         return api.tiers.getOrDefault(source.getItem(), Set.of()).contains(name);
     }
 
+    static int tier(Item item) {
+        var api = binding;
+        return api != null && api.tiers.containsKey(item) ? HELMETS.indexOf(BuiltInRegistries.ITEM.getKey(item).getPath()) : -1;
+    }
+
     private static boolean isNativeHelmet(ItemStack source) {
         var key = BuiltInRegistries.ITEM.getKey(source.getItem());
         return key.getNamespace().equals(NAMESPACE) && HELMETS.contains(key.getPath());
@@ -209,7 +214,7 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> DataComponentType<T> component(String name, JsonPrimitive sample, Class<T> expected) {
+    static <T> DataComponentType<T> component(String name, JsonPrimitive sample, Class<T> expected) {
         var type = registeredComponent(name);
         if (type.codec() == null || !expected.isInstance(type.codec().parse(JsonOps.INSTANCE, sample).getOrThrow())) {
             throw new IllegalStateException("Unexpected Just Dire Things component type: " + name);

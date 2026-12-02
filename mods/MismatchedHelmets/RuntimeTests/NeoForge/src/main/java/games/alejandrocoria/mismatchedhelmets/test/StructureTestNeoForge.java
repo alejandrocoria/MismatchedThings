@@ -53,6 +53,7 @@ public final class StructureTestNeoForge {
                 }
                 if (justDireThings) {
                     JustDireHelmetChecks.verify(server);
+                    JustDireSettingsChecks.verify(server);
                 }
             }));
         } else {

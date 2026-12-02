@@ -1,0 +1,294 @@
+package games.alejandrocoria.mismatchedhelmets.test;
+
+import com.direwolf20.justdirethings.client.screens.ToolSettingScreen;
+import com.direwolf20.justdirethings.common.items.datacomponents.JustDireDataComponents;
+import com.direwolf20.justdirethings.common.items.interfaces.Ability;
+import com.direwolf20.justdirethings.common.items.interfaces.ToolRecords;
+import com.direwolf20.justdirethings.common.network.data.ToolSettingsGUIPayload;
+import games.alejandrocoria.mismatchedhelmets.client.compatibility.justdirethings.JustDireSettingsScreenAccess;
+import games.alejandrocoria.mismatchedhelmets.composition.MixedHelmetFactory;
+import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
+import games.alejandrocoria.mismatchedthings.internal.WorkbenchMenu;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import org.lwjgl.glfw.GLFW;
+
+import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+
+import static games.alejandrocoria.mismatchedhelmets.test.JustDireSettingsChecks.HEAD;
+import static games.alejandrocoria.mismatchedhelmets.test.JustDireSettingsChecks.enabled;
+import static games.alejandrocoria.mismatchedhelmets.test.StructureChecks.require;
+
+/** Uses the native open payload and the production screen and edit packets. */
+final class JustDireSettingsClientChecks {
+    private static final boolean SIBLINGS = Boolean.getBoolean("helmets.test.jdtSettingsSiblings");
+    private static int stage;
+    private static int ticks;
+    private static int menu;
+    private static boolean finished;
+    private static CompletableFuture<Void> pending;
+
+    private JustDireSettingsClientChecks() {
+    }
+
+    static void tick(Minecraft client) {
+        if (finished) {
+            return;
+        }
+        try {
+            require(++ticks < 2400, "Timed out in JDT settings client stage " + stage);
+            require(GLFW.glfwGetWindowAttrib(client.getWindow().handle(), GLFW.GLFW_VISIBLE) == GLFW.GLFW_FALSE
+                    && client.options.getSoundSourceVolume(SoundSource.MASTER) == 0, "The JDT settings client is visible or audible");
+            if (client.player == null || client.getOverlay() != null) {
+                return;
+            }
+            if (pending != null) {
+                if (!pending.isDone()) {
+                    return;
+                }
+                pending.join();
+                pending = null;
+            }
+            if (stage == 0 && client.screen == null) {
+                server(client, JustDireSettingsClientChecks::fixtures);
+                stage++;
+                return;
+            }
+            var inventory = client.player.getInventory();
+            if (stage == 1 && !inventory.getItem(2).isEmpty()) {
+                require(inventory.getSelectedItem().isEmpty(), "The native open positive must start empty-handed");
+                ClientPacketDistributor.sendToServer(ToolSettingsGUIPayload.INSTANCE);
+                stage++;
+                return;
+            }
+            if (!(client.screen instanceof ToolSettingScreen screen)) {
+                return;
+            }
+            switch (stage) {
+                case 2 -> {
+                    menu = screen.getMenu().containerId;
+                    select(screen, 2);
+                    helmetWidgets(screen);
+                    screen.toggleSetting("mindfog");
+                    capture(screen, Ability.MINDFOG, true);
+                    screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_G, 0, 0));
+                    capture(screen, Ability.NIGHTVISION, false);
+                    screen.mouseClicked(mouse(4), false);
+                    require(!field(screen, "bindingEnabled").getBoolean(screen), "Native mouse capture stayed active");
+                    stage++;
+                }
+                case 3 -> {
+                    var root = inventory.getItem(2);
+                    if (!binds(root, "mindfog", GLFW.GLFW_KEY_G, false, true) || !binds(root, "nightvision", 4, true, false)) {
+                        return;
+                    }
+                    require(!enabled(root, Ability.MINDFOG) && enabled(inventory.getItem(3), Ability.MINDFOG), "Client mirror changed the inverse root");
+                    server(client, player -> {
+                        var live = player.getInventory().getItem(2);
+                        require(!enabled(live, Ability.MINDFOG) && binds(live, "nightvision", 4, true, false), "The server never received the edits");
+                        var source = live.get(HelmetsContent.mixedHelmetDataType()).left().source();
+                        require(enabled(source, Ability.MINDFOG) && source.getOrDefault(JustDireDataComponents.ABILITY_BINDINGS, List.of()).isEmpty(),
+                                "Editing the root edited a source snapshot");
+                        JustDireSettingsChecks.charge(player, 2, 888);
+                        player.inventoryMenu.broadcastChanges();
+                    });
+                    stage++;
+                }
+                case 4 -> {
+                    if (inventory.getItem(2).getOrDefault(JustDireDataComponents.FORGE_ENERGY, 0) != 888) {
+                        return;
+                    }
+                    screen.toggleSetting("waterbreathing");
+                    stage++;
+                }
+                case 5 -> {
+                    if (enabled(inventory.getItem(2), Ability.WATERBREATHING)) {
+                        return;
+                    }
+                    capture(screen, Ability.MINDFOG, true);
+                    select(screen, 1);
+                    require(!field(screen, "bindingEnabled").getBoolean(screen) && buttons(screen).containsValue(Ability.MINDFOG)
+                            && !buttons(screen).containsValue(Ability.NIGHTVISION), "Ordinary switching during capture or native helmet controls broke");
+                    screen.toggleSetting("mindfog");
+                    stage++;
+                }
+                case 6 -> {
+                    if (enabled(inventory.getItem(1), Ability.MINDFOG)) {
+                        return;
+                    }
+                    select(screen, 3);
+                    helmetWidgets(screen);
+                    require(enabled(inventory.getItem(3), Ability.MINDFOG), "Switch or charge changed the inverse");
+                    select(screen, HEAD);
+                    helmetWidgets(screen);
+                    screen.toggleSetting("mindfog");
+                    stage++;
+                }
+                case 7 -> {
+                    if (enabled(inventory.getItem(HEAD), Ability.MINDFOG)) {
+                        return;
+                    }
+                    select(screen, Inventory.SLOT_OFFHAND);
+                    helmetWidgets(screen);
+                    screen.toggleSetting("nightvision");
+                    stage++;
+                }
+                case 8 -> {
+                    if (enabled(inventory.getItem(Inventory.SLOT_OFFHAND), Ability.NIGHTVISION)) {
+                        return;
+                    }
+                    if (SIBLINGS) {
+                        sibling(screen, 4, "mismatchedboots$jdtReady", Ability.JUMPBOOST);
+                    }
+                    stage++;
+                }
+                case 9 -> {
+                    if (SIBLINGS) {
+                        if (enabled(inventory.getItem(4), Ability.JUMPBOOST)) {
+                            return;
+                        }
+                        sibling(screen, 5, "mismatchedleggings$jdtReady", Ability.WALKSPEED);
+                    }
+                    stage++;
+                }
+                case 10 -> {
+                    if (SIBLINGS && enabled(inventory.getItem(5), Ability.WALKSPEED)) {
+                        return;
+                    }
+                    client.player.closeContainer();
+                    ClientPacketDistributor.sendToServer(ToolSettingsGUIPayload.INSTANCE);
+                    stage++;
+                }
+                case 11 -> {
+                    if (screen.getMenu().containerId == menu) {
+                        return;
+                    }
+                    select(screen, 2);
+                    helmetWidgets(screen);
+                    require(!enabled(inventory.getItem(2), Ability.MINDFOG), "Reopening reset a setting");
+                    screen.toggleSetting("mindfog");
+                    stage++;
+                }
+                case 12 -> {
+                    if (!enabled(inventory.getItem(2), Ability.MINDFOG)) {
+                        return;
+                    }
+                    Files.writeString(Path.of("settings.ok"), "Native settings, empty hand, live charge, controls and coexistence passed\n");
+                    finished = true;
+                    client.stop();
+                }
+                default -> {
+                }
+            }
+        } catch (Exception | AssertionError failure) {
+            HelmetsContent.LOG.error("JDT settings client failed at stage {}", stage, failure);
+            finished = true;
+            client.stop();
+        }
+    }
+
+    private static void server(Minecraft client, Consumer<ServerPlayer> action) {
+        var server = client.getSingleplayerServer();
+        pending = server.submit(() -> action.accept(server.getPlayerList().getPlayers().getFirst()));
+    }
+
+    private static void fixtures(ServerPlayer player) {
+        var inventory = player.getInventory();
+        inventory.clearContent();
+        inventory.setSelectedSlot(0);
+        var nativeHelmet = JustDireSettingsChecks.nativeStack("ferricore_helmet");
+        nativeHelmet.set(JustDireDataComponents.ABILITY_UPGRADE_INSTALLS.get(Ability.MINDFOG), true);
+        inventory.setItem(1, nativeHelmet);
+        var helmets = MixedHelmetFactory.createPair(JustDireSettingsChecks.helmet(), new ItemStack(Items.IRON_HELMET));
+        inventory.setItem(2, helmets.primary());
+        inventory.setItem(3, helmets.inverse());
+        inventory.setItem(HEAD, helmets.primary().copy());
+        inventory.setItem(Inventory.SLOT_OFFHAND, helmets.primary().copy());
+        if (SIBLINGS) {
+            inventory.setItem(4, siblingRoot(player, "eclipsealloy_boots", Items.IRON_BOOTS.getDefaultInstance(), Ability.JUMPBOOST));
+            inventory.setItem(5, siblingRoot(player, "eclipsealloy_leggings", Items.IRON_LEGGINGS.getDefaultInstance(), Ability.WALKSPEED));
+        }
+        player.inventoryMenu.broadcastChanges();
+    }
+
+    private static ItemStack siblingRoot(ServerPlayer player, String nativeId, ItemStack ordinary, Ability ability) {
+        var donor = JustDireSettingsChecks.nativeStack(nativeId);
+        donor.set(JustDireDataComponents.ABILITY_UPGRADE_INSTALLS.get(ability), true);
+        var menu = new WorkbenchMenu(90, player.getInventory());
+        menu.getSlot(0).set(donor);
+        menu.getSlot(1).set(ordinary);
+        return menu.getSlot(2).getItem().copy();
+    }
+
+    private static void sibling(ToolSettingScreen screen, int slot, String readiness, Ability ability) throws ReflectiveOperationException {
+        select(screen, slot);
+        require(Boolean.TRUE.equals(screen.getClass().getMethod(readiness).invoke(screen))
+                && buttons(screen).containsValue(ability) && !buttons(screen).containsValue(Ability.NIGHTVISION),
+                "A sibling shape guard or its widgets changed: " + ability);
+        screen.toggleSetting(ability.getName());
+    }
+
+    private static void helmetWidgets(ToolSettingScreen screen) throws ReflectiveOperationException {
+        var access = (JustDireSettingsScreenAccess) screen;
+        require(access.mismatchedhelmets$jdtReady(), "Helmets' transformed screen guard did not publish");
+        require(buttons(screen).values().containsAll(List.of(Ability.MINDFOG, Ability.NIGHTVISION, Ability.WATERBREATHING))
+                && !buttons(screen).containsValue(Ability.STUPEFY) && ((Map<?, ?>) field(screen, "sliders").get(screen)).isEmpty(),
+                "Unexpected native controls for a mixed helmet: " + buttons(screen).values());
+    }
+
+    private static boolean binds(ItemStack root, String name, int key, boolean mouse, boolean equipped) {
+        return root.getOrDefault(JustDireDataComponents.ABILITY_BINDINGS, List.of()).contains(new ToolRecords.AbilityBinding(name, key, mouse, equipped));
+    }
+
+    private static void capture(ToolSettingScreen screen, Ability ability, boolean equipped) throws ReflectiveOperationException {
+        var icon = buttons(screen).entrySet().stream().filter(entry -> entry.getValue() == ability).findFirst().orElseThrow().getKey();
+        field(screen, "shownAbilityButton").set(screen, icon);
+        field(screen, "requireEquipped").setBoolean(screen, equipped);
+        field(screen, "bindingEnabled").setBoolean(screen, true);
+    }
+
+    private static void select(ToolSettingScreen screen, int index) throws ReflectiveOperationException {
+        var inventory = Minecraft.getInstance().player.getInventory();
+        var slot = screen.getMenu().slots.stream().filter(candidate -> candidate.container == inventory && candidate.getSlotIndex() == index).findFirst().orElseThrow();
+        field(screen, "hoveredSlot").set(screen, slot);
+        screen.mouseClicked(mouse(0), false);
+        require(((JustDireSettingsScreenAccess) screen).mismatchedhelmets$jdtSlot() == index, "Native selection chose the wrong slot: " + index);
+    }
+
+    private static MouseButtonEvent mouse(int button) {
+        return new MouseButtonEvent(0, 0, new MouseButtonInfo(button, 0));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<Button, Ability> buttons(ToolSettingScreen screen) throws ReflectiveOperationException {
+        return (Map<Button, Ability>) field(screen, "buttonToAbilityMap").get(screen);
+    }
+
+    private static Field field(ToolSettingScreen screen, String name) throws NoSuchFieldException {
+        for (Class<?> owner = screen.getClass(); owner != null; owner = owner.getSuperclass()) {
+            try {
+                var field = owner.getDeclaredField(name);
+                field.setAccessible(true);
+                return field;
+            } catch (NoSuchFieldException missing) {
+                // Native selection uses fields declared on both the screen and its superclass.
+            }
+        }
+        throw new NoSuchFieldException(name);
+    }
+}
