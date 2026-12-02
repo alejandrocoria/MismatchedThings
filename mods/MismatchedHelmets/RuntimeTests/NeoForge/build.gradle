@@ -9,6 +9,10 @@ apply from: '../structure.gradle'
 apply from: '../workbench-connection.gradle'
 apply from: '../rendering.gradle'
 
+dependencies.add('compileOnly', files(providers.provider {
+    project(':MismatchedThings').testModArtifacts.resolve('NeoForge', 'justdirethings')
+}))
+
 neoForge {
     version = neoforge_version
     mods { helmets_structure_test { sourceSet sourceSets.main } }
@@ -22,6 +26,7 @@ neoForge {
             systemProperty('helmets.test.aquaculture', helmetsAquaculture.toString())
             systemProperty('helmets.test.forbiddenarcanus', helmetsForbiddenArcanus.toString())
             systemProperty('helmets.test.iceandfire', helmetsIceAndFire.toString())
+            systemProperty('helmets.test.justdirethings', helmetsJustDireThings.toString())
             programArgument('--nogui')
             jvmArgument('-Xmx1G')
         }

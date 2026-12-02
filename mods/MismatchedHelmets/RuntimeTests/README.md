@@ -202,6 +202,20 @@ The standalone server stages Helmets without Boots and Leggings. Find logs
 and success markers in the `*-ice-and-fire*` directories under
 `NeoForge/build/run/<loader-version>/`.
 
+## Just Dire Things helmets
+
+The optional NeoForge profile resolves the pinned JDT 1.6.11 through the shared
+catalog. It checks the Workbench results, live FE and Pocket Generator transfers,
+paid passive upgrades, recipe reload, native tier transforms, and typed
+state saved to disk. The regular structure run covers optional absence.
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer '-PhelmetsJustDireThings=true'
+```
+
+Find the log and `structure.ok` in `structure-just-dire-things` under
+`NeoForge/build/run/<loader-version>/`.
+
 ## Missing-source recovery
 
 ```powershell

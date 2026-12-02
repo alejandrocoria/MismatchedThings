@@ -38,6 +38,8 @@ ext.helmetsForbiddenArcanus = project.name == 'NeoForge' && providers.gradleProp
         .map { it.toBoolean() }.getOrElse(false)
 ext.helmetsIceAndFire = project.name == 'NeoForge' && providers.gradleProperty('helmetsIceAndFire')
         .map { it.toBoolean() }.getOrElse(false)
+ext.helmetsJustDireThings = project.name == 'NeoForge' && providers.gradleProperty('helmetsJustDireThings')
+        .map { it.toBoolean() }.getOrElse(false)
 def iceAndFireStandalone = helmetsIceAndFire && providers.gradleProperty('helmetsIceAndFireStandalone')
         .map { it.toBoolean() }.getOrElse(false)
 ext.helmetsTestVariant = (helmetsAdvancedNetherite ? '-advanced-netherite' : '') +
@@ -45,7 +47,7 @@ ext.helmetsTestVariant = (helmetsAdvancedNetherite ? '-advanced-netherite' : '')
         (betterNetherWithSiblings ? '-siblings' : '') + (helmetsCreateFly ? '-create-fly' : '') +
         (helmetsAllTheModium ? '-allthemodium' : '') + (helmetsAquaculture ? '-aquaculture' : '') +
         (helmetsForbiddenArcanus ? '-forbidden-arcanus' : '') + (helmetsIceAndFire ? '-ice-and-fire' : '') +
-        (iceAndFireStandalone ? '-standalone' : '')
+        (iceAndFireStandalone ? '-standalone' : '') + (helmetsJustDireThings ? '-just-dire-things' : '')
 def compatibilityArtifacts = []
 if (helmetsBetterEnd) { compatibilityArtifacts.add('betterend') }
 if (helmetsBetterNether) { compatibilityArtifacts.add('betternether') }
@@ -54,6 +56,7 @@ if (helmetsAllTheModium) { compatibilityArtifacts.add('allthemodium') }
 if (helmetsAquaculture) { compatibilityArtifacts.add('aquaculture') }
 if (helmetsForbiddenArcanus) { compatibilityArtifacts.add('forbiddenarcanus') }
 if (helmetsIceAndFire) { compatibilityArtifacts.add('iceandfire') }
+if (helmetsJustDireThings) { compatibilityArtifacts.add('justdirethings') }
 ext.helmetsCompatibilityArtifacts = { String side ->
     // Forbidden Arcanus 2.7.2 references JEI during client recipe sync.
     def artifacts = helmetsForbiddenArcanus && side == 'client' ? compatibilityArtifacts + ['jei'] : compatibilityArtifacts

@@ -1,6 +1,7 @@
 package games.alejandrocoria.mismatchedhelmets.composition;
 
 import games.alejandrocoria.mismatchedhelmets.compatibility.forbiddenarcanus.ForbiddenModifierAdapter;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHelmetComposition;
 import games.alejandrocoria.mismatchedhelmets.component.ComponentProjection;
 import games.alejandrocoria.mismatchedhelmets.config.CompositionRuleState;
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
@@ -55,6 +56,7 @@ public final class MixedHelmetRecomposer {
 
         var finalized = ForbiddenModifierAdapter.finish(output, registries);
         MixedHelmetStructure.apply(finalized, data);
+        JustDireHelmetComposition.INSTANCE.prepare(root, finalized, data);
         return finalized;
     }
 

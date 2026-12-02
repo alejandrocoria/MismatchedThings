@@ -1,0 +1,233 @@
+package games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings;
+
+import com.google.gson.JsonPrimitive;
+import com.mojang.serialization.JsonOps;
+import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
+import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
+import games.alejandrocoria.mismatchedhelmets.data.MixedHelmetData;
+import games.alejandrocoria.mismatchedhelmets.interaction.HelmetSmithing;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SmithingRecipeInput;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+public final class JustDireHelmetState implements JustDireHelmetComposition {
+    private static final String NAMESPACE = "justdirethings";
+    private static final String NATIVE_PACKAGE = "com.direwolf20.justdirethings.";
+    private static final List<String> HELMETS = List.of("ferricore_helmet", "blazegold_helmet", "celestigem_helmet", "eclipsealloy_helmet");
+    private static final Set<String> PASSIVES = Set.of("mindfog", "nightvision", "waterbreathing");
+    private static final List<String> ABILITIES = List.of("mindfog", "nightvision", "waterbreathing", "stupefy", "debuffremover", "noai");
+    private static final AtomicBoolean RECIPE_WARNED = new AtomicBoolean();
+    private static volatile @Nullable Binding binding;
+
+    public static void initialize(IEventBus bus) {
+        if (ModList.get().isLoaded(NAMESPACE)) {
+            bus.addListener(JustDireHelmetState::bind);
+        }
+    }
+
+    private static void bind(RegisterCapabilitiesEvent event) {
+        try {
+            var abilityClass = Class.forName(NATIVE_PACKAGE + "common.items.interfaces.Ability");
+            var toolClass = Class.forName(NATIVE_PACKAGE + "common.items.interfaces.ToggleableTool");
+            var poweredClass = Class.forName(NATIVE_PACKAGE + "common.items.interfaces.PoweredItem");
+            var recipeClass = Class.forName(NATIVE_PACKAGE + "datagen.recipes.AbilityRecipe");
+            var allAbilities = toolClass.getMethod("getAllAbilities");
+            var maximumEnergy = poweredClass.getMethod("getMaxEnergy");
+            var nativeAbilities = new HashMap<String, Object>();
+            var flags = new HashMap<String, DataComponentType<Boolean>>();
+            var controls = new ArrayList<DataComponentType<?>>();
+            for (String name : ABILITIES) {
+                nativeAbilities.put(name, abilityClass.getField(name.toUpperCase(Locale.ROOT)).get(null));
+                flags.put(name, component(name + "_upgrade_installed", new JsonPrimitive(false), Boolean.class));
+                controls.add(registeredComponent(name + "_toggle"));
+                controls.add(registeredComponent(name + "_value"));
+                controls.add(registeredComponent(name + "_bindingmode"));
+            }
+            controls.add(registeredComponent("tool_enabled"));
+            controls.add(registeredComponent("ability_bindings"));
+            var runningState = List.of(registeredComponent("ability_cooldowns"), registeredComponent("stupefy_targets"));
+
+            var tiers = new HashMap<Item, Set<String>>();
+            var capacities = new HashMap<Item, Integer>();
+            for (String path : HELMETS) {
+                var item = BuiltInRegistries.ITEM.get(id(path)).orElseThrow().value();
+                var supported = (Set<?>) allAbilities.invoke(item);
+                var names = new HashSet<String>();
+                nativeAbilities.forEach((name, ability) -> {
+                    if (supported.contains(ability)) {
+                        names.add(name);
+                    }
+                });
+                if (!names.contains("mindfog")) {
+                    throw new IllegalStateException("Unsupported native Just Dire Things helmet: " + path);
+                }
+                tiers.put(item, Set.copyOf(names));
+                if (poweredClass.isInstance(item)) {
+                    int capacity = (int) maximumEnergy.invoke(item);
+                    if (capacity <= 0) {
+                        throw new IllegalStateException("Invalid native helmet capacity: " + path);
+                    }
+                    capacities.put(item, capacity);
+                }
+            }
+
+            var energy = new JustDireHelmetEnergy(component("forge_energy", new JsonPrimitive(0), Integer.class), Map.copyOf(capacities));
+            energy.register(event);
+            binding = new Binding(Map.copyOf(tiers), Map.copyOf(flags), List.copyOf(controls), runningState, recipeClass, energy);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            HelmetsContent.LOG.warn("Could not bind Just Dire Things helmet components and recipes", failure);
+        }
+    }
+
+    @Override
+    public void prepare(@Nullable ItemStack previous, ItemStack output, MixedHelmetData data) {
+        var left = data.left().source();
+        var right = data.right().source();
+        boolean nativePair = isNativeHelmet(left) || isNativeHelmet(right);
+        var api = binding;
+        if (api == null) {
+            if (previous == null && nativePair) {
+                throw new IllegalArgumentException("Cannot initialize Just Dire Things helmet state without its native API");
+            }
+            return;
+        }
+        var oldData = MixedHelmetStructure.validData(previous).orElse(null);
+        if (!nativePair && (oldData == null || (!isNativeHelmet(oldData.left().source()) && !isNativeHelmet(oldData.right().source())))) {
+            return;
+        }
+
+        if (previous == null) {
+            for (var upgrade : api.upgrades.entrySet()) {
+                String name = upgrade.getKey();
+                var flag = upgrade.getValue();
+                output.remove(flag);
+                if (installed(api, left, name, flag) || installed(api, right, name, flag)) {
+                    output.set(flag, true);
+                }
+            }
+            // Initial preferences follow the native appearance owner. An ordinary owner supplies defaults.
+            var owner = api.tiers.containsKey(left.getItem()) ? left : ItemStack.EMPTY;
+            api.controls.forEach(type -> preserve(owner, output, type));
+            api.runningState.forEach(output::remove);
+        } else {
+            api.upgrades.values().forEach(type -> preserve(previous, output, type));
+            api.controls.forEach(type -> preserve(previous, output, type));
+            api.runningState.forEach(type -> preserve(previous, output, type));
+        }
+        api.energy.prepare(previous, output, left, right);
+    }
+
+    @Override
+    public SmithingDecision smithing(ServerLevel level, ItemStack template, ItemStack root, ItemStack addition, MixedHelmetData data) {
+        var itemId = BuiltInRegistries.ITEM.getKey(addition.getItem());
+        if (!itemId.getNamespace().equals(NAMESPACE) || !itemId.getPath().startsWith("upgrade_")) {
+            return SmithingDecision.PASS;
+        }
+        String name = itemId.getPath().substring("upgrade_".length());
+        if (!ABILITIES.contains(name)) {
+            return SmithingDecision.PASS;
+        }
+        // A declined purchase must never become a source-side installation.
+        var api = binding;
+        if (api == null || !PASSIVES.contains(name)) {
+            return SmithingDecision.DENIED;
+        }
+        var flag = api.upgrades.get(name);
+        if (root.getOrDefault(flag, false)) {
+            return SmithingDecision.DENIED;
+        }
+        try {
+            for (var source : List.of(data.left().source(), data.right().source())) {
+                if (!supports(api, source, name)) {
+                    continue;
+                }
+                api.upgrades.values().forEach(type -> preserve(root, source, type));
+                var input = new SmithingRecipeInput(template.copy(), source, addition.copy());
+                var recipe = level.recipeAccess().getRecipeFor(RecipeType.SMITHING, input, level).orElse(null);
+                if (recipe == null || recipe.value().getClass() != api.abilityRecipe) {
+                    continue;
+                }
+                var expected = source.copy();
+                expected.set(flag, true);
+                var assembled = recipe.value().assemble(input);
+                if (assembled.isEmpty()) {
+                    continue;
+                }
+                if (!ItemStack.matches(expected, assembled)) {
+                    throw new IllegalStateException("Unexpected result of Just Dire Things recipe " + recipe.id().identifier());
+                }
+                var output = root.copy();
+                output.set(flag, true);
+                return new SmithingDecision(true, Optional.of(new HelmetSmithing.Result(output, recipe, null)));
+            }
+        } catch (RuntimeException | LinkageError failure) {
+            if (RECIPE_WARNED.compareAndSet(false, true)) {
+                HelmetsContent.LOG.warn("Just Dire Things helmet upgrade refused", failure);
+            }
+        }
+        return SmithingDecision.DENIED;
+    }
+
+    private static boolean installed(Binding api, ItemStack source, String name, DataComponentType<Boolean> flag) {
+        return supports(api, source, name) && source.getOrDefault(flag, false);
+    }
+
+    private static boolean supports(Binding api, ItemStack source, String name) {
+        return api.tiers.getOrDefault(source.getItem(), Set.of()).contains(name);
+    }
+
+    private static boolean isNativeHelmet(ItemStack source) {
+        var key = BuiltInRegistries.ITEM.getKey(source.getItem());
+        return key.getNamespace().equals(NAMESPACE) && HELMETS.contains(key.getPath());
+    }
+
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(NAMESPACE, path);
+    }
+
+    private static DataComponentType<?> registeredComponent(String name) {
+        return BuiltInRegistries.DATA_COMPONENT_TYPE.get(id(name)).orElseThrow().value();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> DataComponentType<T> component(String name, JsonPrimitive sample, Class<T> expected) {
+        var type = registeredComponent(name);
+        if (type.codec() == null || !expected.isInstance(type.codec().parse(JsonOps.INSTANCE, sample).getOrThrow())) {
+            throw new IllegalStateException("Unexpected Just Dire Things component type: " + name);
+        }
+        return (DataComponentType<T>) type;
+    }
+
+    private static <T> void preserve(ItemStack previous, ItemStack output, DataComponentType<T> type) {
+        T value = previous.get(type);
+        if (value == null) {
+            output.remove(type);
+        } else {
+            output.set(type, value);
+        }
+    }
+
+    private record Binding(Map<Item, Set<String>> tiers, Map<String, DataComponentType<Boolean>> upgrades,
+                           List<DataComponentType<?>> controls, List<DataComponentType<?>> runningState,
+                           Class<?> abilityRecipe, JustDireHelmetEnergy energy) {
+    }
+}

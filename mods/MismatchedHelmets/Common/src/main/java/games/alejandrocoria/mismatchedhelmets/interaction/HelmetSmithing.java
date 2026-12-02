@@ -1,5 +1,6 @@
 package games.alejandrocoria.mismatchedhelmets.interaction;
 
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHelmetComposition;
 import games.alejandrocoria.mismatchedhelmets.composition.MixedHelmetRecomposer;
 import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
@@ -26,6 +27,10 @@ public final class HelmetSmithing {
         var data = MixedHelmetStructure.validData(root).orElse(null);
         if (data == null || addition.isEmpty()) {
             return Optional.empty();
+        }
+        var upgrade = JustDireHelmetComposition.INSTANCE.smithing(level, template, root, addition, data);
+        if (upgrade.handled()) {
+            return upgrade.result();
         }
         ItemStack oldLeft = data.left().source();
         ItemStack oldRight = data.right().source();
