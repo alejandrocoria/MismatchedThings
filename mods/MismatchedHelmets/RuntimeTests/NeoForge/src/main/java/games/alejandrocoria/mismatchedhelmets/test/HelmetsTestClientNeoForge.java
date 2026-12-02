@@ -22,7 +22,8 @@ final class HelmetsTestClientNeoForge {
             boolean allTheModium = Boolean.getBoolean("helmets.test.allthemodium");
             boolean aquaculture = Boolean.getBoolean("helmets.test.aquaculture");
             boolean forbiddenArcanus = Boolean.getBoolean("helmets.test.forbiddenarcanus");
-            if (allTheModium || aquaculture || forbiddenArcanus) {
+            boolean iceAndFire = Boolean.getBoolean("helmets.test.iceandfire");
+            if (allTheModium || aquaculture || forbiddenArcanus || iceAndFire) {
                 NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
                     var client = Minecraft.getInstance();
                     if (!confirmExperimentalWorld(client)) {
@@ -35,6 +36,9 @@ final class HelmetsTestClientNeoForge {
                             }
                             if (forbiddenArcanus) {
                                 ForbiddenArcanusHelmetClientChecks.verify(runningClient);
+                            }
+                            if (iceAndFire) {
+                                IceAndFireHelmetPresentationChecks.verify(runningClient);
                             }
                         });
                     }

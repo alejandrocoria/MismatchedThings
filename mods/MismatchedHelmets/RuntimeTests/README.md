@@ -181,6 +181,27 @@ recipe sync path.
 Use `runStructureServer` for the server checks alone. Logs and success markers
 are in the `*-forbidden-arcanus` directories under `NeoForge/build/run/<loader-version>/`.
 
+## Ice and Fire Community Edition helmets
+
+The optional NeoForge profile resolves the pinned Ice and Fire CE 2.2, Uranus
+and Jupiter JARs through the shared catalog. The server checks native damage
+events and Tide effects with mixed HEAD, LEGS and FEET. The hidden, muted
+client compares Red Dragon Scale, Forest Troll, Green Tide and Sheep Helmets
+against the native models. It covers both orientations, head poses, trim and
+glint, inventory and hand sprites, and native descriptions under the correct
+source before and after resource reload.
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:NeoForge:test
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runEquippedClient '-PhelmetsIceAndFire=true'
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runEquippedClient '-PhelmetsIceAndFire=true' '-Pneoforge_version=26.1.2.99'
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer '-PhelmetsIceAndFire=true' '-PhelmetsIceAndFireStandalone=true'
+```
+
+The standalone server stages Helmets without Boots and Leggings. Find logs
+and success markers in the `*-ice-and-fire*` directories under
+`NeoForge/build/run/<loader-version>/`.
+
 ## Missing-source recovery
 
 ```powershell
