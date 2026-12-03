@@ -41,7 +41,8 @@ import static games.alejandrocoria.mismatchedhelmets.test.StructureChecks.requir
 
 final class JustDireHelmetChecks {
     private static final List<String> TIERS = List.of("ferricore", "blazegold", "celestigem", "eclipsealloy");
-    private static final List<Ability> PASSIVES = List.of(Ability.MINDFOG, Ability.NIGHTVISION, Ability.WATERBREATHING);
+    private static final List<Ability> SUPPORTED_UPGRADES =
+            List.of(Ability.MINDFOG, Ability.STUPEFY, Ability.NIGHTVISION, Ability.WATERBREATHING);
 
     private JustDireHelmetChecks() {
     }
@@ -66,6 +67,7 @@ final class JustDireHelmetChecks {
         var eclipse = helmet("eclipsealloy");
         eclipse.set(flag(Ability.WATERBREATHING), true);
         eclipse.set(flag(Ability.STUPEFY), true);
+        ToggleableTool.setCustomSetting(eclipse, "stupefy", 1);
         eclipse.set(JustDireDataComponents.STUPEFY_TARGETS, List.of("old-target"));
         eclipse.set(JustDireDataComponents.FORGE_ENERGY, 201);
         var menu = new WorkbenchMenu(90, player.getInventory());
@@ -81,7 +83,9 @@ final class JustDireHelmetChecks {
         }
         require(Boolean.FALSE.equals(primary.get(JustDireDataComponents.TOOL_ENABLED)) && !inverse.has(JustDireDataComponents.TOOL_ENABLED)
                 && primary.get(JustDireDataComponents.ABILITY_BINDINGS).equals(ferricore.get(JustDireDataComponents.ABILITY_BINDINGS))
-                && !inverse.has(JustDireDataComponents.ABILITY_BINDINGS), "Owner controls did not stay independent");
+                && !inverse.has(JustDireDataComponents.ABILITY_BINDINGS)
+                && ToggleableTool.getCustomSetting(primary, "stupefy") == 0
+                && ToggleableTool.getCustomSetting(inverse, "stupefy") == 1, "Owner controls did not stay independent");
         menu.clicked(2, 0, ContainerInput.PICKUP, player);
         var taken = menu.getCarried();
         require(ItemStack.matches(taken, primary) && !menu.getSlot(0).hasItem() && !menu.getSlot(1).hasItem(), "Workbench did not charge for the expected root");
@@ -158,7 +162,7 @@ final class JustDireHelmetChecks {
         int confirmed = 0;
         for (String tier : TIERS) {
             var nativeHelmet = helmet(tier);
-            for (Ability ability : PASSIVES) {
+            for (Ability ability : SUPPORTED_UPGRADES) {
                 var addition = nativeStack("upgrade_" + ability.getName());
                 var control = ready(player, ItemStack.EMPTY, nativeHelmet.copy(), addition.copy());
                 if (preview(control).isEmpty()) {
@@ -169,6 +173,13 @@ final class JustDireHelmetChecks {
                 for (var root : List.of(pair.primary(), pair.inverse())) {
                     root.set(DataComponents.CUSTOM_NAME, Component.literal("Live JDT helmet"));
                     root.setDamageValue(4);
+                    if (ability == Ability.STUPEFY) {
+                        ToggleableTool.setCustomSetting(root, "stupefy", 1);
+                        JustDireInputChecks.bind(root, Ability.STUPEFY, 71, false, true);
+                        if (!tier.equals("blazegold")) {
+                            root.set(JustDireDataComponents.FORGE_ENERGY, 7500);
+                        }
+                    }
                     var original = root.copy();
                     var expected = root.copy();
                     expected.set(flag(ability), true);
@@ -185,7 +196,7 @@ final class JustDireHelmetChecks {
                 confirmed++;
             }
         }
-        require(confirmed == 8, "Unexpected pinned passive recipe matrix");
+        require(confirmed == 11, "Unexpected pinned helmet recipe matrix");
     }
 
     private static void refusals(ServerPlayer player) {
@@ -195,7 +206,9 @@ final class JustDireHelmetChecks {
         require(preview(ready(player, ItemStack.EMPTY, ferricore, nightVision.copy())).isEmpty()
                 && preview(ready(player, new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE), eclipse, nightVision.copy())).isEmpty(),
                 "Ineligible tier or mismatched template accepted an upgrade");
-        for (var ability : List.of(Ability.STUPEFY, Ability.DEBUFFREMOVER, Ability.NOAI)) {
+        require(preview(ready(player, ItemStack.EMPTY, ferricore, nativeStack("upgrade_stupefy"))).isEmpty(),
+                "Ferricore accepted a Stupefy upgrade");
+        for (var ability : List.of(Ability.DEBUFFREMOVER, Ability.NOAI)) {
             var addition = nativeStack("upgrade_" + ability.getName());
             require(!preview(ready(player, ItemStack.EMPTY, helmet("eclipsealloy"), addition.copy())).isEmpty()
                     && preview(ready(player, ItemStack.EMPTY, eclipse, addition)).isEmpty(), "Active upgrade bypassed deferral or its native control failed");
@@ -254,12 +267,14 @@ final class JustDireHelmetChecks {
         require(left.has(DataComponents.TRIM) && data.right().source().has(DataComponents.TRIM), "Tier transform fixture lacks paid trims");
         root = transform(player, root, "blazegold", "blazegold_ingot");
         require(energy(root) == null, "Blazegold gained FE");
+        ToggleableTool.setCustomSetting(root, "stupefy", 1);
         root = transform(player, root, "celestigem", "celestigem");
         require(energy(root).getCapacityAsLong() == 10_000 && energy(root).getAmountAsLong() == 0
                 && !root.has(JustDireDataComponents.FORGE_ENERGY), "First powered tier refilled or changed absent charge");
         insert(energy(root), 777, true);
         root = transform(player, root, "eclipsealloy", "eclipsealloy_ingot");
         require(energy(root).getCapacityAsLong() == 500_000 && energy(root).getAmountAsLong() == 777, "Higher tier changed live charge");
+        require(ToggleableTool.getCustomSetting(root, "stupefy") == 1, "Tier transforms changed the live particle setting");
         require(ItemStack.matches(left, root.get(HelmetsContent.mixedHelmetDataType()).left().source()), "Tier transforms edited the other trimmed source");
         return root;
     }

@@ -65,7 +65,7 @@ public final class JustDireTooltipClient {
         }
 
         var rows = new ArrayList<Component>();
-        for (String name : JustDireSettings.supportedPassives(root)) {
+        for (String name : JustDireSettings.supportedAbilities(root)) {
             var installed = JustDireTooltipClient.<Boolean>component(name + "_upgrade_installed");
             var toggle = JustDireTooltipClient.<Boolean>component(name + "_toggle");
             if (installed == null || toggle == null || !display.shows(installed) || !display.shows(toggle)) {

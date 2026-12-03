@@ -32,7 +32,7 @@ public final class JustDireSettingsNetwork {
     public static final int SELECT = 0;
     public static final int TOGGLE = 1;
     public static final int VALUE = 2;
-    public static final int PARTICLES = 3; // Recognized by the UI interceptor, deliberately unsupported.
+    public static final int PARTICLES = 3;
     public static final int BINDING = 4;
     public static final int DESELECT = 6;
     public static final UUID NONE = new UUID(0, 0);
@@ -110,10 +110,10 @@ public final class JustDireSettingsNetwork {
 
     static ItemStack snapshot(ItemStack root) {
         var copy = root.copy();
-        // Charging, ordinary wear and derived equipment projection do not replace the selected pair.
+        // Charging, ordinary wear and expiring effects do not replace the selected pair.
         copy.remove(DataComponents.DAMAGE);
         copy.remove(DataComponents.ATTRIBUTE_MODIFIERS);
-        for (String path : List.of("forge_energy", "ability_cooldowns")) {
+        for (String path : List.of("forge_energy", "ability_cooldowns", "stupefy_targets")) {
             BuiltInRegistries.DATA_COMPONENT_TYPE.get(Identifier.fromNamespaceAndPath("justdirethings", path))
                     .ifPresent(holder -> copy.remove(holder.value()));
         }

@@ -46,7 +46,7 @@ public final class JustDireSettings {
             var binding = Class.forName(INTERFACES + "ToolRecords$AbilityBinding");
             var lookup = MethodHandles.publicLookup();
             var settings = new ArrayList<Setting>();
-            for (String name : JustDireHelmetState.PASSIVES) {
+            for (String name : JustDireHelmetState.SUPPORTED_UPGRADES) {
                 settings.add(new Setting(name, (Enum<?>) ability.getField(name.toUpperCase(Locale.ROOT)).get(null),
                         JustDireHelmetState.component(name + "_upgrade_installed", new JsonPrimitive(false), Boolean.class),
                         JustDireHelmetState.component(name + "_toggle", new JsonPrimitive(true), Boolean.class),
@@ -66,7 +66,7 @@ public final class JustDireSettings {
                     lookup.findVirtual(binding, "isMouse", MethodType.methodType(boolean.class)).asType(MethodType.methodType(boolean.class, Object.class)),
                     lookup.findConstructor(binding, MethodType.methodType(void.class, String.class, int.class, boolean.class, boolean.class))
                             .asType(MethodType.methodType(Object.class, String.class, int.class, boolean.class, boolean.class)),
-                    bindings());
+                    bindings(), JustDireHelmetState.component(JustDireStupefy.PARTICLES_COMPONENT, new JsonPrimitive(0), Integer.class));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             HelmetsContent.LOG.warn("Could not bind Just Dire Things helmet settings", failure);
         }
@@ -103,7 +103,7 @@ public final class JustDireSettings {
         return api == null ? null : JustDireHelmetState.nativeHelmet(root);
     }
 
-    public static List<String> supportedPassives(ItemStack root) {
+    public static List<String> supportedAbilities(ItemStack root) {
         var binding = api;
         if (binding == null) {
             return List.of();
@@ -112,7 +112,7 @@ public final class JustDireSettings {
         return api == binding ? supported : List.of();
     }
 
-    public static List<String> boundPassives(ItemStack root, int key, boolean mouse, boolean equipped) {
+    public static List<String> boundAbilities(ItemStack root, int key, boolean mouse, boolean equipped) {
         var binding = api;
         if (binding == null || !validBindingInput(key, mouse) || !mixed(root)) {
             return List.of();
@@ -145,19 +145,16 @@ public final class JustDireSettings {
         return api == binding ? List.copyOf(bound) : List.of();
     }
 
-    static void toggleBoundPassives(ServerPlayer player, ItemStack root, int key, boolean mouse, boolean equipped) {
+    static void togglePassive(ServerPlayer player, ItemStack root, String name) {
         var binding = api;
-        var names = boundPassives(root, key, mouse, equipped);
-        if (binding == null || api != binding) {
+        var setting = setting(binding, name);
+        if (setting == null || name.equals(JustDireStupefy.ABILITY)) {
             return;
         }
-        for (String name : names) {
-            var setting = setting(binding, name);
-            boolean enabled = !root.getOrDefault(setting.toggle, true);
-            root.set(setting.toggle, enabled);
-            player.sendOverlayMessage(Component.translatable("justdirethings.ability", Component.translatable("justdirethings.ability." + name),
-                    Component.translatable(enabled ? "justdirethings.enabled" : "justdirethings.disabled")));
-        }
+        boolean enabled = !root.getOrDefault(setting.toggle, true);
+        root.set(setting.toggle, enabled);
+        player.sendOverlayMessage(Component.translatable("justdirethings.ability", Component.translatable("justdirethings.ability." + name),
+                Component.translatable(enabled ? "justdirethings.enabled" : "justdirethings.disabled")));
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -237,6 +234,13 @@ public final class JustDireSettings {
             }
             case JustDireSettingsNetwork.BINDING -> {
                 return editBinding(binding, root, setting, request);
+            }
+            case JustDireSettingsNetwork.PARTICLES -> {
+                int value = request.value();
+                if (!setting.name.equals(JustDireStupefy.ABILITY) || (value != 0 && value != 1)) {
+                    return false;
+                }
+                root.set(binding.stupefyParticles, value);
             }
             default -> {
                 return false;
@@ -329,6 +333,6 @@ public final class JustDireSettings {
     private record Api(Class<?> menu, List<Setting> settings, MethodHandle abilities, MethodHandle parameters, MethodHandle minimum,
                        MethodHandle maximum, MethodHandle increment, MethodHandle defaultValue, MethodHandle bindingName,
                        MethodHandle bindingEquipped, MethodHandle bindingKey, MethodHandle bindingMouse,
-                       MethodHandle createBinding, DataComponentType<List<Object>> bindings) {
+                       MethodHandle createBinding, DataComponentType<List<Object>> bindings, DataComponentType<Integer> stupefyParticles) {
     }
 }

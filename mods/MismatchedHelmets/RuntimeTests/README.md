@@ -206,11 +206,11 @@ and success markers in the `*-ice-and-fire*` directories under
 
 The optional NeoForge profile resolves the pinned JDT 1.6.11 through the shared
 catalog. It checks the Workbench results, live FE and Pocket Generator transfers,
-paid passive upgrades, recipe reload, native tier transforms, and typed
+paid passive and Stupefy upgrades, recipe reload, native tier transforms, and typed
 state saved to disk. The regular structure run covers optional absence.
 The Stupefy server checks compare the native cast and worn target event,
 payment and rollback, both clock phases, and cooldown inheritance. They
-invoke the server action directly.
+also exercise accepted, stale and repeated input batches.
 
 ```powershell
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer '-PhelmetsJustDireThings=true'
@@ -222,7 +222,8 @@ Find the log and `structure.ok` in `structure-just-dire-things` under
 The hidden, muted JDT settings client reuses that profile's world. It opens the
 native menu from empty hands and drives the actual edit packets, including
 keyboard and mouse capture, equipped and offhand slots, a charge while editing,
-and closing and reopening. The dedicated checks cover stale and invalid edits.
+the Stupefy particle switch, and closing and reopening. The dedicated checks
+cover stale and invalid edits.
 The sibling variant also edits a native tool, mixed Boots and mixed Leggings
 through their own controls. Find `settings.ok` in `jdt-settings` or
 `jdt-settings-siblings` under the same loader-version directory.
@@ -243,8 +244,8 @@ Leggings and mixed Neptunium Helmets. It writes `passives.ok` under
 ```
 
 The presentation client drives the live keyboard and extra mouse routes with
-all three armor products. Dedicated checks reject stale or expanded input
-batches. The client checks native held priority, root tooltip components, and
+all three armor products, including worn and stored Stupefy casts. Dedicated
+checks reject stale or expanded input batches. The client checks native held priority, root tooltip components, and
 the extracted FE and durability rectangles at zero, partial and full charge.
 Find `presentation.ok` in `NeoForge/build/run/<loader-version>/jdt-presentation/`.
 

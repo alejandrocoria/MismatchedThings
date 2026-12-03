@@ -4,6 +4,7 @@ import com.direwolf20.justdirethings.common.containers.ToolSettingContainer;
 import com.direwolf20.justdirethings.common.items.datacomponents.JustDireDataComponents;
 import com.direwolf20.justdirethings.common.items.interfaces.Ability;
 import com.direwolf20.justdirethings.common.items.interfaces.ToggleableTool;
+import com.direwolf20.justdirethings.common.items.interfaces.ToolRecords.AbilityCooldown;
 import com.direwolf20.justdirethings.setup.Config;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettingsNetwork;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettingsNetwork.SettingsReply;
@@ -20,6 +21,8 @@ import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
+
+import java.util.List;
 
 import static games.alejandrocoria.mismatchedhelmets.test.StructureChecks.require;
 
@@ -47,10 +50,13 @@ final class JustDireSettingsChecks {
         require(!JustDireSettingsNetwork.edit(player, toggle).accepted() && !enabled(root, Ability.MINDFOG), "Replay toggled a root again");
 
         int generation = 2;
-        refused(player, root, generation++, JustDireSettingsNetwork.TOGGLE, "stupefy", 0, -1, false);
+        refused(player, root, generation++, JustDireSettingsNetwork.TOGGLE, "debuffremover", 0, -1, false);
         refused(player, root, generation++, JustDireSettingsNetwork.VALUE, "nightvision", 33, -1, false);
         refused(player, root, generation++, JustDireSettingsNetwork.BINDING, "mindfog", 1, 70, false);
         refused(player, root, generation++, JustDireSettingsNetwork.BINDING, "mindfog", 2, 1, true);
+        refused(player, root, generation++, JustDireSettingsNetwork.PARTICLES, "mindfog", 1, -1, false);
+        refused(player, root, generation++, JustDireSettingsNetwork.PARTICLES, "stupefy", 2, -1, false);
+        refused(player, root, generation++, JustDireSettingsNetwork.VALUE, "stupefy", 1, -1, false);
 
         var config = Config.AVAILABLE_ABILITY_MAP.get(Ability.NIGHTVISION);
         boolean before = config.get();
@@ -68,6 +74,18 @@ final class JustDireSettingsChecks {
         root = inventory.getItem(0);
         require(!enabled(root, Ability.WATERBREATHING) && root.getOrDefault(JustDireDataComponents.FORGE_ENERGY, 0) == 33,
                 "The edit lost synchronized charge or the requested switch");
+
+        var worn = root.copy();
+        inventory.setItem(HEAD, worn);
+        worn.set(JustDireDataComponents.ABILITY_COOLDOWNS, List.of(new AbilityCooldown("stupefy", 1, true)));
+        worn.set(JustDireDataComponents.STUPEFY_TARGETS, List.of("expiring target"));
+        picked = select(player, HEAD, generation++);
+        worn.inventoryTick(player.level(), player, EquipmentSlot.HEAD);
+        require(ToggleableTool.getCooldown(worn, Ability.STUPEFY, false) > 0 && !worn.has(JustDireDataComponents.STUPEFY_TARGETS)
+                        && JustDireSettingsNetwork.edit(player, request(picked, HEAD, JustDireSettingsNetwork.PARTICLES, "stupefy", 1, -1, false)).accepted()
+                        && ToggleableTool.getCustomSetting(worn, "stupefy") == 1
+                        && ToggleableTool.getCustomSetting(inverse, "stupefy") == 0,
+                "Clock expiry invalidated the selected root or a particle edit affected the inverse");
 
         picked = select(player, 0, generation++);
         var replacement = root.copy();

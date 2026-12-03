@@ -6,6 +6,8 @@ import com.direwolf20.justdirethings.common.items.interfaces.AbilityMethods;
 import com.direwolf20.justdirethings.common.items.interfaces.ToggleableTool;
 import com.direwolf20.justdirethings.common.items.interfaces.ToolRecords.AbilityCooldown;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireInputNetwork;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireInputNetwork.InputRequest;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettingsNetwork;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireStupefy;
 import games.alejandrocoria.mismatchedhelmets.composition.MixedHelmetFactory;
 import games.alejandrocoria.mismatchedhelmets.composition.MixedHelmetRecomposer;
@@ -60,6 +62,7 @@ public final class JustDireStupefyChecks {
             compareTiers(player, mob);
             budgeting(player, mob);
             slotAndTargetEvent(player, mob);
+            inputAuthorization(player, mob);
             clockInheritance(server);
         } finally {
             debit = null;
@@ -259,6 +262,48 @@ public final class JustDireStupefyChecks {
             return;
         }
         throw new AssertionError("Composition accepted duplicate Stupefy cooldowns");
+    }
+
+    private static void inputAuthorization(ServerPlayer player, Mob mob) {
+        mob.setPos(0.5, 80, 3.5);
+        int key = 74;
+        var worn = JustDireInputChecks.helmet(STUPEFY, key, false, true);
+        worn.set(JustDireDataComponents.ABILITY_UPGRADE_INSTALLS.get(Ability.MINDFOG), true);
+        JustDireInputChecks.bind(worn, Ability.MINDFOG, key, false, true);
+        setCharge(worn, 20_000);
+        player.setItemSlot(EquipmentSlot.HEAD, worn);
+        target(mob, player, true);
+
+        var accepted = inputBatch(player, 1, key);
+        JustDireInputNetwork.handle(player, accepted);
+        require(charge(worn) == 15_000 && ToggleableTool.getCooldown(worn, STUPEFY, true) == 100
+                        && !ToggleableTool.getSetting(worn, "mindfog") && mob.getTarget() == null,
+                "A shared binding did not toggle the passive and pay for one cast");
+        worn.remove(JustDireDataComponents.ABILITY_COOLDOWNS);
+        worn.remove(JustDireDataComponents.STUPEFY_TARGETS);
+        target(mob, player, true);
+        var before = worn.copy();
+        JustDireInputNetwork.handle(player, accepted);
+        require(ItemStack.matches(before, worn) && mob.getTarget() == player, "A consumed token cast again after the clock cleared");
+
+        var stale = inputBatch(player, 2, key);
+        var replacement = worn.copy();
+        player.setItemSlot(EquipmentSlot.HEAD, replacement);
+        JustDireInputNetwork.handle(player, stale);
+        require(ItemStack.matches(before, replacement) && mob.getTarget() == player, "Stupefy cast on a replacement root");
+
+        ToggleableTool.setSetting(replacement, "stupefy", false);
+        JustDireInputNetwork.handle(player, inputBatch(player, 3, key));
+        require(charge(replacement) == 15_000 && ToggleableTool.getAnyCooldown(replacement, STUPEFY) == -1
+                        && ToggleableTool.getSetting(replacement, "mindfog") && mob.getTarget() == player,
+                "A disabled Stupefy cast or blocked the other bound ability");
+    }
+
+    private static InputRequest inputBatch(ServerPlayer player, int sequence, int key) {
+        var response = JustDireInputNetwork.handle(player,
+                new InputRequest(sequence, key, false, JustDireSettingsNetwork.NONE, List.of()));
+        require(response.slots().equals(List.of(HEAD)), "Stupefy input selected an unexpected slot");
+        return new InputRequest(sequence, key, false, response.token(), response.slots());
     }
 
     private static boolean cast(ServerPlayer player, ItemStack root, boolean mixed) {

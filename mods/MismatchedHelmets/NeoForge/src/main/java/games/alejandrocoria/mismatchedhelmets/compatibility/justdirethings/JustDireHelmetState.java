@@ -34,8 +34,9 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
     private static final String NAMESPACE = "justdirethings";
     private static final String NATIVE_PACKAGE = "com.direwolf20.justdirethings.";
     private static final List<String> HELMETS = List.of("ferricore_helmet", "blazegold_helmet", "celestigem_helmet", "eclipsealloy_helmet");
-    static final List<String> PASSIVES = List.of("mindfog", "nightvision", "waterbreathing");
-    private static final List<String> ABILITIES = List.of("mindfog", "nightvision", "waterbreathing", "stupefy", "debuffremover", "noai");
+    static final List<String> SUPPORTED_UPGRADES = List.of("mindfog", JustDireStupefy.ABILITY, "nightvision", "waterbreathing");
+    private static final List<String> ABILITIES = List.of("mindfog", JustDireStupefy.ABILITY, "nightvision", "waterbreathing",
+            "debuffremover", "noai");
     private static final AtomicBoolean RECIPE_WARNED = new AtomicBoolean();
     private static volatile @Nullable Binding binding;
 
@@ -65,6 +66,7 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
             }
             controls.add(registeredComponent("tool_enabled"));
             controls.add(registeredComponent("ability_bindings"));
+            controls.add(registeredComponent(JustDireStupefy.PARTICLES_COMPONENT));
             var runningState = List.of(registeredComponent("ability_cooldowns"), registeredComponent("stupefy_targets"));
 
             var tiers = new HashMap<Item, Set<String>>();
@@ -150,7 +152,7 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
         }
         // A declined purchase must never become a source-side installation.
         var api = binding;
-        if (api == null || !PASSIVES.contains(name)) {
+        if (api == null || !SUPPORTED_UPGRADES.contains(name)) {
             return SmithingDecision.DENIED;
         }
         var flag = api.upgrades.get(name);

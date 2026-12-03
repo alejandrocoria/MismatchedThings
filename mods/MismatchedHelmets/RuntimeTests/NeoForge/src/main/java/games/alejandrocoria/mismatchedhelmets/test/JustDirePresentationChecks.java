@@ -3,6 +3,7 @@ package games.alejandrocoria.mismatchedhelmets.test;
 import com.direwolf20.justdirethings.client.KeyBindings;
 import com.direwolf20.justdirethings.common.items.datacomponents.JustDireDataComponents;
 import com.direwolf20.justdirethings.common.items.interfaces.Ability;
+import com.direwolf20.justdirethings.common.items.interfaces.AbilityMethods;
 import com.direwolf20.justdirethings.common.items.interfaces.ToggleableTool;
 import com.direwolf20.justdirethings.util.MagicHelpers;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -23,6 +24,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -56,6 +60,7 @@ public final class JustDirePresentationChecks {
     private static int stage;
     private static boolean finished;
     private static CompletableFuture<Void> pending;
+    private static Mob stupefyTarget;
 
     private JustDirePresentationChecks() {
     }
@@ -157,7 +162,42 @@ public final class JustDirePresentationChecks {
                         return;
                     }
                     require(globallyEnabled(inventory.getItem(5)), "A stored sibling received the held toggle");
-                    Files.writeString(Path.of("presentation.ok"), "JDT native and mixed input, root tooltips and registered bars passed\n");
+                    server(client, JustDirePresentationChecks::stupefyFixture);
+                }
+                case 10 -> {
+                    if (charge(inventory.getItem(HEAD)) != 15_000 || charge(inventory.getItem(6)) != 15_000
+                            || charge(inventory.getItem(2)) != 15_000) {
+                        return;
+                    }
+                    key(GLFW.GLFW_KEY_J);
+                    stage++;
+                }
+                case 11 -> {
+                    var worn = inventory.getItem(HEAD);
+                    if (!castArrived(worn)) {
+                        return;
+                    }
+                    require(charge(inventory.getItem(6)) == 15_000 && charge(inventory.getItem(2)) == 15_000,
+                            "The equipped-only Stupefy key reached a stored root");
+                    mouse(6);
+                    stage++;
+                }
+                case 12 -> {
+                    var stored = inventory.getItem(2);
+                    if (!castArrived(stored)) {
+                        return;
+                    }
+                    require(ToggleableTool.getCooldown(stored, Ability.STUPEFY, true) == 100,
+                            "The mouse cast started an advancing clock on a stored root");
+                    server(client, owner -> {
+                        require(stupefyTarget.getTarget() == null && castArrived(owner.getInventory().getItem(HEAD))
+                                        && castArrived(owner.getInventory().getItem(2)),
+                                "The server did not receive both Stupefy inputs");
+                        stupefyTarget.discard();
+                    });
+                }
+                case 13 -> {
+                    Files.writeString(Path.of("presentation.ok"), "JDT native and mixed input, Stupefy casts, root tooltips and registered bars passed\n");
                     finished = true;
                     client.stop();
                 }
@@ -196,6 +236,37 @@ public final class JustDirePresentationChecks {
         return root;
     }
 
+    private static void stupefyFixture(ServerPlayer player) {
+        var inventory = player.getInventory();
+        var worn = JustDireInputChecks.helmet(Ability.STUPEFY, GLFW.GLFW_KEY_J, false, true);
+        var stored = JustDireInputChecks.helmet(Ability.STUPEFY, 6, true, false);
+        setCharge(worn, 15_000);
+        setCharge(stored, 15_000);
+        inventory.setItem(HEAD, worn);
+        inventory.setItem(2, stored);
+        inventory.setItem(6, worn.copy());
+        var level = player.level();
+        stupefyTarget = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+        require(stupefyTarget != null, "Missing Stupefy client target");
+        var aim = player.getEyePosition().add(player.getViewVector(1).scale(3));
+        stupefyTarget.setPos(aim.x, aim.y - stupefyTarget.getEyeHeight(), aim.z);
+        stupefyTarget.setNoAi(true);
+        stupefyTarget.setNoGravity(true);
+        stupefyTarget.setPersistenceRequired();
+        require(level.addFreshEntity(stupefyTarget), "Could not insert Stupefy client target");
+        stupefyTarget.setTarget(player);
+        player.inventoryMenu.broadcastChanges();
+    }
+
+    private static int charge(ItemStack root) {
+        return root.getOrDefault(JustDireDataComponents.FORGE_ENERGY, 0);
+    }
+
+    private static boolean castArrived(ItemStack root) {
+        return charge(root) == 10_000
+                && AbilityMethods.getStupefyTargets(root).equals(List.of(stupefyTarget.getStringUUID()));
+    }
+
     private static void presentation(Minecraft client) {
         var source = JustDireSettingsChecks.helmet();
         source.remove(JustDireDataComponents.ABILITY_UPGRADE_INSTALLS.get(Ability.WATERBREATHING));
@@ -221,14 +292,26 @@ public final class JustDirePresentationChecks {
 
             var detailed = tooltip(client, root, true, TooltipFlag.ADVANCED);
             require(only(detailed, "justdirethings.festored").getString().contains(MagicHelpers.formatted(88_680)), "Expanded FE is not native-formatted");
-            require(detailed.stream().noneMatch(line -> has(line, "justdirethings.shiftmoreinfo") || has(line, "justdirethings.ability.stupefy")
+            require(detailed.stream().noneMatch(line -> has(line, "justdirethings.shiftmoreinfo") || has(line, "justdirethings.ability.debuffremover")
                     || has(line, "justdirethings.enabled")), "History or a deferred ability leaked to the tooltip");
-            color(only(detailed, "justdirethings.ability.mindfog"), ChatFormatting.GREEN);
-            color(only(detailed, "justdirethings.ability.nightvision"), ChatFormatting.DARK_RED);
+            var mindFog = only(detailed, "justdirethings.ability.mindfog");
+            var stupefy = only(detailed, "justdirethings.ability.stupefy");
+            var nightVision = only(detailed, "justdirethings.ability.nightvision");
+            color(mindFog, ChatFormatting.GREEN);
+            color(stupefy, ChatFormatting.GREEN);
+            color(nightVision, ChatFormatting.DARK_RED);
+            require(detailed.indexOf(mindFog) < detailed.indexOf(stupefy) && detailed.indexOf(stupefy) < detailed.indexOf(nightVision),
+                    "Stupefy is outside its native tooltip order");
             var missing = only(detailed, "justdirethings.ability.waterbreathing");
             color(missing, ChatFormatting.GRAY);
             require(has(missing, "justdirethings.missingupgrade"), "Missing upgrade is presented as installed");
             require(ItemStack.matches(before, root), "Tooltip changed live state or source history");
+            ToggleableTool.setSetting(root, "stupefy", false);
+            color(only(tooltip(client, root, true, TooltipFlag.NORMAL), "justdirethings.ability.stupefy"), ChatFormatting.DARK_RED);
+            root.remove(JustDireDataComponents.ABILITY_UPGRADE_INSTALLS.get(Ability.STUPEFY));
+            var missingStupefy = only(tooltip(client, root, true, TooltipFlag.NORMAL), "justdirethings.ability.stupefy");
+            color(missingStupefy, ChatFormatting.GRAY);
+            require(has(missingStupefy, "justdirethings.missingupgrade"), "Missing Stupefy is presented as installed");
 
             root.set(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT.withHidden(JustDireDataComponents.FORGE_ENERGY.get(), true));
             require(tooltip(client, root, false, TooltipFlag.NORMAL).stream().noneMatch(line -> has(line, "justdirethings.festored")),

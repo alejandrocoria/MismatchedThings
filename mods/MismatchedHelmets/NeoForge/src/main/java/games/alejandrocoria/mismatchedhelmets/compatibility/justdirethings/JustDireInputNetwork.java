@@ -74,7 +74,7 @@ public final class JustDireInputNetwork {
             for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
                 if (!JustDireSettingsNetwork.supportedSlot(slot)) { continue; }
                 var root = player.getInventory().getItem(slot);
-                if (!JustDireSettings.boundPassives(root, packet.key, packet.mouse, slot == headSlot()).isEmpty()) {
+                if (!JustDireSettings.boundAbilities(root, packet.key, packet.mouse, slot == headSlot()).isEmpty()) {
                     targets.add(new Target(slot, root, snapshot(root)));
                 }
             }
@@ -93,7 +93,13 @@ public final class JustDireInputNetwork {
             if (!packet.slots.contains(target.slot)) { continue; }
             var root = player.getInventory().getItem(target.slot);
             if (root == target.root && ItemStack.matches(target.snapshot, snapshot(root))) {
-                JustDireSettings.toggleBoundPassives(player, root, packet.key, packet.mouse, target.slot == headSlot());
+                var abilities = JustDireSettings.boundAbilities(root, packet.key, packet.mouse, target.slot == headSlot());
+                // Stupefy can consume the stack. Finish passive edits on the authorized root before casting.
+                abilities.stream().filter(name -> !name.equals(JustDireStupefy.ABILITY))
+                        .forEach(name -> JustDireSettings.togglePassive(player, root, name));
+                if (abilities.contains(JustDireStupefy.ABILITY)) {
+                    JustDireStupefy.activate(player, target.slot, root);
+                }
             }
         }
         return rejected;

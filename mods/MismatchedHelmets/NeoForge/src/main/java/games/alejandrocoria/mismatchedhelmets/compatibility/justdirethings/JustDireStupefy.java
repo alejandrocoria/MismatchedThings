@@ -43,7 +43,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class JustDireStupefy {
     private static final String JDT = "com.direwolf20.justdirethings.";
-    private static final String ABILITY = "stupefy";
+    static final String ABILITY = "stupefy";
+    static final String PARTICLES_COMPONENT = "stupefy_custom_setting";
     private static final AtomicBoolean BAD_CLOCK_WARNED = new AtomicBoolean();
     private static final AtomicBoolean API_WARNED = new AtomicBoolean();
     private static final AtomicBoolean SOUND_WARNED = new AtomicBoolean();

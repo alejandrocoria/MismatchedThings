@@ -3,6 +3,7 @@ package games.alejandrocoria.mismatchedhelmets.test;
 import com.direwolf20.justdirethings.client.screens.ToolSettingScreen;
 import com.direwolf20.justdirethings.common.items.datacomponents.JustDireDataComponents;
 import com.direwolf20.justdirethings.common.items.interfaces.Ability;
+import com.direwolf20.justdirethings.common.items.interfaces.ToggleableTool;
 import com.direwolf20.justdirethings.common.items.interfaces.ToolRecords;
 import com.direwolf20.justdirethings.common.network.data.ToolSettingsGUIPayload;
 import games.alejandrocoria.mismatchedhelmets.client.compatibility.justdirethings.JustDireSettingsScreenAccess;
@@ -90,11 +91,22 @@ final class JustDireSettingsClientChecks {
                     capture(screen, Ability.NIGHTVISION, false);
                     screen.mouseClicked(mouse(4), false);
                     require(!field(screen, "bindingEnabled").getBoolean(screen), "Native mouse capture stayed active");
+                    var stupefy = icon(screen, Ability.STUPEFY);
+                    field(screen, "hoveredSlot").set(screen, null);
+                    screen.mouseClicked(new MouseButtonEvent(stupefy.getX() + 4, stupefy.getY() + 4,
+                            new MouseButtonInfo(1, 0)), false);
+                    require(field(screen, "shownAbilityButton").get(screen) == stupefy, "Native Stupefy details did not open");
+                    click((Button) ((Map<?, ?>) field(screen, "customSettingsButtons").get(screen)).get(stupefy));
+                    capture(screen, Ability.STUPEFY, false);
+                    screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_J, 0, 0));
+                    screen.toggleSetting("stupefy");
                     stage++;
                 }
                 case 3 -> {
                     var root = inventory.getItem(2);
-                    if (!binds(root, "mindfog", GLFW.GLFW_KEY_G, false, true) || !binds(root, "nightvision", 4, true, false)) {
+                    if (!binds(root, "mindfog", GLFW.GLFW_KEY_G, false, true) || !binds(root, "nightvision", 4, true, false)
+                            || !binds(root, "stupefy", GLFW.GLFW_KEY_J, false, false)
+                            || ToggleableTool.getCustomSetting(root, "stupefy") != 1 || enabled(root, Ability.STUPEFY)) {
                         return;
                     }
                     require(!enabled(root, Ability.MINDFOG) && enabled(inventory.getItem(3), Ability.MINDFOG), "Client mirror changed the inverse root");
@@ -104,6 +116,11 @@ final class JustDireSettingsClientChecks {
                         var source = live.get(HelmetsContent.mixedHelmetDataType()).left().source();
                         require(enabled(source, Ability.MINDFOG) && source.getOrDefault(JustDireDataComponents.ABILITY_BINDINGS, List.of()).isEmpty(),
                                 "Editing the root edited a source snapshot");
+                        require(binds(live, "stupefy", GLFW.GLFW_KEY_J, false, false) && !enabled(live, Ability.STUPEFY)
+                                        && ToggleableTool.getCustomSetting(live, "stupefy") == 1
+                                        && ToggleableTool.getCustomSetting(source, "stupefy") == 0
+                                        && enabled(player.getInventory().getItem(3), Ability.STUPEFY),
+                                "Native Stupefy controls did not edit only the selected root");
                         JustDireSettingsChecks.charge(player, 2, 888);
                         player.inventoryMenu.broadcastChanges();
                     });
@@ -246,8 +263,8 @@ final class JustDireSettingsClientChecks {
     private static void helmetWidgets(ToolSettingScreen screen) throws ReflectiveOperationException {
         var access = (JustDireSettingsScreenAccess) screen;
         require(access.mismatchedhelmets$jdtReady(), "Helmets' transformed screen guard did not publish");
-        require(buttons(screen).values().containsAll(List.of(Ability.MINDFOG, Ability.NIGHTVISION, Ability.WATERBREATHING))
-                && !buttons(screen).containsValue(Ability.STUPEFY) && ((Map<?, ?>) field(screen, "sliders").get(screen)).isEmpty(),
+        require(buttons(screen).values().containsAll(List.of(Ability.MINDFOG, Ability.STUPEFY, Ability.NIGHTVISION, Ability.WATERBREATHING))
+                && !buttons(screen).containsValue(Ability.DEBUFFREMOVER) && ((Map<?, ?>) field(screen, "sliders").get(screen)).isEmpty(),
                 "Unexpected native controls for a mixed helmet: " + buttons(screen).values());
     }
 
@@ -256,10 +273,18 @@ final class JustDireSettingsClientChecks {
     }
 
     static void capture(ToolSettingScreen screen, Ability ability, boolean equipped) throws ReflectiveOperationException {
-        var icon = buttons(screen).entrySet().stream().filter(entry -> entry.getValue() == ability).findFirst().orElseThrow().getKey();
-        field(screen, "shownAbilityButton").set(screen, icon);
+        field(screen, "shownAbilityButton").set(screen, icon(screen, ability));
         field(screen, "requireEquipped").setBoolean(screen, equipped);
         field(screen, "bindingEnabled").setBoolean(screen, true);
+    }
+
+    private static Button icon(ToolSettingScreen screen, Ability ability) throws ReflectiveOperationException {
+        return buttons(screen).entrySet().stream().filter(entry -> entry.getValue() == ability).findFirst().orElseThrow().getKey();
+    }
+
+    private static void click(Button button) {
+        require(button != null && button.mouseClicked(new MouseButtonEvent(button.getX() + 4, button.getY() + 4,
+                new MouseButtonInfo(0, 0)), false), "Native Stupefy button ignored click");
     }
 
     static void select(ToolSettingScreen screen, int index) throws ReflectiveOperationException {
