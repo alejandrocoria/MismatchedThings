@@ -68,3 +68,8 @@ project(':MismatchedHelmets').projectDir = file('mods/MismatchedHelmets')
 }
 
 include('DevelopmentRuns', 'DevelopmentRuns:Fabric', 'DevelopmentRuns:NeoForge')
+
+if (providers.gradleProperty('helmetsJdtAreaAbilitiesSpike').map { it.toBoolean() }.getOrElse(false)) {
+    include('HelmetsJdtAreaAbilitiesSpike')
+    project(':HelmetsJdtAreaAbilitiesSpike').projectDir = file('spikes/helmets-jdt-area-abilities')
+}
