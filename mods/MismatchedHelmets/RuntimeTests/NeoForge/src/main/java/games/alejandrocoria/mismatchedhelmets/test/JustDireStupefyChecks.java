@@ -55,6 +55,20 @@ public final class JustDireStupefyChecks {
         return debit == null ? amount : debit.applyAsInt(amount);
     }
 
+    static Mob spawnTarget(ServerPlayer player) {
+        var level = player.level();
+        var target = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+        require(target != null, "Missing Stupefy client target");
+        var aim = player.getEyePosition().add(player.getViewVector(1).scale(3));
+        target.setPos(aim.x, aim.y - target.getEyeHeight(), aim.z);
+        target.setNoAi(true);
+        target.setNoGravity(true);
+        target.setPersistenceRequired();
+        require(level.addFreshEntity(target), "Could not insert Stupefy client target");
+        target.setTarget(player);
+        return target;
+    }
+
     static void verify(MinecraftServer server) {
         var player = RepairFixtures.player(server);
         player.setPos(0.5, 80, 0.5);

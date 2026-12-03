@@ -259,11 +259,13 @@ Find `presentation.ok` in `NeoForge/build/run/<loader-version>/jdt-presentation/
 The JDT lifecycle uses packaged Helmets, Boots and Leggings with the pinned
 JDT. Start the dedicated server and wait for
 `NeoForge/build/run/<loader-version>/jdt-lifecycle/server.ready`, then launch
-the hidden, muted client in a second terminal. It edits Mind Fog through the
-native screen and reconnects with the same charged helmet. After both
-processes exit, run the recovery task. It reopens the same world with JDT
-installed, removes JDT for a save, and reinstalls it to check the complete root
-and source data. Start the server again to recreate the disposable world.
+the hidden, muted client in a second terminal. It edits native settings,
+casts Stupefy from the inventory with a real key event, and reconnects with
+the same helmet. After both processes exit, run the recovery task. It reopens
+the same world with JDT installed, removes JDT for a save, and reinstalls it.
+The checks cover the complete root and source data, including the paid
+charge, active clock, recorded target and bindings. Start the server again
+to recreate the disposable world.
 
 ```powershell
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runJdtLifecycleServer

@@ -1,9 +1,0 @@
-{
-  "required": true,
-  "package": "games.alejandrocoria.helmetstupefyspike.mixin",
-  "mixins": ["StupefyActionProbe", "StupefyTargetProbe"],
-  "client": [
-      "CooldownDrawProbe",
-      "CooldownOverlayProbe"
-  ]
-}

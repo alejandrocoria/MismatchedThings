@@ -24,8 +24,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
@@ -249,16 +247,7 @@ public final class JustDirePresentationChecks {
         inventory.setItem(HEAD, worn);
         inventory.setItem(2, stored);
         inventory.setItem(6, worn.copy());
-        var level = player.level();
-        stupefyTarget = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
-        require(stupefyTarget != null, "Missing Stupefy client target");
-        var aim = player.getEyePosition().add(player.getViewVector(1).scale(3));
-        stupefyTarget.setPos(aim.x, aim.y - stupefyTarget.getEyeHeight(), aim.z);
-        stupefyTarget.setNoAi(true);
-        stupefyTarget.setNoGravity(true);
-        stupefyTarget.setPersistenceRequired();
-        require(level.addFreshEntity(stupefyTarget), "Could not insert Stupefy client target");
-        stupefyTarget.setTarget(player);
+        stupefyTarget = JustDireStupefyChecks.spawnTarget(player);
         player.inventoryMenu.broadcastChanges();
     }
 

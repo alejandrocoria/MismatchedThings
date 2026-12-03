@@ -13,7 +13,9 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.sounds.SoundSource;
+import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.common.NeoForge;
 import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
@@ -58,11 +60,25 @@ final class JustDireConnectedClientChecks {
                         screen.toggleSetting("mindfog");
                         JustDireSettingsClientChecks.capture(screen, Ability.MINDFOG, true);
                         screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_G, 0, 0));
+                        screen.toggleRender("stupefy", 1);
                         stage = Stage.WAIT_EDIT;
                     }
                 }
                 case WAIT_EDIT -> {
-                    if (Files.isRegularFile(report("edited.ready")) && arrivedWithEdit(client)) {
+                    if (Files.isRegularFile(report("edited.ready")) && client.player != null
+                            && JustDireLifecycleChecks.Native.hasSettings(client.player.getInventory().getItem(SLOT))) {
+                        client.player.closeContainer();
+                        stage = Stage.WAIT_GAMEPLAY;
+                    }
+                }
+                case WAIT_GAMEPLAY -> {
+                    if (client.player != null && client.screen == null) {
+                        NeoForge.EVENT_BUS.post(new InputEvent.Key(new KeyEvent(GLFW.GLFW_KEY_J, 0, 0), GLFW.GLFW_PRESS));
+                        stage = Stage.WAIT_CAST;
+                    }
+                }
+                case WAIT_CAST -> {
+                    if (Files.isRegularFile(report("cast.ready")) && arrivedWithCast(client)) {
                         client.disconnectFromWorld(ClientLevel.DEFAULT_QUIT_MESSAGE);
                         stage = Stage.WAIT_RECONNECT;
                     }
@@ -76,9 +92,9 @@ final class JustDireConnectedClientChecks {
                     }
                 }
                 case WAIT_RESTORED_ROOT -> {
-                    if (client.screen == null && arrivedWithEdit(client)) {
+                    if (client.screen == null && arrivedWithCast(client)) {
                         client.disconnectFromWorld(ClientLevel.DEFAULT_QUIT_MESSAGE);
-                        Files.writeString(report("client.ok"), "The dedicated client edited the native screen and reconnected with the edited helmet\n");
+                        Files.writeString(report("client.ok"), "The dedicated client edited settings, cast Stupefy and reconnected with the same helmet\n");
                         stage = Stage.DONE;
                         client.stop();
                     }
@@ -91,11 +107,11 @@ final class JustDireConnectedClientChecks {
         }
     }
 
-    private static boolean arrivedWithEdit(Minecraft client) {
-        return client.player != null && JustDireLifecycleChecks.Native.hasEdit(client.player.getInventory().getItem(SLOT));
+    private static boolean arrivedWithCast(Minecraft client) {
+        return client.player != null && JustDireLifecycleChecks.Native.hasCast(client.player.getInventory().getItem(SLOT));
     }
 
     private enum Stage {
-        WAIT_ROOT, WAIT_SCREEN, WAIT_EDIT, WAIT_RECONNECT, WAIT_RESTORED_ROOT, DONE
+        WAIT_ROOT, WAIT_SCREEN, WAIT_EDIT, WAIT_GAMEPLAY, WAIT_CAST, WAIT_RECONNECT, WAIT_RESTORED_ROOT, DONE
     }
 }
