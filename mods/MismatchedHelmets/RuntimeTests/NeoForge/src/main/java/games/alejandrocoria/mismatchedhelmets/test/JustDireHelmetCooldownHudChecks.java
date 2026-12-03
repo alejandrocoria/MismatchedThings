@@ -20,10 +20,10 @@ import java.util.List;
 import static games.alejandrocoria.mismatchedhelmets.test.JustDirePassivesChecks.installed;
 import static games.alejandrocoria.mismatchedhelmets.test.StructureChecks.require;
 
-public final class JustDireStupefyHudChecks {
+public final class JustDireHelmetCooldownHudChecks {
     private static List<Draw> capture;
 
-    private JustDireStupefyHudChecks() {
+    private JustDireHelmetCooldownHudChecks() {
     }
 
     static void verify(Minecraft client, ItemStack boots, ItemStack leggings) {
@@ -40,6 +40,10 @@ public final class JustDireStupefyHudChecks {
             player.setItemSlot(EquipmentSlot.LEGS, decoy);
             for (String tier : List.of("blazegold", "eclipsealloy")) {
                 var nativeHelmet = installed(tier, Ability.STUPEFY);
+                boolean debuff = tier.equals("eclipsealloy");
+                if (debuff) {
+                    nativeHelmet.set(JustDireDataComponents.ABILITY_UPGRADE_INSTALLS.get(Ability.DEBUFFREMOVER), true);
+                }
                 var pair = MixedHelmetFactory.createPair(nativeHelmet, new ItemStack(Items.IRON_HELMET));
                 var params = ((ToggleableTool) nativeHelmet.getItem()).getAbilityParams(Ability.STUPEFY);
                 for (var root : List.of(pair.primary(), pair.inverse())) {
@@ -48,6 +52,9 @@ public final class JustDireStupefyHudChecks {
                     compare(client, root, nativeHelmet, List.of(active), List.of(active));
                     compare(client, root, nativeHelmet, List.of(inactive), List.of(inactive));
                     compare(client, root, nativeHelmet, List.of(), List.of());
+                    if (debuff) {
+                        debuffRemover(client, root, nativeHelmet, active);
+                    }
                 }
                 var foreign = new AbilityCooldown("noai", 12, false);
                 var expired = new AbilityCooldown("stupefy", 0, false);
@@ -65,8 +72,24 @@ public final class JustDireStupefyHudChecks {
         }
     }
 
-    static void verifyLiveCast(Minecraft client) {
-        require(count(extract(client), "stupefy") == 2, "A live Stupefy cast did not reach the native overlay");
+    private static void debuffRemover(Minecraft client, ItemStack mixed, ItemStack nativeHelmet, AbilityCooldown stupefy) {
+        int duration = ((ToggleableTool) nativeHelmet.getItem()).getAbilityParams(Ability.DEBUFFREMOVER).cooldown;
+        var full = new AbilityCooldown("debuffremover", duration, false);
+        var partial = new AbilityCooldown("debuffremover", duration / 2, false);
+        var expired = new AbilityCooldown("debuffremover", 0, false);
+        var invalidPhase = new AbilityCooldown("debuffremover", duration / 2, true);
+        compare(client, mixed, nativeHelmet, List.of(full), List.of(full));
+        compare(client, mixed, nativeHelmet, List.of(partial, stupefy), List.of(partial, stupefy));
+        compare(client, mixed, nativeHelmet, List.of(stupefy, full), List.of(stupefy, full));
+        compare(client, mixed, nativeHelmet, List.of(expired, stupefy), List.of(stupefy));
+        compare(client, mixed, nativeHelmet, List.of(partial, stupefy, full), List.of(stupefy));
+        compare(client, mixed, nativeHelmet, List.of(invalidPhase, stupefy), List.of(stupefy));
+        compare(client, mixed, nativeHelmet, List.of(stupefy, partial, stupefy), List.of(partial));
+        compare(client, mixed, nativeHelmet, List.of(new AbilityCooldown("debuffremover", Integer.MAX_VALUE, false)), List.of(full));
+    }
+
+    static void verifyLiveCast(Minecraft client, Ability ability) {
+        require(count(extract(client), ability.getName()) == 2, "A live " + ability.getName() + " cast did not reach the native overlay");
     }
 
     private static void compare(Minecraft client, ItemStack root, ItemStack nativeHelmet, List<AbilityCooldown> supplied,
@@ -78,11 +101,14 @@ public final class JustDireStupefyHudChecks {
         var actual = extract(client);
         client.player.setItemSlot(EquipmentSlot.HEAD, nativeHelmet);
         var nativeDraws = extract(client);
-        require(actual.equals(nativeDraws) && ItemStack.matches(root, before)
-                        && count(actual, "stupefy") == (expected.isEmpty() ? 0 : 2),
-                "Stupefy HUD differs from the native draw commands: " + actual + " vs " + nativeDraws);
+        require(actual.equals(nativeDraws) && ItemStack.matches(root, before),
+                "Helmet HUD differs from the native draw commands: " + actual + " vs " + nativeDraws);
+        for (var ability : List.of(Ability.STUPEFY, Ability.DEBUFFREMOVER)) {
+            boolean visible = expected.stream().anyMatch(clock -> clock.abilityName().equals(ability.getName()));
+            require(count(actual, ability.getName()) == (visible ? 2 : 0), "Unexpected helmet cooldown icon for " + ability.getName());
+        }
         require(count(actual, "groundstomp") == 2 && count(actual, "decoy") == 2,
-                "Stupefy HUD displaced a sibling overlay");
+                "Helmet HUD displaced a sibling overlay");
     }
 
     private static long count(List<Draw> draws, String ability) {

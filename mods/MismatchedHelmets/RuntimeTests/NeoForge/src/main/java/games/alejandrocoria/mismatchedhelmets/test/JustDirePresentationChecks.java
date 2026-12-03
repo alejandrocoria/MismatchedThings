@@ -96,7 +96,7 @@ public final class JustDirePresentationChecks {
                     KeyMapping.resetMapping();
                     presentation(client);
                     siblingBars(client, inventory.getItem(4), inventory.getItem(5));
-                    JustDireStupefyHudChecks.verify(client, inventory.getItem(4), inventory.getItem(5));
+                    JustDireHelmetCooldownHudChecks.verify(client, inventory.getItem(4), inventory.getItem(5));
                     key(PASSIVE_KEY);
                     stage++;
                 }
@@ -180,7 +180,7 @@ public final class JustDirePresentationChecks {
                     if (!castArrived(worn)) {
                         return;
                     }
-                    JustDireStupefyHudChecks.verifyLiveCast(client);
+                    JustDireHelmetCooldownHudChecks.verifyLiveCast(client, Ability.STUPEFY);
                     require(charge(inventory.getItem(6)) == 15_000 && charge(inventory.getItem(2)) == 15_000,
                             "The equipped-only Stupefy key reached a stored root");
                     mouse(6);
@@ -212,6 +212,7 @@ public final class JustDirePresentationChecks {
                     if (!debuffCastArrived(inventory.getItem(HEAD)) || client.player.hasEffect(MobEffects.WEAKNESS)) {
                         return;
                     }
+                    JustDireHelmetCooldownHudChecks.verifyLiveCast(client, Ability.DEBUFFREMOVER);
                     require(charge(inventory.getItem(6)) == 65_000 && charge(inventory.getItem(2)) == 65_000,
                             "The equipped-only Debuff Remover key reached a stored helmet");
                     server(client, owner -> owner.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 600)));

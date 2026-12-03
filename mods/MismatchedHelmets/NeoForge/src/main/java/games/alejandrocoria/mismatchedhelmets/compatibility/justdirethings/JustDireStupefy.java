@@ -326,31 +326,28 @@ public final class JustDireStupefy {
         }
     }
 
-    public static ItemStack hudView(ItemStack root, EquipmentSlot slot) {
+    static JustDireHelmetCooldownHud.@Nullable Entry hudClock(ItemStack root, Item item) {
         var binding = api;
-        if (slot != EquipmentSlot.HEAD || binding == null || !root.has(binding.clocks)) {
-            return root;
+        if (binding == null || !root.has(binding.clocks)) {
+            return null;
         }
-        var item = JustDireHelmetState.nativeHelmet(root);
-        var profile = item == null ? null : binding.profiles.get(item);
+        var profile = binding.profiles.get(item);
         if (profile == null) {
-            return root;
+            return null;
         }
         try {
             var clock = readClock(binding, root.getOrDefault(binding.clocks, List.of()));
             if (clock == null) {
-                return root;
+                return null;
             }
             int duration = clock.active() ? profile.active : profile.inactive;
-            var view = new ItemStack(item);
-            view.set(binding.clocks, List.of(newClock(binding, Math.min(clock.ticks(), duration), clock.active())));
-            return view;
+            return binding.clock.display(clock, ABILITY, duration);
         } catch (RuntimeException | LinkageError failure) {
             if (!(failure instanceof IllegalArgumentException invalid && invalid.getCause() == null)
                     && HUD_WARNED.compareAndSet(false, true)) {
                 HelmetsContent.LOG.warn("Could not project a mixed helmet Stupefy cooldown", failure);
             }
-            return root;
+            return null;
         }
     }
 

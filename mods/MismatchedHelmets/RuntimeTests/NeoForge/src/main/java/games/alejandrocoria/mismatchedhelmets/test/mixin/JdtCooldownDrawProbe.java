@@ -1,7 +1,7 @@
 package games.alejandrocoria.mismatchedhelmets.test.mixin;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import games.alejandrocoria.mismatchedhelmets.test.JustDireStupefyHudChecks;
+import games.alejandrocoria.mismatchedhelmets.test.JustDireHelmetCooldownHudChecks;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,6 +15,6 @@ abstract class JdtCooldownDrawProbe {
     private void helmets$draw(RenderPipeline pipeline, Identifier texture, int x, int y, float u, float v,
                               int width, int height, int sourceWidth, int sourceHeight, int textureWidth, int textureHeight,
                               int color, CallbackInfo callback) {
-        JustDireStupefyHudChecks.draw(texture, x, y, u, v, width, height, sourceWidth, sourceHeight, color);
+        JustDireHelmetCooldownHudChecks.draw(texture, x, y, u, v, width, height, sourceWidth, sourceHeight, color);
     }
 }

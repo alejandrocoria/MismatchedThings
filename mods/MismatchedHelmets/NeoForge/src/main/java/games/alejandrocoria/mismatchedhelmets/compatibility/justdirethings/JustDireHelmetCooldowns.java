@@ -66,6 +66,10 @@ record JustDireHelmetCooldowns(DataComponentType<List<Object>> type, MethodHandl
         }
     }
 
+    JustDireHelmetCooldownHud.Entry display(Clock clock, String ability, int duration) {
+        return new JustDireHelmetCooldownHud.Entry(type, clock.index, entry(ability, Math.min(clock.ticks, duration), clock.active));
+    }
+
     private static IllegalArgumentException invalidClock(String action, Throwable failure) {
         if (failure instanceof Error fatal && !(fatal instanceof LinkageError)) {
             throw fatal;

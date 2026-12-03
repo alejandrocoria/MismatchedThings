@@ -16,6 +16,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -88,7 +89,8 @@ public final class JustDireDebuffRemoverChecks {
             require(order.subList(0, removed).stream().noneMatch(player::hasEffect)
                             && order.subList(removed, harmful).stream().allMatch(player::hasEffect)
                             && player.hasEffect(MobEffects.SPEED) && player.hasEffect(MobEffects.GLOWING), "Debuff Remover differed from native effect order");
-            var expectedSounds = charge >= 50_000 ? List.of(SoundEvents.WANDERING_TRADER_DRINK_MILK) : List.of();
+            var expectedSounds = charge >= 50_000
+                    ? List.of(new Sound(SoundEvents.WANDERING_TRADER_DRINK_MILK, SoundSource.PLAYERS, 1F, 1F)) : List.of();
             require(sounds.equals(expectedSounds), "Debuff Remover differed from native cast feedback");
             require(charge(root) == remaining && root.getDamageValue() == 0, "Unexpected Debuff Remover payment: " + charge(root));
             require(ToggleableTool.getCooldown(root, DEBUFF, false) == (charge >= 50_000 ? 400 : -1)
@@ -162,6 +164,14 @@ public final class JustDireDebuffRemoverChecks {
         root.getItem().inventoryTick(root, player.level(), player, null);
         require(ToggleableTool.getCooldown(root, DEBUFF, false) == 1, "Stored time advanced the Debuff Remover cooldown");
         player.getInventory().setItem(6, ItemStack.EMPTY);
+        var nativeHelmet = installed("eclipsealloy", DEBUFF);
+        nativeHelmet.set(JustDireDataComponents.ABILITY_COOLDOWNS, List.of(new AbilityCooldown(DEBUFF.getName(), 1, false)));
+        player.setItemSlot(EquipmentSlot.HEAD, nativeHelmet);
+        var nativeReady = sounds(() -> {
+            ToggleableTool.tickCooldowns(player.level(), nativeHelmet, player);
+            ToggleableTool.tickCooldowns(player.level(), nativeHelmet, player);
+        });
+
         player.setItemSlot(EquipmentSlot.HEAD, root);
         setCharge(root, 0);
         ToggleableTool.setSetting(root, DEBUFF.getName(), false);
@@ -169,8 +179,9 @@ public final class JustDireDebuffRemoverChecks {
             root.getItem().inventoryTick(root, player.level(), player, EquipmentSlot.HEAD);
             root.getItem().inventoryTick(root, player.level(), player, EquipmentSlot.HEAD);
         });
-        require(ready.equals(List.of(SoundEvents.ENDER_EYE_DEATH)) && ToggleableTool.getAnyCooldown(root, DEBUFF) == -1
-                        && ToggleableTool.getCooldown(root, Ability.STUPEFY, false) == 71, "The worn clock expired incorrectly or perturbed Stupefy");
+        require(nativeReady.equals(List.of(new Sound(SoundEvents.ENDER_EYE_DEATH, SoundSource.PLAYERS, 1F, 1F))) && ready.equals(nativeReady)
+                        && ToggleableTool.getAnyCooldown(root, DEBUFF) == -1 && ToggleableTool.getCooldown(root, Ability.STUPEFY, false) == 71,
+                "The worn clock or readiness sound differs from the native helmet");
         require(ToggleableTool.getAnyCooldown(MixedHelmetRecomposer.recompose(root, second, first, player.registryAccess()), DEBUFF) == -1,
                 "Recomposition revived an expired cooldown");
 
@@ -210,13 +221,13 @@ public final class JustDireDebuffRemoverChecks {
         return stack.getOrDefault(JustDireDataComponents.FORGE_ENERGY, 0);
     }
 
-    private static List<SoundEvent> sounds(Runnable run) {
-        var sounds = new ArrayList<SoundEvent>();
+    private static List<Sound> sounds(Runnable run) {
+        var sounds = new ArrayList<Sound>();
         Consumer<PlayLevelSoundEvent.AtPosition> listener = event -> {
             var sound = event.getSound();
             if (sound != null && (sound.value().equals(SoundEvents.WANDERING_TRADER_DRINK_MILK)
                     || sound.value().equals(SoundEvents.ENDER_EYE_DEATH))) {
-                sounds.add(sound.value());
+                sounds.add(new Sound(sound.value(), event.getSource(), event.getOriginalVolume(), event.getOriginalPitch()));
             }
         };
         NeoForge.EVENT_BUS.addListener(listener);
@@ -226,5 +237,8 @@ public final class JustDireDebuffRemoverChecks {
         } finally {
             NeoForge.EVENT_BUS.unregister(listener);
         }
+    }
+
+    private record Sound(SoundEvent event, SoundSource source, float volume, float pitch) {
     }
 }

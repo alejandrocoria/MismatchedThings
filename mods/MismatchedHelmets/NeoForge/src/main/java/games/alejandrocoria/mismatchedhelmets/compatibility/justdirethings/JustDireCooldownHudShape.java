@@ -35,10 +35,10 @@ final class JustDireCooldownHudShape implements Opcodes {
     private static final String PARAMS = JDT + "interfaces/AbilityParams";
     private static final String RENDER = "(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V";
     private static final String PROJECTION = "(" + STACK + SLOT + ")" + STACK;
-    private static final String READY = "mismatchedhelmets$stupefyHudReady";
-    private static final String HANDLER = "mismatchedhelmets$stupefyHudView";
+    private static final String READY = "mismatchedhelmets$cooldownHudReady";
+    private static final String HANDLER = "mismatchedhelmets$cooldownHudView";
     private static final String MIXIN = "games.alejandrocoria.mismatchedhelmets.mixin.compatibility.justdirethings.JustDireCooldownHudMixin";
-    private static final String VIEW = "games/alejandrocoria/mismatchedhelmets/compatibility/justdirethings/JustDireStupefy";
+    private static final String VIEW = "games/alejandrocoria/mismatchedhelmets/compatibility/justdirethings/JustDireHelmetCooldownHud";
 
     private JustDireCooldownHudShape() {
     }

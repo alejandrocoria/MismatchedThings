@@ -27,12 +27,12 @@ public final class JustDireCooldownHudMixinPlugin implements IMixinConfigPlugin,
                 extensions.add(this);
                 available = true;
             } else {
-                HelmetsContent.LOG.warn("Just Dire Things cooldown overlay shape is unsupported; Stupefy HUD disabled");
+                HelmetsContent.LOG.warn("Just Dire Things cooldown overlay shape is unsupported; mixed helmet HUD disabled");
             }
         } catch (ClassNotFoundException absent) {
             // The optional native client overlay is absent.
         } catch (Exception | LinkageError failure) {
-            HelmetsContent.LOG.warn("Could not inspect the Just Dire Things cooldown overlay; Stupefy HUD disabled", failure);
+            HelmetsContent.LOG.warn("Could not inspect the Just Dire Things cooldown overlay; mixed helmet HUD disabled", failure);
         }
     }
 
@@ -44,7 +44,7 @@ public final class JustDireCooldownHudMixinPlugin implements IMixinConfigPlugin,
     @Override
     public void export(MixinEnvironment environment, String name, boolean force, ClassNode node) {
         if (node.name.equals(JustDireCooldownHudShape.HUD) && !JustDireCooldownHudShape.publish(node)) {
-            HelmetsContent.LOG.warn("Just Dire Things transformed cooldown overlay is unsupported; Stupefy HUD disabled");
+            HelmetsContent.LOG.warn("Just Dire Things transformed cooldown overlay is unsupported; mixed helmet HUD disabled");
         }
     }
 

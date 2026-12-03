@@ -38,6 +38,7 @@ public final class JustDireDebuffRemover {
     private static final ThreadLocal<Cast> CAST = new ThreadLocal<>();
     private static final AtomicBoolean CLOCK_WARNED = new AtomicBoolean();
     private static final AtomicBoolean API_WARNED = new AtomicBoolean();
+    private static final AtomicBoolean HUD_WARNED = new AtomicBoolean();
     private static volatile @Nullable Api api;
     private static volatile boolean actionReady;
 
@@ -234,6 +235,23 @@ public final class JustDireDebuffRemover {
             warnClock();
         } catch (Throwable failure) {
             report(failure);
+        }
+    }
+
+    static JustDireHelmetCooldownHud.@Nullable Entry hudClock(ItemStack root, Item item) {
+        var binding = api;
+        if (binding == null || item != binding.provider || !root.has(binding.clocks.type()) || !root.getOrDefault(binding.installed, false)) {
+            return null;
+        }
+        try {
+            var clock = read(binding, root);
+            return clock == null ? null : binding.clocks.display(clock, ABILITY, binding.waitTicks);
+        } catch (RuntimeException | LinkageError failure) {
+            if (!(failure instanceof IllegalArgumentException invalid && invalid.getCause() == null)
+                    && HUD_WARNED.compareAndSet(false, true)) {
+                HelmetsContent.LOG.warn("Could not project a mixed helmet Debuff Remover cooldown", failure);
+            }
+            return null;
         }
     }
 
