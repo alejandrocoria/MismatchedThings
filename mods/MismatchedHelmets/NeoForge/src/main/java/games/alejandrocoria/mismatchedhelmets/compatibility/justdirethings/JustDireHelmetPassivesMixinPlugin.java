@@ -1,0 +1,209 @@
+package games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings;
+
+import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
+import org.objectweb.asm.Handle;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.spongepowered.asm.mixin.MixinEnvironment;
+import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
+import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
+import org.spongepowered.asm.mixin.transformer.IMixinTransformer;
+import org.spongepowered.asm.mixin.transformer.ext.Extensions;
+import org.spongepowered.asm.mixin.transformer.ext.IExtension;
+import org.spongepowered.asm.mixin.transformer.ext.ITargetClassContext;
+import org.spongepowered.asm.service.MixinService;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** Each effect keeps its own narrow native seam and transformed readiness. */
+public final class JustDireHelmetPassivesMixinPlugin implements IMixinConfigPlugin, IExtension {
+    private static final String TARGETS = "com/direwolf20/justdirethings/common/events/LivingEntityEvents";
+    private static final String ABILITIES = "com/direwolf20/justdirethings/common/items/interfaces/AbilityMethods";
+    private static final String LIGHTMAP = "net/minecraft/client/renderer/LightmapRenderStateExtractor";
+    private static final String INTERFACES = "com/direwolf20/justdirethings/common/items/interfaces/";
+    private static final String PLAYER = "net/minecraft/world/entity/player/Player";
+    private static final String SLOT = "net/minecraft/world/entity/EquipmentSlot";
+    private static final String STACK = "Lnet/minecraft/world/item/ItemStack;";
+    private static final String LIGHTMAP_STATE = "net/minecraft/client/renderer/state/LightmapRenderState";
+    private final Set<String> admitted = ConcurrentHashMap.newKeySet();
+    private boolean observing;
+
+    @Override
+    public void onLoad(String mixinPackage) {
+        var transformer = MixinEnvironment.getCurrentEnvironment().getActiveTransformer();
+        if (transformer instanceof IMixinTransformer mixin && mixin.getExtensions() instanceof Extensions extensions) {
+            extensions.add(this);
+            observing = true;
+        }
+    }
+
+    @Override
+    public boolean shouldApplyMixin(String target, String mixin) {
+        if (!observing) {
+            missing(target);
+            return false;
+        }
+        try {
+            var node = MixinService.getService().getBytecodeProvider().getClassNode(target);
+            var method = consumer(node);
+            boolean proven = method != null && switch (node.name) {
+                case TARGETS -> mindFogEntry(method);
+                case ABILITIES -> waterEntry(method);
+                case LIGHTMAP -> lightmapEntry(node, method);
+                default -> false;
+            };
+            if (proven) {
+                admitted.add(node.name);
+            } else {
+                missing(target);
+            }
+            return proven;
+        } catch (Exception | LinkageError failure) {
+            missing(target);
+            return false;
+        }
+    }
+
+    private static MethodNode consumer(ClassNode node) {
+        var method = switch (node.name) {
+            case TARGETS -> method(node, "changeTargets", "(Lnet/neoforged/neoforge/event/entity/living/LivingChangeTargetEvent;)V");
+            case ABILITIES -> method(node, "waterBreathing", "(Lnet/minecraft/world/level/Level;L" + PLAYER + ";" + STACK + ")Z");
+            case LIGHTMAP -> method(node, "extract", "(L" + LIGHTMAP_STATE + ";F)V");
+            default -> null;
+        };
+        int expected = node.name.equals(LIGHTMAP) ? 0 : Opcodes.ACC_STATIC;
+        return method != null && (method.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) == expected ? method : null;
+    }
+
+    private static MethodNode method(ClassNode node, String name, String descriptor) {
+        return node.methods.stream().filter(method -> method.name.equals(name) && method.desc.equals(descriptor)).findFirst().orElse(null);
+    }
+
+    private static boolean mindFogEntry(MethodNode method) {
+        int reads = 0;
+        boolean head = false;
+        boolean ability = false;
+        for (var instruction : method.instructions) {
+            if (instruction instanceof FieldInsnNode field && instruction.getOpcode() == Opcodes.GETSTATIC
+                    && field.owner.equals(INTERFACES + "Ability") && field.name.equals("MINDFOG")) {
+                ability = true;
+            }
+            if (instruction instanceof MethodInsnNode call && call.owner.equals(PLAYER) && call.name.equals("getItemBySlot")
+                    && call.desc.equals("(L" + SLOT + ";)" + STACK)) {
+                reads++;
+                var previous = instruction.getPrevious();
+                while (previous != null && previous.getOpcode() < 0) {
+                    previous = previous.getPrevious();
+                }
+                head = previous instanceof FieldInsnNode field && field.owner.equals(SLOT) && field.name.equals("HEAD");
+            }
+        }
+        return reads == 1 && head && ability;
+    }
+
+    private static boolean waterEntry(MethodNode method) {
+        int payments = 0;
+        boolean air = false;
+        boolean sound = false;
+        for (var instruction : method.instructions) {
+            if (instruction instanceof MethodInsnNode call) {
+                if (call.owner.equals(INTERFACES + "Helpers") && call.name.equals("damageTool")
+                        && call.desc.equals("(" + STACK + "Lnet/minecraft/world/entity/LivingEntity;L" + INTERFACES + "Ability;)V")) {
+                    payments++;
+                }
+                air |= call.owner.equals(PLAYER) && call.name.equals("setAirSupply") && call.desc.equals("(I)V");
+                sound |= call.owner.equals(INTERFACES + "Helpers") && call.name.equals("playSoundToAll");
+            }
+        }
+        return payments == 1 && air && sound;
+    }
+
+    private static boolean lightmapEntry(ClassNode node, MethodNode method) {
+        if (node.fields.stream().noneMatch(field -> field.name.equals("minecraft") && field.desc.equals("Lnet/minecraft/client/Minecraft;")
+                && (field.access & (Opcodes.ACC_FINAL | Opcodes.ACC_STATIC)) == Opcodes.ACC_FINAL)) {
+            return false;
+        }
+
+        boolean intensity = false;
+        boolean nightVision = false;
+        for (var instruction : method.instructions) {
+            if (instruction instanceof FieldInsnNode field) {
+                intensity |= field.owner.equals(LIGHTMAP_STATE) && field.name.equals("nightVisionEffectIntensity")
+                        && field.desc.equals("F") && field.getOpcode() == Opcodes.PUTFIELD;
+                nightVision |= field.owner.equals("net/minecraft/world/effect/MobEffects") && field.name.equals("NIGHT_VISION")
+                        && field.getOpcode() == Opcodes.GETSTATIC;
+            }
+        }
+        return intensity && nightVision;
+    }
+
+    @Override
+    public void export(MixinEnvironment environment, String name, boolean force, ClassNode node) {
+        if (!admitted.contains(node.name)) {
+            return;
+        }
+        var consumer = consumer(node);
+        String hook = switch (node.name) {
+            case TARGETS -> "mismatchedhelmets$mindFogHead";
+            case ABILITIES -> "mismatchedhelmets$waterBreathingPayment";
+            case LIGHTMAP -> "mismatchedhelmets$nightVisionLightmap";
+            default -> throw new IllegalStateException("Unknown Just Dire Things helmet target " + node.name);
+        };
+        boolean ready = reaches(node, consumer, hook, new HashSet<>());
+        switch (node.name) {
+            case TARGETS -> JustDireHelmetPassives.targetReady(ready);
+            case ABILITIES -> JustDireHelmetPassives.waterReady(ready);
+            case LIGHTMAP -> JustDireHelmetPassives.lightmapReady(ready);
+            default -> {
+            }
+        }
+        if (!ready) {
+            missing(node.name);
+        }
+    }
+
+    private static boolean reaches(ClassNode node, MethodNode method, String handler, Set<String> visited) {
+        if (method == null || !visited.add(method.name + method.desc)) {
+            return false;
+        }
+        if (method.name.contains(handler)) {
+            return true;
+        }
+        for (var instruction : method.instructions) {
+            if (instruction instanceof MethodInsnNode call && call.owner.equals(node.name)
+                    && reaches(node, method(node, call.name, call.desc), handler, visited)) {
+                return true;
+            }
+            if (instruction instanceof InvokeDynamicInsnNode dynamic
+                    && dynamic.desc.endsWith(")Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;")) {
+                for (var argument : dynamic.bsmArgs) {
+                    if (argument instanceof Handle handle && handle.getOwner().equals(node.name)
+                            && reaches(node, method(node, handle.getName(), handle.getDesc()), handler, visited)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void missing(String target) {
+        HelmetsContent.LOG.warn("Just Dire Things mixed helmet effect skipped for {} due to an incompatible native seam", target);
+    }
+
+    @Override public boolean checkActive(MixinEnvironment environment) { return observing; }
+    @Override public void preApply(ITargetClassContext context) {}
+    @Override public void postApply(ITargetClassContext context) {}
+    @Override public String getRefMapperConfig() { return null; }
+    @Override public void acceptTargets(Set<String> mine, Set<String> others) {}
+    @Override public List<String> getMixins() { return null; }
+    @Override public void preApply(String target, ClassNode node, String mixin, IMixinInfo info) {}
+    @Override public void postApply(String target, ClassNode node, String mixin, IMixinInfo info) {}
+}

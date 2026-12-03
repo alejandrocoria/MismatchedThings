@@ -7,6 +7,7 @@ import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
 import games.alejandrocoria.mismatchedhelmets.data.MixedHelmetData;
 import games.alejandrocoria.mismatchedhelmets.interaction.HelmetSmithing;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -198,6 +199,44 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
     static int tier(Item item) {
         var api = binding;
         return api != null && api.tiers.containsKey(item) ? HELMETS.indexOf(BuiltInRegistries.ITEM.getKey(item).getPath()) : -1;
+    }
+
+    /** Only the requested ability is projected. The view never owns live stack state. */
+    static ItemStack passiveView(ItemStack root, String name) {
+        var api = binding;
+        var data = api == null ? null : MixedHelmetStructure.validData(root).orElse(null);
+        if (data == null || !root.getOrDefault(api.upgrades.get(name), false)) {
+            return ItemStack.EMPTY;
+        }
+
+        Item donor = null;
+        int bestTier = -1;
+        for (var source : List.of(data.left().source(), data.right().source())) {
+            int rank = tier(source.getItem());
+            if (rank > bestTier && supports(api, source, name)) {
+                donor = source.getItem();
+                bestTier = rank;
+            }
+        }
+        if (donor == null) {
+            return ItemStack.EMPTY;
+        }
+
+        var view = new ItemStack(donor);
+        if (api.energy.capacities().containsKey(donor)) {
+            var energy = JustDireHelmetEnergy.access(root);
+            if (energy == null) {
+                return ItemStack.EMPTY;
+            }
+            view.set(api.energy.charge(), energy.getAmountAsInt());
+        }
+        view.set(api.upgrades.get(name), true);
+        preserve(root, view, registeredComponent("tool_enabled"));
+        preserve(root, view, registeredComponent(name + "_toggle"));
+        preserve(root, view, DataComponents.MAX_DAMAGE);
+        preserve(root, view, DataComponents.DAMAGE);
+        preserve(root, view, DataComponents.ENCHANTMENTS);
+        return view;
     }
 
     private static boolean isNativeHelmet(ItemStack source) {

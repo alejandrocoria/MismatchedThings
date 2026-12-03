@@ -18,6 +18,10 @@ import org.jspecify.annotations.Nullable;
 import java.util.Map;
 
 record JustDireHelmetEnergy(DataComponentType<Integer> charge, Map<Item, Integer> capacities) {
+    static @Nullable EnergyHandler access(ItemStack stack) {
+        return ItemAccess.forStack(stack).getCapability(Capabilities.Energy.ITEM);
+    }
+
     void register(RegisterCapabilitiesEvent event) {
         event.registerItem(Capabilities.Energy.ITEM, (stack, access) -> {
             var handler = new LiveHandler(access);

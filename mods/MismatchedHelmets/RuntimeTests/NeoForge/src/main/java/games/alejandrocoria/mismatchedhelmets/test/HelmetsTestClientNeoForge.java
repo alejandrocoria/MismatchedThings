@@ -20,6 +20,13 @@ final class HelmetsTestClientNeoForge {
     static void register() {
         if (Boolean.getBoolean("helmets.test.jdtSettings")) {
             NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> JustDireSettingsClientChecks.tick(Minecraft.getInstance()));
+        } else if (Boolean.getBoolean("helmets.test.jdtPassives")) {
+            NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
+                var client = Minecraft.getInstance();
+                if (!confirmExperimentalWorld(client)) {
+                    JustDirePassivesClientChecks.tick(client);
+                }
+            });
         } else if (Boolean.getBoolean("helmets.test.equipped")) {
             boolean allTheModium = Boolean.getBoolean("helmets.test.allthemodium");
             boolean aquaculture = Boolean.getBoolean("helmets.test.aquaculture");

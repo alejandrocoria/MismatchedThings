@@ -229,6 +229,16 @@ through their own controls. Find `settings.ok` in `jdt-settings` or
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runJdtSettingsClient '-PhelmetsJustDireThings=true' '-PhelmetsJdtSettingsSiblings=true'
 ```
 
+The JDT structure server also compares real target acquisition and equipped
+Water Breathing ticks with native helmets. The passive client exercises the
+lightmap at the 25 FE threshold and checks vanilla potions, mixed Phase
+Leggings and mixed Neptunium Helmets. It writes `passives.ok` under
+`NeoForge/build/run/<loader-version>/jdt-passives/`.
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runJdtPassivesClient '-PhelmetsJustDireThings=true' '-PhelmetsAquaculture=true'
+```
+
 ## Missing-source recovery
 
 ```powershell

@@ -1,0 +1,67 @@
+import java.nio.file.Files
+import java.time.Duration
+
+def settingsSiblings = providers.gradleProperty('helmetsJdtSettingsSiblings').map { it.toBoolean() }.getOrElse(false)
+['settings', 'passives'].each { check ->
+    def passives = check == 'passives'
+    def withSiblings = passives || settingsSiblings
+    def products = (withSiblings ? ['MismatchedHelmets', 'MismatchedBoots', 'MismatchedLeggings'] : ['MismatchedHelmets']).collect {
+        def product = project(":${it}:NeoForge")
+        evaluationDependsOn(product.path)
+        product
+    }
+    def archives = products.collect { it.tasks.named('jar').flatMap { task -> task.archiveFile } }
+    def name = "Jdt${check.capitalize()}Client"
+    def profile = "jdt-${check}" + (!passives && withSiblings ? '-siblings' : '')
+    def directory = layout.buildDirectory.dir("run/${neoforge_version}/${profile}").get().asFile
+    def report = new File(directory, "${check}.ok")
+    def prepare = tasks.register("prepare${name}") {
+        dependsOn 'runStructureServer', products.collect { it.tasks.named('assemble') }
+        doLast {
+            if (!helmetsJustDireThings || (passives && !helmetsAquaculture)) {
+                throw new GradleException(passives ? 'JDT passives requires helmetsJustDireThings and helmetsAquaculture'
+                        : 'JDT settings requires helmetsJustDireThings')
+            }
+            def mods = new File(directory, 'mods')
+            mods.mkdirs()
+            def selected = archives.collect { it.get().asFile } + helmetsCompatibilityArtifacts('client')
+            if (mods.listFiles().any { existing -> !selected.any { it.name == existing.name } }) {
+                throw new GradleException("Unexpected content in the JDT ${check} mods directory: ${mods}")
+            }
+            copy {
+                from selected
+                into mods
+            }
+            copy {
+                from structureRun.dir('world')
+                exclude 'session.lock'
+                into new File(directory, "saves/${check}")
+            }
+            new File(directory, 'config').mkdirs()
+            new File(directory, 'config/fml.toml').text = 'earlyWindowControl = false\n'
+            new File(directory, 'options.txt').text = 'soundCategory_master:0.0\nnarrator:0\npauseOnLostFocus:false\n'
+            Files.deleteIfExists(report.toPath())
+        }
+    }
+
+    neoForge.runs.create("jdt${check.capitalize()}Client") {
+        client()
+        disableIdeRun()
+        gameDirectory = directory
+        systemProperty("helmets.test.jdt${check.capitalize()}", 'true')
+        systemProperty('helmets.test.jdtSettingsSiblings', withSiblings.toString())
+        programArguments.addAll('--quickPlaySingleplayer', check)
+        jvmArgument('-Xmx1G')
+    }
+
+    tasks.named("run${name}") {
+        group = 'verification'
+        dependsOn prepare
+        timeout = Duration.ofMinutes(4)
+        doLast {
+            if (!report.isFile()) {
+                throw new GradleException("Helmets JDT ${check} check failed. See ${directory}/logs/latest.log")
+            }
+        }
+    }
+}
