@@ -2,7 +2,7 @@ package games.alejandrocoria.mismatchedhelmets.mixin.compatibility.justdirething
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireDebuffRemover;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHelmetAction;
 import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.LivingEntity;
@@ -22,7 +22,7 @@ abstract class JustDireDebuffRemoverMixin {
             require = 0, allow = 1)
     private static void mismatchedhelmets$debuffWait(ItemStack view, @Coerce Object ability, int ticks, boolean active, Operation<Void> original) {
         original.call(view, ability, ticks, active);
-        JustDireDebuffRemover.publishWait(view, ability);
+        JustDireHelmetAction.publishWait(view, ability);
     }
 
     @WrapOperation(method = "debuffRemover", at = @At(value = "INVOKE",
@@ -30,14 +30,14 @@ abstract class JustDireDebuffRemoverMixin {
             require = 0, allow = 1)
     private static boolean mismatchedhelmets$debuffRemove(Player player, Holder<MobEffect> effect, Operation<Boolean> original,
                                                            Level level, Player caster, ItemStack view) {
-        return JustDireDebuffRemover.permitsRemoval(view, player) && original.call(player, effect);
+        return JustDireHelmetAction.permitsApplication(view, player) && original.call(player, effect);
     }
 
     @WrapOperation(method = "debuffRemover", at = @At(value = "INVOKE",
             target = "Lcom/direwolf20/justdirethings/common/items/interfaces/Helpers;damageTool(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/LivingEntity;Lcom/direwolf20/justdirethings/common/items/interfaces/Ability;)V"),
             require = 0, allow = 1)
     private static void mismatchedhelmets$debuffDebit(ItemStack view, LivingEntity wearer, @Coerce Object ability, Operation<Void> original) {
-        if (!JustDireDebuffRemover.suppressNativeDebit(view, wearer, ability)) {
+        if (!JustDireHelmetAction.suppressNativeDebit(view, wearer, ability)) {
             original.call(view, wearer, ability);
         }
     }

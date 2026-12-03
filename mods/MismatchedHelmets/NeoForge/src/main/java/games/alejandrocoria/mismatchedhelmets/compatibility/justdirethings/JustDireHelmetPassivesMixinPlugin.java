@@ -33,13 +33,14 @@ public final class JustDireHelmetPassivesMixinPlugin implements IMixinConfigPlug
     private static final String LIGHTMAP = "net/minecraft/client/renderer/LightmapRenderStateExtractor";
     private static final String INTERFACES = "com/direwolf20/justdirethings/common/items/interfaces/";
     private static final String PLAYER = "net/minecraft/world/entity/player/Player";
+    private static final String MOB = "net/minecraft/world/entity/Mob";
     private static final String SLOT = "net/minecraft/world/entity/EquipmentSlot";
     private static final String STACK = "Lnet/minecraft/world/item/ItemStack;";
     private static final String ABILITY = "L" + INTERFACES + "Ability;";
     private static final String LIGHTMAP_STATE = "net/minecraft/client/renderer/state/LightmapRenderState";
     private final Set<String> admitted = ConcurrentHashMap.newKeySet();
+    private final Set<ActionSeam> admittedActions = ConcurrentHashMap.newKeySet();
     private boolean observing;
-    private boolean debuffAdmitted;
 
     @Override
     public void onLoad(String mixinPackage) {
@@ -52,19 +53,21 @@ public final class JustDireHelmetPassivesMixinPlugin implements IMixinConfigPlug
 
     @Override
     public boolean shouldApplyMixin(String target, String mixin) {
-        boolean debuff = mixin.endsWith(".JustDireDebuffRemoverMixin");
+        var action = helmetAction(mixin);
         if (!observing) {
-            missing(debuff ? "Debuff Remover" : target);
+            missing(action == null ? target : action.label);
             return false;
         }
         try {
             var node = MixinService.getService().getBytecodeProvider().getClassNode(target);
-            if (debuff) {
-                debuffAdmitted = node.name.equals(ABILITIES) && debuffEntry(node, false);
-                if (!debuffAdmitted) {
-                    missing("Debuff Remover");
+            if (action != null) {
+                boolean proven = node.name.equals(ABILITIES) && actionEntry(node, action, false);
+                if (proven) {
+                    admittedActions.add(action);
+                } else {
+                    missing(action.label);
                 }
-                return debuffAdmitted;
+                return proven;
             }
             var method = consumer(node);
             boolean proven = method != null && switch (node.name) {
@@ -80,9 +83,16 @@ public final class JustDireHelmetPassivesMixinPlugin implements IMixinConfigPlug
             }
             return proven;
         } catch (Exception | LinkageError failure) {
-            missing(debuff ? "Debuff Remover" : target);
+            missing(action == null ? target : action.label);
             return false;
         }
+    }
+
+    private static ActionSeam helmetAction(String mixin) {
+        if (mixin.endsWith(".JustDireDebuffRemoverMixin")) {
+            return ActionSeam.DEBUFF_REMOVER;
+        }
+        return mixin.endsWith(".JustDireNoAiMixin") ? ActionSeam.NO_AI : null;
     }
 
     private static MethodNode consumer(ClassNode node) {
@@ -139,9 +149,11 @@ public final class JustDireHelmetPassivesMixinPlugin implements IMixinConfigPlug
         return payments == 1 && air && sound;
     }
 
-    private static boolean debuffEntry(ClassNode node, boolean transformed) {
+    private static boolean actionEntry(ClassNode node, ActionSeam action, boolean transformed) {
+        boolean noAi = action == ActionSeam.NO_AI;
+        String hook = noAi ? "mismatchedhelmets$noAi" : "mismatchedhelmets$debuff";
         String tool = INTERFACES + "ToggleableTool";
-        var nativeAction = method(node, "debuffRemover", "(Lnet/minecraft/world/level/Level;L" + PLAYER + ";" + STACK + ")Z");
+        var nativeAction = method(node, action.nativeMethod, "(Lnet/minecraft/world/level/Level;L" + PLAYER + ";" + STACK + ")Z");
         if (nativeAction == null || (nativeAction.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE))
                 != Opcodes.ACC_STATIC) {
             return false;
@@ -149,50 +161,62 @@ public final class JustDireHelmetPassivesMixinPlugin implements IMixinConfigPlug
 
         var gates = new ArrayList<JumpInsnNode>();
         var waits = new ArrayList<AbstractInsnNode>();
-        var removals = new ArrayList<AbstractInsnNode>();
+        var effects = new ArrayList<AbstractInsnNode>();
         var debits = new ArrayList<AbstractInsnNode>();
+        JumpInsnNode paidGate = null;
         for (var instruction : nativeAction.instructions) {
             if (call(instruction, tool, "canUseAbilityAndDurability", "(" + STACK + ABILITY + ")Z")) {
                 var input = previousCode(instruction);
-                if (!(input instanceof FieldInsnNode field) || !ability(field, "DEBUFFREMOVER")
+                if (!(input instanceof FieldInsnNode field) || !ability(field, action.nativeField)
                         || !(previousCode(input) instanceof VarInsnNode stack) || stack.getOpcode() != Opcodes.ALOAD || stack.var != 2
                         || !(nextCode(instruction) instanceof JumpInsnNode skip) || skip.getOpcode() != Opcodes.IFEQ) {
                     return false;
                 }
                 gates.add(skip);
             }
-            if (debuffCall(node, instruction, transformed, "mismatchedhelmets$debuffWait", tool, "addCooldown", "(" + STACK + ABILITY + "IZ)V")) {
+            if (noAi && transformed && reachesHook(node, instruction, hook + "Candidate")) {
+                if (paidGate != null || !(nextCode(instruction) instanceof JumpInsnNode skip) || skip.getOpcode() != Opcodes.IFEQ) {
+                    return false;
+                }
+                paidGate = skip;
+                gates.add(skip);
+            }
+            if (actionCall(node, instruction, transformed, hook + "Wait", tool, "addCooldown", "(" + STACK + ABILITY + "IZ)V")) {
                 waits.add(instruction);
             }
-            if (debuffCall(node, instruction, transformed, "mismatchedhelmets$debuffRemove", PLAYER, "removeEffect", "(Lnet/minecraft/core/Holder;)Z")) {
-                removals.add(instruction);
+            boolean applies = noAi ? call(instruction, MOB, "setNoAi", "(Z)V")
+                    : actionCall(node, instruction, transformed, hook + "Remove", PLAYER, "removeEffect", "(Lnet/minecraft/core/Holder;)Z");
+            if (applies) {
+                effects.add(instruction);
             }
-            if (debuffCall(node, instruction, transformed, "mismatchedhelmets$debuffDebit", INTERFACES + "Helpers", "damageTool",
+            if (actionCall(node, instruction, transformed, hook + "Debit", INTERFACES + "Helpers", "damageTool",
                     "(" + STACK + "Lnet/minecraft/world/entity/LivingEntity;" + ABILITY + ")V")) {
                 debits.add(instruction);
             }
         }
-        if (gates.size() != 2 || waits.size() != 1 || removals.size() != 1 || debits.size() != 1) {
+        if (gates.size() != 2 || waits.size() != 1 || effects.size() != 1 || debits.size() != 1
+                || noAi && transformed && paidGate != gates.getLast()) {
             return false;
         }
 
-        // Admission precedes the clock. The loop's failed check must bypass both removal and payment.
+        // Admission precedes the clock. The loop's failed check must bypass both the effect and payment.
         var instructions = nativeAction.instructions;
         int wait = instructions.indexOf(waits.getFirst());
-        int removal = instructions.indexOf(removals.getFirst());
+        int effect = instructions.indexOf(effects.getFirst());
         int debit = instructions.indexOf(debits.getFirst());
-        var removalResult = nextCode(removals.getFirst());
+        var effectOperand = noAi ? previousCode(effects.getFirst()) : nextCode(effects.getFirst());
         return instructions.indexOf(gates.getFirst()) < wait && wait < instructions.indexOf(gates.getLast())
-                && instructions.indexOf(gates.getLast()) < removal && removal < debit
+                && instructions.indexOf(gates.getLast()) < effect && effect < debit
                 && debit < instructions.indexOf(gates.getLast().label) && debit < instructions.indexOf(gates.getFirst().label)
-                && removalResult != null && removalResult.getOpcode() == Opcodes.POP;
+                && effectOperand != null && effectOperand.getOpcode() == (noAi ? Opcodes.ICONST_1 : Opcodes.POP);
     }
 
-    private static boolean debuffCall(ClassNode node, AbstractInsnNode instruction, boolean transformed, String hook,
+    private static boolean actionCall(ClassNode node, AbstractInsnNode instruction, boolean transformed, String hook,
                                       String owner, String name, String descriptor) {
-        if (!transformed) {
-            return call(instruction, owner, name, descriptor);
-        }
+        return transformed ? reachesHook(node, instruction, hook) : call(instruction, owner, name, descriptor);
+    }
+
+    private static boolean reachesHook(ClassNode node, AbstractInsnNode instruction, String hook) {
         return instruction instanceof MethodInsnNode invocation && invocation.owner.equals(node.name)
                 && reaches(node, method(node, invocation.name, invocation.desc), hook, new HashSet<>());
     }
@@ -287,11 +311,16 @@ public final class JustDireHelmetPassivesMixinPlugin implements IMixinConfigPlug
 
     @Override
     public void export(MixinEnvironment environment, String name, boolean force, ClassNode node) {
-        if (node.name.equals(ABILITIES) && debuffAdmitted) {
-            boolean ready = debuffEntry(node, true);
-            JustDireDebuffRemover.actionReady(ready);
-            if (!ready) {
-                missing("Debuff Remover");
+        if (node.name.equals(ABILITIES)) {
+            for (var action : admittedActions) {
+                boolean ready = actionEntry(node, action, true);
+                switch (action) {
+                    case DEBUFF_REMOVER -> JustDireHelmetAction.DEBUFF_REMOVER.actionReady(ready);
+                    case NO_AI -> JustDireHelmetAction.NO_AI.actionReady(ready);
+                }
+                if (!ready) {
+                    missing(action.label);
+                }
             }
         }
         if (!admitted.contains(node.name)) {
@@ -351,6 +380,22 @@ public final class JustDireHelmetPassivesMixinPlugin implements IMixinConfigPlug
 
     private static void missing(String target) {
         HelmetsContent.LOG.warn("Just Dire Things mixed helmet effect skipped for {} due to an incompatible native seam", target);
+    }
+
+    // Keep mixin admission free of gameplay classes while other mixins are still being registered.
+    private enum ActionSeam {
+        DEBUFF_REMOVER("debuffRemover", "DEBUFFREMOVER", "Debuff Remover"),
+        NO_AI("noAI", "NOAI", "No AI");
+
+        private final String nativeMethod;
+        private final String nativeField;
+        private final String label;
+
+        ActionSeam(String nativeMethod, String nativeField, String label) {
+            this.nativeMethod = nativeMethod;
+            this.nativeField = nativeField;
+            this.label = label;
+        }
     }
 
     @Override public boolean checkActive(MixinEnvironment environment) { return observing; }

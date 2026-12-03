@@ -5,7 +5,7 @@ import com.direwolf20.justdirethings.common.items.interfaces.Ability;
 import com.direwolf20.justdirethings.common.items.interfaces.AbilityMethods;
 import com.direwolf20.justdirethings.common.items.interfaces.ToggleableTool;
 import com.direwolf20.justdirethings.common.items.interfaces.ToolRecords.AbilityCooldown;
-import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireDebuffRemover;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHelmetAction;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireInputNetwork;
 import games.alejandrocoria.mismatchedhelmets.composition.MixedHelmetFactory;
 import games.alejandrocoria.mismatchedhelmets.composition.MixedHelmetRecomposer;
@@ -81,7 +81,7 @@ public final class JustDireDebuffRemoverChecks {
             var before = MixedHelmetStructure.validData(root).orElse(null);
             var sounds = sounds(() -> {
                 if (mixed) {
-                    require(JustDireDebuffRemover.activate(player, HEAD, root) == (charge >= 50_000), "Unexpected mixed Debuff Remover admission");
+                    require(JustDireHelmetAction.DEBUFF_REMOVER.activate(player, HEAD, root) == (charge >= 50_000), "Unexpected mixed Debuff Remover admission");
                 } else {
                     AbilityMethods.debuffRemover(player.level(), player, root);
                 }
@@ -101,7 +101,7 @@ public final class JustDireDebuffRemoverChecks {
                         "Debuff Remover mutated a source snapshot");
                 if (charge >= 50_000) {
                     setCharge(root, 150_000);
-                    require(!JustDireDebuffRemover.activate(player, HEAD, root) && charge(root) == 150_000, "A waiting cast could pay again");
+                    require(!JustDireHelmetAction.DEBUFF_REMOVER.activate(player, HEAD, root) && charge(root) == 150_000, "A waiting cast could pay again");
                 }
             }
         }
@@ -114,7 +114,7 @@ public final class JustDireDebuffRemoverChecks {
             if (event.getEntity() == player && event.getEffect().equals(order.getFirst())) {
                 require(charge(root) == 100_000 && ToggleableTool.getCooldown(root, DEBUFF, false) == 400,
                         "The effect callback saw an unpaid attempt or an unpublished clock");
-                require(!JustDireDebuffRemover.activate(player, HEAD, root), "A removal listener re-entered the active cast");
+                require(!JustDireHelmetAction.DEBUFF_REMOVER.activate(player, HEAD, root), "A removal listener re-entered the active cast");
                 player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
                 player.getInventory().setItem(6, root);
                 event.setCanceled(true);
@@ -122,7 +122,7 @@ public final class JustDireDebuffRemoverChecks {
         };
         NeoForge.EVENT_BUS.addListener(move);
         try {
-            require(JustDireDebuffRemover.activate(player, HEAD, root) && charge(root) == 100_000
+            require(JustDireHelmetAction.DEBUFF_REMOVER.activate(player, HEAD, root) && charge(root) == 100_000
                             && order.stream().allMatch(player::hasEffect) && player.getInventory().getItem(6) == root,
                     "A canceled removal went unpaid or a moved root paid again");
         } finally {
@@ -135,7 +135,7 @@ public final class JustDireDebuffRemoverChecks {
         int[] calls = {0};
         extract = amount -> ++calls[0] == 2 ? amount - 1 : amount;
         try {
-            require(JustDireDebuffRemover.activate(player, HEAD, interrupted) && charge(interrupted) == 100_000
+            require(JustDireHelmetAction.DEBUFF_REMOVER.activate(player, HEAD, interrupted) && charge(interrupted) == 100_000
                             && !player.hasEffect(retryOrder.getFirst()) && retryOrder.subList(1, 3).stream().allMatch(player::hasEffect)
                             && calls[0] == 2, "A short debit applied a free effect or allowed a later attempt");
         } finally {
@@ -189,8 +189,8 @@ public final class JustDireDebuffRemoverChecks {
         root.set(JustDireDataComponents.ABILITY_COOLDOWNS, malformed);
         setCharge(root, 100_000);
         ToggleableTool.setSetting(root, DEBUFF.getName(), true);
-        JustDireDebuffRemover.tick(root, player, EquipmentSlot.HEAD);
-        require(!JustDireDebuffRemover.activate(player, HEAD, root) && charge(root) == 100_000
+        JustDireHelmetAction.tick(root, player, EquipmentSlot.HEAD);
+        require(!JustDireHelmetAction.DEBUFF_REMOVER.activate(player, HEAD, root) && charge(root) == 100_000
                         && malformed.equals(root.get(JustDireDataComponents.ABILITY_COOLDOWNS)), "An invalid live clock changed or cast");
         first.set(JustDireDataComponents.ABILITY_COOLDOWNS, malformed);
         try {

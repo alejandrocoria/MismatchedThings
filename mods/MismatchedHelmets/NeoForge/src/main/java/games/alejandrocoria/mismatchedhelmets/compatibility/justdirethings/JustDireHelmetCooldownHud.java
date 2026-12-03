@@ -23,7 +23,7 @@ public final class JustDireHelmetCooldownHud {
         }
 
         var stupefy = JustDireStupefy.hudClock(root, item);
-        var debuffRemover = JustDireDebuffRemover.hudClock(root, item);
+        var debuffRemover = JustDireHelmetAction.DEBUFF_REMOVER.hudClock(root, item);
         if (stupefy == null && debuffRemover == null) {
             return root;
         }

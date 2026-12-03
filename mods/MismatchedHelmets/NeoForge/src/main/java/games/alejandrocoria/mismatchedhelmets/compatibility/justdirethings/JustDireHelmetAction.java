@@ -29,50 +29,66 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public final class JustDireDebuffRemover {
-    private static final String INTERFACES = "com.direwolf20.justdirethings.common.items.interfaces.";
-    static final String ABILITY = "debuffremover";
-    private static final ThreadLocal<Cast> CAST = new ThreadLocal<>();
-    private static final AtomicBoolean CLOCK_WARNED = new AtomicBoolean();
-    private static final AtomicBoolean API_WARNED = new AtomicBoolean();
-    private static final AtomicBoolean HUD_WARNED = new AtomicBoolean();
-    private static volatile @Nullable Api api;
-    private static volatile boolean actionReady;
+public enum JustDireHelmetAction {
+    DEBUFF_REMOVER(JustDireHelmetAction.DEBUFF_REMOVER_ID, "debuffRemover", "Debuff Remover"),
+    NO_AI(JustDireHelmetAction.NO_AI_ID, "noAI", "No AI");
 
-    private JustDireDebuffRemover() {
+    static final String DEBUFF_REMOVER_ID = "debuffremover";
+    static final String NO_AI_ID = "noai";
+    private static final String INTERFACES = "com.direwolf20.justdirethings.common.items.interfaces.";
+    private static final ThreadLocal<Cast> CAST = new ThreadLocal<>();
+    private final String id;
+    private final String nativeMethod;
+    private final String label;
+    private final AtomicBoolean clockWarned = new AtomicBoolean();
+    private final AtomicBoolean apiWarned = new AtomicBoolean();
+    private final AtomicBoolean hudWarned = new AtomicBoolean();
+    private volatile @Nullable Api api;
+    private volatile boolean actionReady;
+
+    JustDireHelmetAction(String id, String nativeMethod, String label) {
+        this.id = id;
+        this.nativeMethod = nativeMethod;
+        this.label = label;
     }
 
     public static void initialize(IEventBus bus) {
         if (ModList.get().isLoaded("justdirethings")) {
-            bus.addListener((RegisterCapabilitiesEvent event) -> bind());
+            bus.addListener((RegisterCapabilitiesEvent event) -> {
+                DEBUFF_REMOVER.bind();
+                NO_AI.bind();
+            });
         }
     }
 
-    private static void bind() {
+    private void bind() {
         try {
             var lookup = MethodHandles.publicLookup();
             var abilities = Class.forName(INTERFACES + "Ability");
             var tool = Class.forName(INTERFACES + "ToggleableTool");
             var provider = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("justdirethings", "eclipsealloy_helmet"));
-            var ability = abilities.getField("DEBUFFREMOVER").get(null);
+            var ability = abilities.getField(id.toUpperCase(Locale.ROOT)).get(null);
             if (!tool.isInstance(provider) || !Class.forName(INTERFACES + "PoweredItem").isInstance(provider)
                     || !(tool.getMethod("getAllAbilities").invoke(provider) instanceof Set<?> supported) || !supported.contains(ability)) {
-                throw new IllegalStateException("Unsupported native Debuff Remover provider");
+                throw new IllegalStateException("Unsupported native " + label + " provider");
             }
             int cost = (int) abilities.getMethod("getFeCost").invoke(ability);
             var params = tool.getMethod("getAbilityParams", abilities).invoke(provider, ability);
             int wait = params.getClass().getField("cooldown").getInt(params);
             if (cost <= 0 || wait <= 0) {
-                throw new IllegalStateException("Invalid native Debuff Remover cost or duration");
+                throw new IllegalStateException("Invalid native " + label + " cost or duration");
             }
 
+            var particles = this == NO_AI
+                    ? JustDireHelmetState.component(id + "_custom_setting", new JsonPrimitive(0), Integer.class) : null;
             api = new Api(ability, provider, cost, wait, JustDireHelmetCooldowns.bind(),
-                    JustDireHelmetState.component(ABILITY + "_upgrade_installed", new JsonPrimitive(false), Boolean.class),
-                    JustDireHelmetState.component("forge_energy", new JsonPrimitive(0), Integer.class),
-                    lookup.findStatic(Class.forName(INTERFACES + "AbilityMethods"), "debuffRemover",
+                    JustDireHelmetState.component(id + "_upgrade_installed", new JsonPrimitive(false), Boolean.class),
+                    JustDireHelmetState.component("forge_energy", new JsonPrimitive(0), Integer.class), particles,
+                    lookup.findStatic(Class.forName(INTERFACES + "AbilityMethods"), nativeMethod,
                             MethodType.methodType(boolean.class, Level.class, Player.class, ItemStack.class))
                             .asType(MethodType.methodType(void.class, Level.class, Player.class, ItemStack.class)),
                     lookup.findStatic(Class.forName(INTERFACES + "Helpers"), "playSoundToAll",
@@ -82,11 +98,16 @@ public final class JustDireDebuffRemover {
         }
     }
 
-    static void actionReady(boolean ready) {
+    void actionReady(boolean ready) {
         actionReady = ready;
     }
 
     static void inherit(ItemStack output, ItemStack first, ItemStack second) {
+        DEBUFF_REMOVER.inheritClock(output, first, second);
+        NO_AI.inheritClock(output, first, second);
+    }
+
+    private void inheritClock(ItemStack output, ItemStack first, ItemStack second) {
         var binding = api;
         if (binding == null || !output.getOrDefault(binding.installed, false)) {
             return;
@@ -101,12 +122,12 @@ public final class JustDireDebuffRemover {
             }
         }
         if (longest > 0) {
-            append(binding, output, binding.clocks.entry(ABILITY, longest, false));
+            append(binding, output, binding.clocks.entry(id, longest, false));
         }
     }
 
     /** The input route must authorize the selected slot and binding before calling this action. */
-    public static boolean activate(ServerPlayer player, int slot, ItemStack root) {
+    public boolean activate(ServerPlayer player, int slot, ItemStack root) {
         var binding = api;
         if (binding == null || !actionReady || CAST.get() != null || !current(player, slot, root)) {
             return false;
@@ -120,11 +141,14 @@ public final class JustDireDebuffRemover {
             return false;
         }
 
-        var view = JustDireHelmetState.passiveView(root, ABILITY);
+        var view = JustDireHelmetState.passiveView(root, id);
         if (!view.is(binding.provider)) {
             return false;
         }
-        var cast = new Cast(binding, player, slot, root, view);
+        if (binding.particles != null) {
+            view.set(binding.particles, root.get(binding.particles));
+        }
+        var cast = new Cast(this, binding, player, slot, root, view);
         CAST.set(cast);
         try {
             binding.action.invokeExact((Level) player.level(), (Player) player, view);
@@ -144,7 +168,7 @@ public final class JustDireDebuffRemover {
             return;
         }
 
-        var clock = read(cast.binding, view);
+        var clock = cast.action.read(cast.binding, view);
         var energy = JustDireHelmetEnergy.access(cast.root);
         if (clock == null || clock.ticks() != cast.binding.waitTicks || energy == null
                 || energy.getAmountAsInt() < cast.binding.cost) {
@@ -163,7 +187,7 @@ public final class JustDireDebuffRemover {
         return cast != null && cast.view == view && cast.player == wearer && cast.binding.ability == ability;
     }
 
-    public static boolean permitsRemoval(ItemStack view, Player player) {
+    public static boolean permitsApplication(ItemStack view, Player player) {
         var cast = CAST.get();
         if (cast == null || cast.view != view || cast.player != player) {
             return true;
@@ -186,7 +210,7 @@ public final class JustDireDebuffRemover {
             return false;
         }
 
-        // Native removal can call listeners that move the helmet, so settle before the attempt.
+        // Settle before native effects can call listeners that move the helmet.
         int debit = cast.player.isCreative() ? 0 : JustDireHelmetEnergy.discountedAbilityDebit(cast.binding.cost, cast.player, cast.root);
         var after = cast.expected.copy();
         if (debit > 0) {
@@ -205,9 +229,15 @@ public final class JustDireDebuffRemover {
     }
 
     public static void tick(ItemStack root, Entity wearer, @Nullable EquipmentSlot slot) {
+        if (slot == EquipmentSlot.HEAD && wearer instanceof ServerPlayer player) {
+            DEBUFF_REMOVER.tickClock(root, player);
+            NO_AI.tickClock(root, player);
+        }
+    }
+
+    private void tickClock(ItemStack root, ServerPlayer player) {
         var binding = api;
-        if (binding == null || slot != EquipmentSlot.HEAD || !(wearer instanceof ServerPlayer player)
-                || player.getItemBySlot(slot) != root || !root.has(binding.clocks.type())
+        if (binding == null || player.getItemBySlot(EquipmentSlot.HEAD) != root || !root.has(binding.clocks.type())
                 || !root.getOrDefault(binding.installed, false) || JustDireHelmetState.nativeHelmet(root) != binding.provider) {
             return;
         }
@@ -219,7 +249,7 @@ public final class JustDireDebuffRemover {
             }
             var updated = new ArrayList<>(root.getOrDefault(binding.clocks.type(), List.of()));
             if (clock.ticks() > 1) {
-                updated.set(clock.index(), binding.clocks.entry(ABILITY, clock.ticks() - 1, false));
+                updated.set(clock.index(), binding.clocks.entry(id, clock.ticks() - 1, false));
             } else {
                 updated.remove(clock.index());
             }
@@ -238,18 +268,18 @@ public final class JustDireDebuffRemover {
         }
     }
 
-    static JustDireHelmetCooldownHud.@Nullable Entry hudClock(ItemStack root, Item item) {
+    JustDireHelmetCooldownHud.@Nullable Entry hudClock(ItemStack root, Item item) {
         var binding = api;
         if (binding == null || item != binding.provider || !root.has(binding.clocks.type()) || !root.getOrDefault(binding.installed, false)) {
             return null;
         }
         try {
             var clock = read(binding, root);
-            return clock == null ? null : binding.clocks.display(clock, ABILITY, binding.waitTicks);
+            return clock == null ? null : binding.clocks.display(clock, id, binding.waitTicks);
         } catch (RuntimeException | LinkageError failure) {
             if (!(failure instanceof IllegalArgumentException invalid && invalid.getCause() == null)
-                    && HUD_WARNED.compareAndSet(false, true)) {
-                HelmetsContent.LOG.warn("Could not project a mixed helmet Debuff Remover cooldown", failure);
+                    && hudWarned.compareAndSet(false, true)) {
+                HelmetsContent.LOG.warn("Could not project a mixed helmet {} cooldown", label, failure);
             }
             return null;
         }
@@ -261,10 +291,10 @@ public final class JustDireDebuffRemover {
                 && player.getInventory().getItem(slot) == root;
     }
 
-    private static @Nullable Clock read(Api binding, ItemStack root) {
-        var clock = binding.clocks.read(root.getOrDefault(binding.clocks.type(), List.of()), ABILITY);
+    private @Nullable Clock read(Api binding, ItemStack root) {
+        var clock = binding.clocks.read(root.getOrDefault(binding.clocks.type(), List.of()), id);
         if (clock != null && clock.active()) {
-            throw new IllegalArgumentException("Debuff Remover only accepts an inactive cooldown");
+            throw new IllegalArgumentException(id + " only accepts an inactive cooldown");
         }
         return clock;
     }
@@ -275,22 +305,23 @@ public final class JustDireDebuffRemover {
         root.set(binding.clocks.type(), List.copyOf(clocks));
     }
 
-    private static void warnClock() {
-        if (CLOCK_WARNED.compareAndSet(false, true)) {
-            HelmetsContent.LOG.warn("Mixed helmet Debuff Remover refused an invalid cooldown record");
+    private void warnClock() {
+        if (clockWarned.compareAndSet(false, true)) {
+            HelmetsContent.LOG.warn("Mixed helmet {} refused an invalid cooldown record", label);
         }
     }
 
-    private static void report(Throwable failure) {
+    private void report(Throwable failure) {
         if (failure instanceof Error fatal && !(fatal instanceof LinkageError)) {
             throw fatal;
         }
-        if (API_WARNED.compareAndSet(false, true)) {
-            HelmetsContent.LOG.warn("Could not use the native Just Dire Things Debuff Remover API", failure);
+        if (apiWarned.compareAndSet(false, true)) {
+            HelmetsContent.LOG.warn("Could not use the native Just Dire Things {} API", label, failure);
         }
     }
 
     private static final class Cast {
+        private final JustDireHelmetAction action;
         private final Api binding;
         private final ServerPlayer player;
         private final int slot;
@@ -300,7 +331,8 @@ public final class JustDireDebuffRemover {
         private boolean admitted;
         private boolean stopped;
 
-        private Cast(Api binding, ServerPlayer player, int slot, ItemStack root, ItemStack view) {
+        private Cast(JustDireHelmetAction action, Api binding, ServerPlayer player, int slot, ItemStack root, ItemStack view) {
+            this.action = action;
             this.binding = binding;
             this.player = player;
             this.slot = slot;
@@ -310,11 +342,12 @@ public final class JustDireDebuffRemover {
         }
 
         private boolean current() {
-            return JustDireDebuffRemover.current(player, slot, root) && ItemStack.matches(expected, root);
+            return JustDireHelmetAction.current(player, slot, root) && ItemStack.matches(expected, root);
         }
     }
 
     private record Api(Object ability, Item provider, int cost, int waitTicks, JustDireHelmetCooldowns clocks,
-                       DataComponentType<Boolean> installed, DataComponentType<Integer> energy, MethodHandle action, MethodHandle sound) {
+                       DataComponentType<Boolean> installed, DataComponentType<Integer> energy,
+                       @Nullable DataComponentType<Integer> particles, MethodHandle action, MethodHandle sound) {
     }
 }

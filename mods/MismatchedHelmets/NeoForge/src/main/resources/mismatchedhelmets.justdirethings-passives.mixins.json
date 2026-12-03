@@ -7,6 +7,7 @@
     "mixins": [
         "JustDireDebuffRemoverMixin",
         "JustDireMindFogMixin",
+        "JustDireNoAiMixin",
         "JustDireWaterBreathingMixin"
     ],
     "client": [

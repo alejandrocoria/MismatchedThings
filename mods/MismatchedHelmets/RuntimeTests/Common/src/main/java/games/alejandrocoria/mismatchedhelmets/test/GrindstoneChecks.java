@@ -33,7 +33,7 @@ import static games.alejandrocoria.mismatchedhelmets.test.StructureChecks.requir
 
 final class GrindstoneChecks {
     private static final BlockPos STATION = new BlockPos(36, 65, 36);
-    private static final ChunkPos STATION_CHUNK = ChunkPos.containing(STATION);
+    static final ChunkPos STATION_CHUNK = ChunkPos.containing(STATION);
     private static boolean prepared;
 
     private GrindstoneChecks() {

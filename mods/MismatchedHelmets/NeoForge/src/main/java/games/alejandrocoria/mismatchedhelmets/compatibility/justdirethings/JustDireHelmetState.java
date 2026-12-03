@@ -35,9 +35,9 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
     private static final String NATIVE_PACKAGE = "com.direwolf20.justdirethings.";
     private static final List<String> HELMETS = List.of("ferricore_helmet", "blazegold_helmet", "celestigem_helmet", "eclipsealloy_helmet");
     static final List<String> SUPPORTED_UPGRADES = List.of("mindfog", JustDireStupefy.ABILITY, "nightvision", "waterbreathing",
-            JustDireDebuffRemover.ABILITY);
+            JustDireHelmetAction.DEBUFF_REMOVER_ID);
     private static final List<String> ABILITIES = List.of("mindfog", JustDireStupefy.ABILITY, "nightvision", "waterbreathing",
-            JustDireDebuffRemover.ABILITY, "noai");
+            JustDireHelmetAction.DEBUFF_REMOVER_ID, JustDireHelmetAction.NO_AI_ID);
     private static final AtomicBoolean RECIPE_WARNED = new AtomicBoolean();
     private static volatile @Nullable Binding binding;
 
@@ -133,7 +133,7 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
             api.controls.forEach(type -> preserve(owner, output, type));
             api.runningState.forEach(output::remove);
             JustDireStupefy.inherit(output, left, right);
-            JustDireDebuffRemover.inherit(output, left, right);
+            JustDireHelmetAction.inherit(output, left, right);
         } else {
             api.upgrades.values().forEach(type -> preserve(previous, output, type));
             api.controls.forEach(type -> preserve(previous, output, type));

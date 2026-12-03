@@ -4,7 +4,7 @@ import games.alejandrocoria.mismatchedhelmets.client.compatibility.justdirething
 import games.alejandrocoria.mismatchedhelmets.compatibility.allthemodium.AllTheModiumHelmets;
 import games.alejandrocoria.mismatchedhelmets.compatibility.aquaculture.AquacultureHelmets;
 import games.alejandrocoria.mismatchedhelmets.compatibility.iceandfire.IceAndFireTideCompatibility;
-import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireDebuffRemover;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHelmetAction;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHelmetPassives;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireStupefy;
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetItem;
@@ -36,7 +36,7 @@ public final class NeoForgeMixedHelmetItem extends MixedHelmetItem {
         AquacultureHelmets.tick(stack, entity, slot);
         JustDireHelmetPassives.tick(stack, level, entity, slot);
         JustDireStupefy.tick(stack, entity, slot);
-        JustDireDebuffRemover.tick(stack, entity, slot);
+        JustDireHelmetAction.tick(stack, entity, slot);
         IceAndFireTideCompatibility.activate(stack, level, entity, slot);
     }
 

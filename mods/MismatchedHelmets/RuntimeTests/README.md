@@ -237,7 +237,9 @@ through their own controls. Find `settings.ok` in `jdt-settings` or
 The JDT structure server also compares real target acquisition and equipped
 Water Breathing ticks with native helmets. Its Debuff Remover checks cover
 the native effect order, per-effect FE payment, interrupted casts and
-the worn cooldown in both mixed orientations. The passive client exercises the
+the worn cooldown in both mixed orientations. The No AI checks compare
+native mob selection, per-mob payment and feedback, and the concurrent
+helmet cooldowns. The passive client exercises the
 lightmap at the 25 FE threshold and checks vanilla potions, mixed Phase
 Leggings and mixed Neptunium Helmets. It writes `passives.ok` under
 `NeoForge/build/run/<loader-version>/jdt-passives/`.
