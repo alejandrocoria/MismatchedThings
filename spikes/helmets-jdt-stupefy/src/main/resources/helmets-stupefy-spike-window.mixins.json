@@ -1,0 +1,5 @@
+{
+  "required": true,
+  "package": "games.alejandrocoria.mismatchedhelmets.test.mixin",
+  "client": ["HiddenWindowMixin"]
+}

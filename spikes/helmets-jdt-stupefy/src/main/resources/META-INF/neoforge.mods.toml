@@ -1,0 +1,28 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "helmets_stupefy_spike"
+version = "1.0.0"
+displayName = "Helmets Just Dire Things Stupefy spike"
+
+[[mixins]]
+config = "helmets-stupefy-spike.mixins.json"
+
+[[mixins]]
+config = "helmets-stupefy-spike-window.mixins.json"
+
+[[dependencies.helmets_stupefy_spike]]
+modId = "justdirethings"
+type = "required"
+versionRange = "[1.6.11]"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.helmets_stupefy_spike]]
+modId = "mismatchedhelmets"
+type = "required"
+versionRange = "[0.1.0,)"
+ordering = "AFTER"
+side = "BOTH"
