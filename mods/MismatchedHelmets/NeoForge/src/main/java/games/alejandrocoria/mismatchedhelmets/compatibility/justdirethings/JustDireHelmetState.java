@@ -239,9 +239,24 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
         return view;
     }
 
-    private static boolean isNativeHelmet(ItemStack source) {
+    public static boolean isNativeHelmet(ItemStack source) {
         var key = BuiltInRegistries.ITEM.getKey(source.getItem());
         return key.getNamespace().equals(NAMESPACE) && HELMETS.contains(key.getPath());
+    }
+
+    public static @Nullable Item nativeHelmet(ItemStack root) {
+        var data = binding == null ? null : MixedHelmetStructure.validData(root).orElse(null);
+        if (data == null) {
+            return null;
+        }
+        var left = data.left().source().getItem();
+        var right = data.right().source().getItem();
+        int leftTier = tier(left);
+        int rightTier = tier(right);
+        if (leftTier < 0 && rightTier < 0) {
+            return null;
+        }
+        return leftTier >= rightTier ? left : right;
     }
 
     private static Identifier id(String path) {

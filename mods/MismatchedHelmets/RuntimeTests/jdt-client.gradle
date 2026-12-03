@@ -2,9 +2,9 @@ import java.nio.file.Files
 import java.time.Duration
 
 def settingsSiblings = providers.gradleProperty('helmetsJdtSettingsSiblings').map { it.toBoolean() }.getOrElse(false)
-['settings', 'passives'].each { check ->
+['settings', 'passives', 'presentation'].each { check ->
     def passives = check == 'passives'
-    def withSiblings = passives || settingsSiblings
+    def withSiblings = check != 'settings' || settingsSiblings
     def products = (withSiblings ? ['MismatchedHelmets', 'MismatchedBoots', 'MismatchedLeggings'] : ['MismatchedHelmets']).collect {
         def product = project(":${it}:NeoForge")
         evaluationDependsOn(product.path)
@@ -12,7 +12,7 @@ def settingsSiblings = providers.gradleProperty('helmetsJdtSettingsSiblings').ma
     }
     def archives = products.collect { it.tasks.named('jar').flatMap { task -> task.archiveFile } }
     def name = "Jdt${check.capitalize()}Client"
-    def profile = "jdt-${check}" + (!passives && withSiblings ? '-siblings' : '')
+    def profile = "jdt-${check}" + (check == 'settings' && withSiblings ? '-siblings' : '')
     def directory = layout.buildDirectory.dir("run/${neoforge_version}/${profile}").get().asFile
     def report = new File(directory, "${check}.ok")
     def prepare = tasks.register("prepare${name}") {
@@ -20,7 +20,7 @@ def settingsSiblings = providers.gradleProperty('helmetsJdtSettingsSiblings').ma
         doLast {
             if (!helmetsJustDireThings || (passives && !helmetsAquaculture)) {
                 throw new GradleException(passives ? 'JDT passives requires helmetsJustDireThings and helmetsAquaculture'
-                        : 'JDT settings requires helmetsJustDireThings')
+                        : "JDT ${check} requires helmetsJustDireThings")
             }
             def mods = new File(directory, 'mods')
             mods.mkdirs()

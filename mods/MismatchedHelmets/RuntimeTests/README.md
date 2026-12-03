@@ -239,6 +239,16 @@ Leggings and mixed Neptunium Helmets. It writes `passives.ok` under
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runJdtPassivesClient '-PhelmetsJustDireThings=true' '-PhelmetsAquaculture=true'
 ```
 
+The presentation client drives the live keyboard and extra mouse routes with
+all three armor products. Dedicated checks reject stale or expanded input
+batches. The client checks native held priority, root tooltip components, and
+the extracted FE and durability rectangles at zero, partial and full charge.
+Find `presentation.ok` in `NeoForge/build/run/<loader-version>/jdt-presentation/`.
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runJdtPresentationClient '-PhelmetsJustDireThings=true'
+```
+
 ## Missing-source recovery
 
 ```powershell

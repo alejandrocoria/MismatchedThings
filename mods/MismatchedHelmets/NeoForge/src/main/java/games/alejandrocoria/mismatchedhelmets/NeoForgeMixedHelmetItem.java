@@ -1,5 +1,6 @@
 package games.alejandrocoria.mismatchedhelmets;
 
+import games.alejandrocoria.mismatchedhelmets.client.compatibility.justdirethings.JustDireTooltipClient;
 import games.alejandrocoria.mismatchedhelmets.compatibility.allthemodium.AllTheModiumHelmets;
 import games.alejandrocoria.mismatchedhelmets.compatibility.aquaculture.AquacultureHelmets;
 import games.alejandrocoria.mismatchedhelmets.compatibility.iceandfire.IceAndFireTideCompatibility;
@@ -7,12 +8,19 @@ import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustD
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetItem;
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
 import net.minecraft.core.Holder;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.loading.FMLEnvironment;
+
+import java.util.function.Consumer;
 
 public final class NeoForgeMixedHelmetItem extends MixedHelmetItem {
     public NeoForgeMixedHelmetItem(Properties properties) {
@@ -26,6 +34,16 @@ public final class NeoForgeMixedHelmetItem extends MixedHelmetItem {
         AquacultureHelmets.tick(stack, entity, slot);
         JustDireHelmetPassives.tick(stack, level, entity, slot);
         IceAndFireTideCompatibility.activate(stack, level, entity, slot);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
+                                Consumer<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, display, tooltip, flag);
+        if (FMLEnvironment.getDist() == Dist.CLIENT) {
+            JustDireTooltipClient.appendRootState(stack, display, tooltip);
+        }
     }
 
     @Override

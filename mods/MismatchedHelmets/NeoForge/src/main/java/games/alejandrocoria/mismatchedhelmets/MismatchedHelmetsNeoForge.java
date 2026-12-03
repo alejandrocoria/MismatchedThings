@@ -2,8 +2,10 @@ package games.alejandrocoria.mismatchedhelmets;
 
 import games.alejandrocoria.mismatchedhelmets.client.MismatchedHelmetsClientNeoForge;
 import games.alejandrocoria.mismatchedhelmets.compatibility.iceandfire.IceAndFireTideCompatibility;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHeldToggleCompatibility;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHelmetPassives;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHelmetState;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireInputNetwork;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettings;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettingsNetwork;
 import games.alejandrocoria.mismatchedhelmets.config.CompositionRuleState;
@@ -40,6 +42,9 @@ public final class MismatchedHelmetsNeoForge {
         JustDireSettings.initialize(bus);
         JustDireSettingsNetwork.initialize();
         bus.addListener(JustDireSettingsNetwork::register);
+        JustDireHeldToggleCompatibility.initialize(bus);
+        JustDireInputNetwork.initialize();
+        bus.addListener(JustDireInputNetwork::register);
 
         var components = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, HelmetsContent.MOD_ID);
         components.register(HelmetsContent.MIXED_HELMET_DATA_ID.getPath(), HelmetsContent::createDataType);
@@ -66,6 +71,7 @@ public final class MismatchedHelmetsNeoForge {
         NeoForge.EVENT_BUS.addListener((OnDatapackSyncEvent event) -> event.sendRecipes(MismatchedWorkbench.recipeType()));
         if (FMLEnvironment.getDist().isClient()) {
             bus.addListener(MismatchedHelmetsClientNeoForge::setup);
+            bus.addListener(MismatchedHelmetsClientNeoForge::registerDecorators);
         }
     }
 

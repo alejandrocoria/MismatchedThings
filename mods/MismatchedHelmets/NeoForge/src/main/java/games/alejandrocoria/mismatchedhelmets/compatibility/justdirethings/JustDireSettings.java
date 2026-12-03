@@ -5,7 +5,9 @@ import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -60,6 +62,8 @@ public final class JustDireSettings {
                     getter(lookup, parameters, "increment"), getter(lookup, parameters, "defaultValue"),
                     lookup.findVirtual(binding, "abilityName", MethodType.methodType(String.class)).asType(MethodType.methodType(String.class, Object.class)),
                     lookup.findVirtual(binding, "requireEquipped", MethodType.methodType(boolean.class)).asType(MethodType.methodType(boolean.class, Object.class)),
+                    lookup.findVirtual(binding, "key", MethodType.methodType(int.class)).asType(MethodType.methodType(int.class, Object.class)),
+                    lookup.findVirtual(binding, "isMouse", MethodType.methodType(boolean.class)).asType(MethodType.methodType(boolean.class, Object.class)),
                     lookup.findConstructor(binding, MethodType.methodType(void.class, String.class, int.class, boolean.class, boolean.class))
                             .asType(MethodType.methodType(Object.class, String.class, int.class, boolean.class, boolean.class)),
                     bindings());
@@ -96,16 +100,64 @@ public final class JustDireSettings {
     }
 
     public static Item metadataItem(ItemStack root) {
+        return api == null ? null : JustDireHelmetState.nativeHelmet(root);
+    }
+
+    public static List<String> supportedPassives(ItemStack root) {
         var binding = api;
-        var data = MixedHelmetStructure.validData(root).orElse(null);
-        if (binding == null || data == null) {
-            return null;
+        if (binding == null) {
+            return List.of();
         }
-        var left = data.left().source().getItem();
-        var right = data.right().source().getItem();
-        int leftTier = JustDireHelmetState.tier(left);
-        int rightTier = JustDireHelmetState.tier(right);
-        return leftTier < 0 && rightTier < 0 ? null : leftTier >= rightTier ? left : right;
+        var supported = binding.settings.stream().filter(setting -> profile(binding, root, setting) != null).map(Setting::name).toList();
+        return api == binding ? supported : List.of();
+    }
+
+    public static List<String> boundPassives(ItemStack root, int key, boolean mouse, boolean equipped) {
+        var binding = api;
+        if (binding == null || !validBindingInput(key, mouse) || !mixed(root)) {
+            return List.of();
+        }
+        var records = root.getOrDefault(binding.bindings, List.of());
+        if (records.isEmpty()) {
+            return List.of();
+        }
+        var bound = new ArrayList<String>();
+        try {
+            for (var setting : binding.settings) {
+                if (!root.getOrDefault(setting.installed, false) || root.getOrDefault(setting.mode, 0) != 2
+                        || profile(binding, root, setting) == null) {
+                    continue;
+                }
+                for (Object record : records) {
+                    if (setting.name.equals((String) binding.bindingName.invokeExact(record))
+                            && key == (int) binding.bindingKey.invokeExact(record)
+                            && mouse == (boolean) binding.bindingMouse.invokeExact(record)
+                            && (equipped || !(boolean) binding.bindingEquipped.invokeExact(record))) {
+                        bound.add(setting.name);
+                        break;
+                    }
+                }
+            }
+        } catch (Throwable failure) {
+            disable(binding, failure);
+            return List.of();
+        }
+        return api == binding ? List.copyOf(bound) : List.of();
+    }
+
+    static void toggleBoundPassives(ServerPlayer player, ItemStack root, int key, boolean mouse, boolean equipped) {
+        var binding = api;
+        var names = boundPassives(root, key, mouse, equipped);
+        if (binding == null || api != binding) {
+            return;
+        }
+        for (String name : names) {
+            var setting = setting(binding, name);
+            boolean enabled = !root.getOrDefault(setting.toggle, true);
+            root.set(setting.toggle, enabled);
+            player.sendOverlayMessage(Component.translatable("justdirethings.ability", Component.translatable("justdirethings.ability." + name),
+                    Component.translatable(enabled ? "justdirethings.enabled" : "justdirethings.disabled")));
+        }
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -276,6 +328,7 @@ public final class JustDireSettings {
 
     private record Api(Class<?> menu, List<Setting> settings, MethodHandle abilities, MethodHandle parameters, MethodHandle minimum,
                        MethodHandle maximum, MethodHandle increment, MethodHandle defaultValue, MethodHandle bindingName,
-                       MethodHandle bindingEquipped, MethodHandle createBinding, DataComponentType<List<Object>> bindings) {
+                       MethodHandle bindingEquipped, MethodHandle bindingKey, MethodHandle bindingMouse,
+                       MethodHandle createBinding, DataComponentType<List<Object>> bindings) {
     }
 }

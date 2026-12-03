@@ -17,6 +17,10 @@ license="MIT"
     config="helmets-aquaculture-test.mixins.json"
     requiredMods=["aquaculture"]
 
+[[mixins]]
+    config="helmets-jdt-presentation-test.mixins.json"
+    requiredMods=["justdirethings"]
+
 [[dependencies.helmets_structure_test]]
     modId="mismatchedhelmets"
     type="required"

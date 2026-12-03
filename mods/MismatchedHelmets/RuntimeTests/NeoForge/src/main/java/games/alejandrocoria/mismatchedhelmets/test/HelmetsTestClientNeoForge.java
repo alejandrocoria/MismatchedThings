@@ -20,6 +20,8 @@ final class HelmetsTestClientNeoForge {
     static void register() {
         if (Boolean.getBoolean("helmets.test.jdtSettings")) {
             NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> JustDireSettingsClientChecks.tick(Minecraft.getInstance()));
+        } else if (Boolean.getBoolean("helmets.test.jdtPresentation")) {
+            NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> JustDirePresentationChecks.tick(Minecraft.getInstance()));
         } else if (Boolean.getBoolean("helmets.test.jdtPassives")) {
             NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
                 var client = Minecraft.getInstance();

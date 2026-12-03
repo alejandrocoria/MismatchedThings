@@ -1,0 +1,8 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "games.alejandrocoria.mismatchedhelmets.mixin.compatibility.justdirethings",
+    "compatibilityLevel": "JAVA_25",
+    "client": ["JustDireSourceTooltipMixin"],
+    "injectors": { "defaultRequire": 1 }
+}
