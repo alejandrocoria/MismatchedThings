@@ -129,6 +129,7 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
             var owner = api.tiers.containsKey(left.getItem()) ? left : ItemStack.EMPTY;
             api.controls.forEach(type -> preserve(owner, output, type));
             api.runningState.forEach(output::remove);
+            JustDireStupefy.inherit(output, left, right);
         } else {
             api.upgrades.values().forEach(type -> preserve(previous, output, type));
             api.controls.forEach(type -> preserve(previous, output, type));
@@ -230,13 +231,17 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
             }
             view.set(api.energy.charge(), energy.getAmountAsInt());
         }
-        view.set(api.upgrades.get(name), true);
         preserve(root, view, registeredComponent("tool_enabled"));
-        preserve(root, view, registeredComponent(name + "_toggle"));
+        copyAbilityControls(root, view, name);
         preserve(root, view, DataComponents.MAX_DAMAGE);
         preserve(root, view, DataComponents.DAMAGE);
         preserve(root, view, DataComponents.ENCHANTMENTS);
         return view;
+    }
+
+    static void copyAbilityControls(ItemStack root, ItemStack view, String name) {
+        view.set(binding.upgrades.get(name), true);
+        preserve(root, view, registeredComponent(name + "_toggle"));
     }
 
     public static boolean isNativeHelmet(ItemStack source) {

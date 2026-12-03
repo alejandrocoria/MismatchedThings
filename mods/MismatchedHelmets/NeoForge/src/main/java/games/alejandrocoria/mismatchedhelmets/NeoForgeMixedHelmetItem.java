@@ -5,6 +5,7 @@ import games.alejandrocoria.mismatchedhelmets.compatibility.allthemodium.AllTheM
 import games.alejandrocoria.mismatchedhelmets.compatibility.aquaculture.AquacultureHelmets;
 import games.alejandrocoria.mismatchedhelmets.compatibility.iceandfire.IceAndFireTideCompatibility;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHelmetPassives;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireStupefy;
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetItem;
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
 import net.minecraft.core.Holder;
@@ -33,6 +34,7 @@ public final class NeoForgeMixedHelmetItem extends MixedHelmetItem {
         AllTheModiumHelmets.tick(stack, level, entity, slot);
         AquacultureHelmets.tick(stack, entity, slot);
         JustDireHelmetPassives.tick(stack, level, entity, slot);
+        JustDireStupefy.tick(stack, entity, slot);
         IceAndFireTideCompatibility.activate(stack, level, entity, slot);
     }
 

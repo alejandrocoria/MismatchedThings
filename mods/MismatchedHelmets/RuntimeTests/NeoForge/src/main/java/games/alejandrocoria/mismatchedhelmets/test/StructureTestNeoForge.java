@@ -58,6 +58,7 @@ public final class StructureTestNeoForge {
                     JustDireSettingsChecks.verify(server);
                     JustDirePassivesChecks.verify(server);
                     JustDireInputChecks.verify(server);
+                    JustDireStupefyChecks.verify(server);
                 }
             }));
         } else {

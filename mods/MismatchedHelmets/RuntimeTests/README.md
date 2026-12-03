@@ -208,6 +208,9 @@ The optional NeoForge profile resolves the pinned JDT 1.6.11 through the shared
 catalog. It checks the Workbench results, live FE and Pocket Generator transfers,
 paid passive upgrades, recipe reload, native tier transforms, and typed
 state saved to disk. The regular structure run covers optional absence.
+The Stupefy server checks compare the native cast and worn target event,
+payment and rollback, both clock phases, and cooldown inheritance. They
+invoke the server action directly.
 
 ```powershell
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer '-PhelmetsJustDireThings=true'

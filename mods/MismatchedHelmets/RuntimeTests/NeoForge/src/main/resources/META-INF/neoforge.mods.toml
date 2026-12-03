@@ -18,7 +18,7 @@ license="MIT"
     requiredMods=["aquaculture"]
 
 [[mixins]]
-    config="helmets-jdt-presentation-test.mixins.json"
+    config="helmets-jdt-test.mixins.json"
     requiredMods=["justdirethings"]
 
 [[dependencies.helmets_structure_test]]

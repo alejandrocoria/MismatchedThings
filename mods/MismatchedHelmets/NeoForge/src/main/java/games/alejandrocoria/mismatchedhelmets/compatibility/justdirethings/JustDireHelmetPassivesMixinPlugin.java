@@ -3,11 +3,14 @@ package games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings;
 import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
 import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
+import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.VarInsnNode;
 import org.spongepowered.asm.mixin.MixinEnvironment;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -17,6 +20,7 @@ import org.spongepowered.asm.mixin.transformer.ext.IExtension;
 import org.spongepowered.asm.mixin.transformer.ext.ITargetClassContext;
 import org.spongepowered.asm.service.MixinService;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -125,6 +129,67 @@ public final class JustDireHelmetPassivesMixinPlugin implements IMixinConfigPlug
         return payments == 1 && air && sound;
     }
 
+    private static boolean stupefyEntry(MethodNode method) {
+        var fields = new ArrayList<FieldInsnNode>();
+        for (var instruction : method.instructions) {
+            if (instruction instanceof FieldInsnNode field && ability(field, "STUPEFY")) {
+                fields.add(field);
+            }
+        }
+        if (fields.size() != 2) {
+            return false;
+        }
+
+        // Both resource and active-clock checks must branch to the same Mind Fog continuation.
+        var code = new ArrayList<AbstractInsnNode>();
+        for (AbstractInsnNode cursor = fields.getFirst(); cursor != null && code.size() < 18; cursor = cursor.getNext()) {
+            if (cursor.getOpcode() >= 0) {
+                code.add(cursor);
+            }
+        }
+        String tool = INTERFACES + "ToggleableTool";
+        return code.size() == 18
+                && call(code.get(1), tool, "canUseAbilityAndDurability", "(" + STACK + "L" + INTERFACES + "Ability;)Z")
+                && code.get(2) instanceof JumpInsnNode unpaid && unpaid.getOpcode() == Opcodes.IFEQ
+                && code.get(3) instanceof VarInsnNode stack && stack.getOpcode() == Opcodes.ALOAD
+                && code.get(4) == fields.getLast() && code.get(5).getOpcode() == Opcodes.ICONST_1
+                && call(code.get(6), tool, "getCooldown", "(" + STACK + "L" + INTERFACES + "Ability;Z)I")
+                && code.get(7).getOpcode() == Opcodes.ICONST_M1
+                && jumpTo(code.get(8), Opcodes.IF_ICMPEQ, unpaid)
+                && code.get(9) instanceof VarInsnNode sameStack && sameStack.getOpcode() == Opcodes.ALOAD && sameStack.var == stack.var
+                && call(code.get(10), ABILITIES, "getStupefyTargets", "(" + STACK + ")Ljava/util/List;")
+                && call(code.get(12), "net/minecraft/world/entity/LivingEntity", "getStringUUID", "()Ljava/lang/String;")
+                && call(code.get(13), "java/util/List", "contains", "(Ljava/lang/Object;)Z")
+                && jumpTo(code.get(14), Opcodes.IFEQ, unpaid)
+                && code.get(15) instanceof VarInsnNode event && event.getOpcode() == Opcodes.ALOAD && event.var == 0
+                && code.get(16).getOpcode() == Opcodes.ICONST_1
+                && call(code.get(17), "net/neoforged/neoforge/event/entity/living/LivingChangeTargetEvent", "setCanceled", "(Z)V")
+                && nextCode(unpaid.label) instanceof VarInsnNode
+                && nextCode(nextCode(nextCode(unpaid.label))) instanceof FieldInsnNode mindFog && ability(mindFog, "MINDFOG");
+    }
+
+    private static boolean ability(FieldInsnNode field, String name) {
+        return field.getOpcode() == Opcodes.GETSTATIC && field.owner.equals(INTERFACES + "Ability")
+                && field.name.equals(name) && field.desc.equals("L" + INTERFACES + "Ability;");
+    }
+
+    private static boolean call(AbstractInsnNode instruction, String owner, String name, String descriptor) {
+        return instruction instanceof MethodInsnNode call && call.owner.equals(owner) && call.name.equals(name)
+                && call.desc.equals(descriptor);
+    }
+
+    private static boolean jumpTo(AbstractInsnNode instruction, int opcode, JumpInsnNode branch) {
+        return instruction instanceof JumpInsnNode jump && jump.getOpcode() == opcode && jump.label == branch.label;
+    }
+
+    private static AbstractInsnNode nextCode(AbstractInsnNode instruction) {
+        var next = instruction == null ? null : instruction.getNext();
+        while (next != null && next.getOpcode() < 0) {
+            next = next.getNext();
+        }
+        return next;
+    }
+
     private static boolean lightmapEntry(ClassNode node, MethodNode method) {
         if (node.fields.stream().noneMatch(field -> field.name.equals("minecraft") && field.desc.equals("Lnet/minecraft/client/Minecraft;")
                 && (field.access & (Opcodes.ACC_FINAL | Opcodes.ACC_STATIC)) == Opcodes.ACC_FINAL)) {
@@ -158,7 +223,14 @@ public final class JustDireHelmetPassivesMixinPlugin implements IMixinConfigPlug
         };
         boolean ready = reaches(node, consumer, hook, new HashSet<>());
         switch (node.name) {
-            case TARGETS -> JustDireHelmetPassives.targetReady(ready);
+            case TARGETS -> {
+                JustDireHelmetPassives.targetReady(ready);
+                boolean stupefy = ready && stupefyEntry(consumer);
+                JustDireStupefy.targetReady(stupefy);
+                if (ready && !stupefy) {
+                    missing(node.name + " Stupefy branch");
+                }
+            }
             case ABILITIES -> JustDireHelmetPassives.waterReady(ready);
             case LIGHTMAP -> JustDireHelmetPassives.lightmapReady(ready);
             default -> {

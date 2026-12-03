@@ -3,6 +3,7 @@ package games.alejandrocoria.mismatchedhelmets.mixin.compatibility.justdirething
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHelmetPassives;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireStupefy;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -18,6 +19,8 @@ abstract class JustDireMindFogMixin {
             require = 0, allow = 1)
     private static ItemStack mismatchedhelmets$mindFogHead(Player player, EquipmentSlot slot, Operation<ItemStack> original) {
         var head = original.call(player, slot);
-        return slot == EquipmentSlot.HEAD ? JustDireHelmetPassives.mindFogView(head) : head;
+        return slot == EquipmentSlot.HEAD
+               ? JustDireStupefy.targetView(head, JustDireHelmetPassives.mindFogView(head))
+               : head;
     }
 }
