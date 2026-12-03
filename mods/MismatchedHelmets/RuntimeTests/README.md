@@ -267,12 +267,14 @@ The JDT lifecycle uses packaged Helmets, Boots and Leggings with the pinned
 JDT. Start the dedicated server and wait for
 `NeoForge/build/run/<loader-version>/jdt-lifecycle/server.ready`, then launch
 the hidden, muted client in a second terminal. It edits native settings,
-casts Stupefy from the inventory with a real key event, and reconnects with
-the same helmet. After both processes exit, run the recovery task. It reopens
-the same world with JDT installed, removes JDT for a save, and reinstalls it.
-The checks cover the complete root and source data, including the paid
-charge, active clock, recorded target and bindings. Start the server again
-to recreate the disposable world.
+then casts Stupefy, Debuff Remover and No AI from the inventory with one
+real key event. It reconnects with the same helmet and verifies that all
+three paused cooldowns resume when equipped. After both processes exit,
+run the recovery task. It reopens the same world with JDT installed,
+removes JDT for a save, and reinstalls it. The checks cover complete root
+and source data, including both particle settings, charge, clocks and
+bindings. Each reopen also checks the same mob UUID and its vanilla No AI
+flag. Start the server again to recreate the disposable world.
 
 ```powershell
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runJdtLifecycleServer

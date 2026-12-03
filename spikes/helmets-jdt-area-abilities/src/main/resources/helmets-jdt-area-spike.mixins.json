@@ -1,5 +1,0 @@
-{
-  "required": true,
-  "package": "games.alejandrocoria.jdtabilitiesspike.mixin",
-  "mixins": ["AbilityPaymentProbe"]
-}

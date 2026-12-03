@@ -32,7 +32,7 @@ def archives = products.collect { it.tasks.named('jar').flatMap { task -> task.a
                     throw new GradleException("JDT lifecycle directory is outside build: ${target}")
                 }
                 delete serverDirectory
-                ['server.ready', 'edited.ready', 'cast.ready', 'reconnect.ready', 'original.nbt'].each {
+                ['server.ready', 'edited.ready', 'cast.ready', 'reconnect.ready', 'worn.ready', 'original.nbt'].each {
                     Files.deleteIfExists(new File(lifecycle, it).toPath())
                 }
             } else if (!clientRun && !new File(lifecycle, 'server.ok').isFile()) {

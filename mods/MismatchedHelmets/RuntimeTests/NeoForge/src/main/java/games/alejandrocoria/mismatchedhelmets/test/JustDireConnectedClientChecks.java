@@ -13,6 +13,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
@@ -61,6 +63,9 @@ final class JustDireConnectedClientChecks {
                         JustDireSettingsClientChecks.capture(screen, Ability.MINDFOG, true);
                         screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_G, 0, 0));
                         screen.toggleRender("stupefy", 1);
+                        screen.toggleRender("noai", 1);
+                        bindStoredCast(screen, Ability.DEBUFFREMOVER);
+                        bindStoredCast(screen, Ability.NOAI);
                         stage = Stage.WAIT_EDIT;
                     }
                 }
@@ -72,13 +77,15 @@ final class JustDireConnectedClientChecks {
                     }
                 }
                 case WAIT_GAMEPLAY -> {
-                    if (client.player != null && client.screen == null) {
+                    if (client.player != null && client.screen == null
+                            && client.player.hasEffect(MobEffects.WEAKNESS) && client.player.hasEffect(MobEffects.SPEED)) {
                         NeoForge.EVENT_BUS.post(new InputEvent.Key(new KeyEvent(GLFW.GLFW_KEY_J, 0, 0), GLFW.GLFW_PRESS));
                         stage = Stage.WAIT_CAST;
                     }
                 }
                 case WAIT_CAST -> {
-                    if (Files.isRegularFile(report("cast.ready")) && arrivedWithCast(client)) {
+                    if (Files.isRegularFile(report("cast.ready")) && arrivedWithCast(client)
+                            && !client.player.hasEffect(MobEffects.WEAKNESS) && client.player.hasEffect(MobEffects.SPEED)) {
                         client.disconnectFromWorld(ClientLevel.DEFAULT_QUIT_MESSAGE);
                         stage = Stage.WAIT_RECONNECT;
                     }
@@ -92,9 +99,10 @@ final class JustDireConnectedClientChecks {
                     }
                 }
                 case WAIT_RESTORED_ROOT -> {
-                    if (client.screen == null && arrivedWithCast(client)) {
+                    if (client.screen == null && client.player != null && Files.isRegularFile(report("worn.ready"))
+                            && JustDireLifecycleChecks.Native.hasResumed(client.player.getItemBySlot(EquipmentSlot.HEAD))) {
                         client.disconnectFromWorld(ClientLevel.DEFAULT_QUIT_MESSAGE);
-                        Files.writeString(report("client.ok"), "The dedicated client edited settings, cast Stupefy and reconnected with the same helmet\n");
+                        Files.writeString(report("client.ok"), "The dedicated client edited the native settings, cast all three abilities and saw their clocks resume\n");
                         stage = Stage.DONE;
                         client.stop();
                     }
@@ -105,6 +113,11 @@ final class JustDireConnectedClientChecks {
         } catch (ReflectiveOperationException | IOException failure) {
             throw new IllegalStateException("Helmets JDT connected client check failed", failure);
         }
+    }
+
+    private static void bindStoredCast(ToolSettingScreen screen, Ability ability) throws ReflectiveOperationException {
+        JustDireSettingsClientChecks.capture(screen, ability, false);
+        screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_J, 0, 0));
     }
 
     private static boolean arrivedWithCast(Minecraft client) {
