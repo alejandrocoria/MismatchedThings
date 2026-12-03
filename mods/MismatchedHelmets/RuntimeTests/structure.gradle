@@ -40,6 +40,8 @@ ext.helmetsIceAndFire = project.name == 'NeoForge' && providers.gradleProperty('
         .map { it.toBoolean() }.getOrElse(false)
 ext.helmetsJustDireThings = project.name == 'NeoForge' && providers.gradleProperty('helmetsJustDireThings')
         .map { it.toBoolean() }.getOrElse(false)
+ext.helmetsJdtWearSiblings = helmetsJustDireThings && providers.gradleProperty('helmetsJdtWearSiblings')
+        .map { it.toBoolean() }.getOrElse(false)
 def iceAndFireStandalone = helmetsIceAndFire && providers.gradleProperty('helmetsIceAndFireStandalone')
         .map { it.toBoolean() }.getOrElse(false)
 ext.helmetsTestVariant = (helmetsAdvancedNetherite ? '-advanced-netherite' : '') +
@@ -47,7 +49,8 @@ ext.helmetsTestVariant = (helmetsAdvancedNetherite ? '-advanced-netherite' : '')
         (betterNetherWithSiblings ? '-siblings' : '') + (helmetsCreateFly ? '-create-fly' : '') +
         (helmetsAllTheModium ? '-allthemodium' : '') + (helmetsAquaculture ? '-aquaculture' : '') +
         (helmetsForbiddenArcanus ? '-forbidden-arcanus' : '') + (helmetsIceAndFire ? '-ice-and-fire' : '') +
-        (iceAndFireStandalone ? '-standalone' : '') + (helmetsJustDireThings ? '-just-dire-things' : '')
+        (iceAndFireStandalone ? '-standalone' : '') + (helmetsJustDireThings ? '-just-dire-things' : '') +
+        (helmetsJdtWearSiblings ? '-wear-siblings' : '')
 def compatibilityArtifacts = []
 if (helmetsBetterEnd) { compatibilityArtifacts.add('betterend') }
 if (helmetsBetterNether) { compatibilityArtifacts.add('betternether') }
@@ -63,7 +66,7 @@ ext.helmetsCompatibilityArtifacts = { String side ->
     artifacts.isEmpty() ? [] : project(':MismatchedThings').testModArtifacts.resolveRuntime(project.name, side, artifacts)
 }
 def includeSiblings = helmetsBetterEnd || helmetsCreateFly || betterNetherWithSiblings || helmetsAllTheModium ||
-        helmetsAquaculture || helmetsForbiddenArcanus || (helmetsIceAndFire && !iceAndFireStandalone)
+        helmetsAquaculture || helmetsForbiddenArcanus || (helmetsIceAndFire && !iceAndFireStandalone) || helmetsJdtWearSiblings
 def siblings = !includeSiblings ? [] : ['MismatchedBoots', 'MismatchedLeggings'].collect { sibling ->
     def siblingProject = project(":${sibling}:${project.name}")
     evaluationDependsOn(siblingProject.path)

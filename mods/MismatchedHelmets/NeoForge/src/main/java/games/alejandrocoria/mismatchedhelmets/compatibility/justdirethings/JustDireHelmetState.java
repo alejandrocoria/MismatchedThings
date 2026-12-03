@@ -206,6 +206,11 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
         return api != null && api.tiers.containsKey(item) ? HELMETS.indexOf(BuiltInRegistries.ITEM.getKey(item).getPath()) : -1;
     }
 
+    static @Nullable JustDireHelmetEnergy energyBinding() {
+        var api = binding;
+        return api == null ? null : api.energy;
+    }
+
     /** Only the requested ability is projected. The view never owns live stack state. */
     static ItemStack passiveView(ItemStack root, String name) {
         var api = binding;

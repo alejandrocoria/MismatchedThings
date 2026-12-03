@@ -21,7 +21,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.Map;
 
 record JustDireHelmetEnergy(DataComponentType<Integer> charge, Map<Item, Integer> capacities) {
-    static int discountedAbilityDebit(int base, ServerPlayer player, ItemStack root) {
+    static int discountedDebit(int base, ServerPlayer player, ItemStack root) {
         int unbreaking = root.getEnchantmentLevel(player.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
                 .getOrThrow(Enchantments.UNBREAKING));
         return (int) Math.max(0, base - base * Math.min(1, unbreaking * .1));
@@ -63,6 +63,16 @@ record JustDireHelmetEnergy(DataComponentType<Integer> charge, Map<Item, Integer
 
     private int sourceCapacity(ItemStack source) {
         return capacities.getOrDefault(source.getItem(), 0);
+    }
+
+    int poweredSources(ItemStack root) {
+        var data = MixedHelmetStructure.validData(root).orElse(null);
+        if (data == null) {
+            return 0;
+        }
+        int left = sourceCapacity(data.left().source()) > 0 ? 1 : 0;
+        int right = sourceCapacity(data.right().source()) > 0 ? 1 : 0;
+        return left + right;
     }
 
     private int rootCapacity(ItemStack root) {

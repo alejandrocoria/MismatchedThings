@@ -212,7 +212,7 @@ public enum JustDireHelmetAction {
         }
 
         // Settle before native effects can call listeners that move the helmet.
-        int debit = cast.player.isCreative() ? 0 : JustDireHelmetEnergy.discountedAbilityDebit(cast.binding.cost, cast.player, cast.root);
+        int debit = cast.player.isCreative() ? 0 : JustDireHelmetEnergy.discountedDebit(cast.binding.cost, cast.player, cast.root);
         var after = cast.expected.copy();
         if (debit > 0) {
             after.set(cast.binding.energy, balance - debit);

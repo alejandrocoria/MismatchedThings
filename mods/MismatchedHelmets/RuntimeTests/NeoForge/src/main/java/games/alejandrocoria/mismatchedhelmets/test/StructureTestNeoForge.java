@@ -61,6 +61,7 @@ public final class StructureTestNeoForge {
                     JustDireStupefyChecks.verify(server);
                     JustDireDebuffRemoverChecks.verify(server);
                     JustDireNoAiChecks.verify(server);
+                    JustDireHelmetWearChecks.verify(server);
                 }
             }));
         } else {

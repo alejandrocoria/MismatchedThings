@@ -213,11 +213,19 @@ payment and rollback, both clock phases, native sound and smoke calls, and
 cooldown inheritance. They also exercise accepted, stale and repeated input
 batches.
 
+The incoming armor-wear checks compare native Celestigem and Eclipse Alloy
+helmets with both mixed orientations at full, exact, partial and zero charge.
+They also check Unbreaking, ordinary direct durability damage, and rollback
+after a short extraction. The sibling variant uses a single hit against all
+three equipped mixed pieces to check that they settle independently.
+
 ```powershell
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer '-PhelmetsJustDireThings=true'
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer '-PhelmetsJustDireThings=true' '-PhelmetsJdtWearSiblings=true'
 ```
 
-Find the log and `structure.ok` in `structure-just-dire-things` under
+Find the log and `structure.ok` in `structure-just-dire-things` or
+`structure-just-dire-things-wear-siblings` under
 `NeoForge/build/run/<loader-version>/`.
 
 The hidden, muted JDT settings client reuses that profile's world. It opens the

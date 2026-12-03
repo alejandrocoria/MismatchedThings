@@ -220,7 +220,7 @@ public final class JustDireStupefy {
             if (!((Entity) binding.raycast.invokeExact((Player) player, 32.0) instanceof Mob mob)) {
                 return null;
             }
-            int bill = profile.powered ? JustDireHelmetEnergy.discountedAbilityDebit(binding.fe, player, root) : binding.durability;
+            int bill = profile.powered ? JustDireHelmetEnergy.discountedDebit(binding.fe, player, root) : binding.durability;
             var clocks = new ArrayList<>(records);
             clocks.add(newClock(binding, profile.active, true));
             boolean particles = (int) binding.particles.invokeExact(root, ABILITY) == 0;
