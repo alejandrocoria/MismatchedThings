@@ -4,8 +4,11 @@ import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.transfer.TransferPreconditions;
@@ -18,6 +21,12 @@ import org.jspecify.annotations.Nullable;
 import java.util.Map;
 
 record JustDireHelmetEnergy(DataComponentType<Integer> charge, Map<Item, Integer> capacities) {
+    static int discountedAbilityDebit(int base, ServerPlayer player, ItemStack root) {
+        int unbreaking = root.getEnchantmentLevel(player.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
+                .getOrThrow(Enchantments.UNBREAKING));
+        return (int) Math.max(0, base - base * Math.min(1, unbreaking * .1));
+    }
+
     static @Nullable EnergyHandler access(ItemStack stack) {
         return ItemAccess.forStack(stack).getCapability(Capabilities.Energy.ITEM);
     }

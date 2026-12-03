@@ -2,6 +2,7 @@ package games.alejandrocoria.mismatchedhelmets;
 
 import games.alejandrocoria.mismatchedhelmets.client.MismatchedHelmetsClientNeoForge;
 import games.alejandrocoria.mismatchedhelmets.compatibility.iceandfire.IceAndFireTideCompatibility;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireDebuffRemover;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHeldToggleCompatibility;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHelmetPassives;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHelmetState;
@@ -41,6 +42,7 @@ public final class MismatchedHelmetsNeoForge {
         JustDireHelmetState.initialize(bus);
         JustDireHelmetPassives.initialize(bus);
         JustDireStupefy.initialize(bus);
+        JustDireDebuffRemover.initialize(bus);
         JustDireSettings.initialize(bus);
         JustDireSettingsNetwork.initialize();
         bus.addListener(JustDireSettingsNetwork::register);

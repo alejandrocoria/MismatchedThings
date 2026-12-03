@@ -335,7 +335,7 @@ public final class JustDireStupefyChecks {
         try {
             MixedHelmetFactory.createPair(first, second);
         } catch (IllegalArgumentException expected) {
-            require(expected.getMessage().contains("Stupefy cooldown"), "Unexpected composition refusal: " + expected);
+            require(expected.getMessage().contains(STUPEFY.getName() + " cooldown"), "Unexpected composition refusal: " + expected);
             return;
         }
         throw new AssertionError("Composition accepted duplicate Stupefy cooldowns");

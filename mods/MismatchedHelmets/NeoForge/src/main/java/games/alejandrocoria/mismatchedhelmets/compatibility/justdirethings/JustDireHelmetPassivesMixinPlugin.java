@@ -35,9 +35,11 @@ public final class JustDireHelmetPassivesMixinPlugin implements IMixinConfigPlug
     private static final String PLAYER = "net/minecraft/world/entity/player/Player";
     private static final String SLOT = "net/minecraft/world/entity/EquipmentSlot";
     private static final String STACK = "Lnet/minecraft/world/item/ItemStack;";
+    private static final String ABILITY = "L" + INTERFACES + "Ability;";
     private static final String LIGHTMAP_STATE = "net/minecraft/client/renderer/state/LightmapRenderState";
     private final Set<String> admitted = ConcurrentHashMap.newKeySet();
     private boolean observing;
+    private boolean debuffAdmitted;
 
     @Override
     public void onLoad(String mixinPackage) {
@@ -50,12 +52,20 @@ public final class JustDireHelmetPassivesMixinPlugin implements IMixinConfigPlug
 
     @Override
     public boolean shouldApplyMixin(String target, String mixin) {
+        boolean debuff = mixin.endsWith(".JustDireDebuffRemoverMixin");
         if (!observing) {
-            missing(target);
+            missing(debuff ? "Debuff Remover" : target);
             return false;
         }
         try {
             var node = MixinService.getService().getBytecodeProvider().getClassNode(target);
+            if (debuff) {
+                debuffAdmitted = node.name.equals(ABILITIES) && debuffEntry(node, false);
+                if (!debuffAdmitted) {
+                    missing("Debuff Remover");
+                }
+                return debuffAdmitted;
+            }
             var method = consumer(node);
             boolean proven = method != null && switch (node.name) {
                 case TARGETS -> mindFogEntry(method);
@@ -70,7 +80,7 @@ public final class JustDireHelmetPassivesMixinPlugin implements IMixinConfigPlug
             }
             return proven;
         } catch (Exception | LinkageError failure) {
-            missing(target);
+            missing(debuff ? "Debuff Remover" : target);
             return false;
         }
     }
@@ -127,6 +137,72 @@ public final class JustDireHelmetPassivesMixinPlugin implements IMixinConfigPlug
             }
         }
         return payments == 1 && air && sound;
+    }
+
+    private static boolean debuffEntry(ClassNode node, boolean transformed) {
+        String tool = INTERFACES + "ToggleableTool";
+        var nativeAction = method(node, "debuffRemover", "(Lnet/minecraft/world/level/Level;L" + PLAYER + ";" + STACK + ")Z");
+        if (nativeAction == null || (nativeAction.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE))
+                != Opcodes.ACC_STATIC) {
+            return false;
+        }
+
+        var gates = new ArrayList<JumpInsnNode>();
+        var waits = new ArrayList<AbstractInsnNode>();
+        var removals = new ArrayList<AbstractInsnNode>();
+        var debits = new ArrayList<AbstractInsnNode>();
+        for (var instruction : nativeAction.instructions) {
+            if (call(instruction, tool, "canUseAbilityAndDurability", "(" + STACK + ABILITY + ")Z")) {
+                var input = previousCode(instruction);
+                if (!(input instanceof FieldInsnNode field) || !ability(field, "DEBUFFREMOVER")
+                        || !(previousCode(input) instanceof VarInsnNode stack) || stack.getOpcode() != Opcodes.ALOAD || stack.var != 2
+                        || !(nextCode(instruction) instanceof JumpInsnNode skip) || skip.getOpcode() != Opcodes.IFEQ) {
+                    return false;
+                }
+                gates.add(skip);
+            }
+            if (debuffCall(node, instruction, transformed, "mismatchedhelmets$debuffWait", tool, "addCooldown", "(" + STACK + ABILITY + "IZ)V")) {
+                waits.add(instruction);
+            }
+            if (debuffCall(node, instruction, transformed, "mismatchedhelmets$debuffRemove", PLAYER, "removeEffect", "(Lnet/minecraft/core/Holder;)Z")) {
+                removals.add(instruction);
+            }
+            if (debuffCall(node, instruction, transformed, "mismatchedhelmets$debuffDebit", INTERFACES + "Helpers", "damageTool",
+                    "(" + STACK + "Lnet/minecraft/world/entity/LivingEntity;" + ABILITY + ")V")) {
+                debits.add(instruction);
+            }
+        }
+        if (gates.size() != 2 || waits.size() != 1 || removals.size() != 1 || debits.size() != 1) {
+            return false;
+        }
+
+        // Admission precedes the clock. The loop's failed check must bypass both removal and payment.
+        var instructions = nativeAction.instructions;
+        int wait = instructions.indexOf(waits.getFirst());
+        int removal = instructions.indexOf(removals.getFirst());
+        int debit = instructions.indexOf(debits.getFirst());
+        var removalResult = nextCode(removals.getFirst());
+        return instructions.indexOf(gates.getFirst()) < wait && wait < instructions.indexOf(gates.getLast())
+                && instructions.indexOf(gates.getLast()) < removal && removal < debit
+                && debit < instructions.indexOf(gates.getLast().label) && debit < instructions.indexOf(gates.getFirst().label)
+                && removalResult != null && removalResult.getOpcode() == Opcodes.POP;
+    }
+
+    private static boolean debuffCall(ClassNode node, AbstractInsnNode instruction, boolean transformed, String hook,
+                                      String owner, String name, String descriptor) {
+        if (!transformed) {
+            return call(instruction, owner, name, descriptor);
+        }
+        return instruction instanceof MethodInsnNode invocation && invocation.owner.equals(node.name)
+                && reaches(node, method(node, invocation.name, invocation.desc), hook, new HashSet<>());
+    }
+
+    private static AbstractInsnNode previousCode(AbstractInsnNode instruction) {
+        var previous = instruction.getPrevious();
+        while (previous != null && previous.getOpcode() < 0) {
+            previous = previous.getPrevious();
+        }
+        return previous;
     }
 
     private static boolean stupefyEntry(MethodNode method) {
@@ -211,6 +287,13 @@ public final class JustDireHelmetPassivesMixinPlugin implements IMixinConfigPlug
 
     @Override
     public void export(MixinEnvironment environment, String name, boolean force, ClassNode node) {
+        if (node.name.equals(ABILITIES) && debuffAdmitted) {
+            boolean ready = debuffEntry(node, true);
+            JustDireDebuffRemover.actionReady(ready);
+            if (!ready) {
+                missing("Debuff Remover");
+            }
+        }
         if (!admitted.contains(node.name)) {
             return;
         }

@@ -3,12 +3,12 @@ package games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.JsonOps;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHelmetCooldowns.Clock;
 import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -21,7 +21,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantments;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -69,7 +68,6 @@ public final class JustDireStupefy {
             var tool = Class.forName(JDT + "common.items.interfaces.ToggleableTool");
             var powered = Class.forName(JDT + "common.items.interfaces.PoweredItem");
             var params = Class.forName(JDT + "common.items.interfaces.AbilityParams");
-            var record = Class.forName(JDT + "common.items.interfaces.ToolRecords$AbilityCooldown");
             var helpers = Class.forName(JDT + "common.items.interfaces.Helpers");
             var miscTools = Class.forName(JDT + "util.MiscTools");
             var ability = abilityType.getField("STUPEFY").get(null);
@@ -91,20 +89,10 @@ public final class JustDireStupefy {
                 profiles.put(item, profile);
             }
 
-            var clock = new ClockApi(
-                    lookup.findVirtual(record, "abilityName", MethodType.methodType(String.class))
-                            .asType(MethodType.methodType(String.class, Object.class)),
-                    lookup.findVirtual(record, "cooldownTicks", MethodType.methodType(int.class))
-                            .asType(MethodType.methodType(int.class, Object.class)),
-                    lookup.findVirtual(record, "isactive", MethodType.methodType(boolean.class))
-                            .asType(MethodType.methodType(boolean.class, Object.class)),
-                    lookup.findConstructor(record, MethodType.methodType(void.class, String.class, int.class, boolean.class))
-                            .asType(MethodType.methodType(Object.class, String.class, int.class, boolean.class)));
-            DataComponentType<List<Object>> clocks = listComponent("ability_cooldowns",
-                    "[{\"ability_name\":\"stupefy\",\"cooldown_ticks\":100,\"is_active\":true}]", record);
+            var clock = JustDireHelmetCooldowns.bind();
             DataComponentType<List<String>> targets = listComponent("stupefy_targets",
                     "[\"00000000-0000-0000-0000-000000000000\"]", String.class);
-            api = new Api(Map.copyOf(profiles), fe, durability, clocks, targets, clock,
+            api = new Api(Map.copyOf(profiles), fe, durability, clock.type(), targets, clock,
                     JustDireHelmetState.component("forge_energy", new JsonPrimitive(0), Integer.class),
                     lookup.findVirtual(tool, "canUseAbilityAndDurability", MethodType.methodType(boolean.class, ItemStack.class, abilityType))
                             .asType(MethodType.methodType(boolean.class, Item.class, ItemStack.class, Object.class)), ability,
@@ -135,7 +123,7 @@ public final class JustDireStupefy {
             }
             var clock = readClock(binding, source.getOrDefault(binding.clocks, List.of()));
             if (clock != null) {
-                wait = Math.max(wait, (long) clock.ticks + (clock.active ? profile.inactive : 0));
+                wait = Math.max(wait, (long) clock.ticks() + (clock.active() ? profile.inactive : 0));
             }
         }
         if (wait > 0) {
@@ -156,7 +144,7 @@ public final class JustDireStupefy {
         try {
             var records = root.getOrDefault(binding.clocks, List.of());
             var clock = readClock(binding, records);
-            if (clock == null || !clock.active) {
+            if (clock == null || !clock.active()) {
                 return mindFog;
             }
             var view = JustDireHelmetState.passiveView(root, ABILITY);
@@ -170,7 +158,7 @@ public final class JustDireStupefy {
                 JustDireHelmetState.copyAbilityControls(root, mindFog, ABILITY);
                 view = mindFog;
             }
-            view.set(binding.clocks, List.of(records.get(clock.index)));
+            view.set(binding.clocks, List.of(records.get(clock.index())));
             view.set(binding.targets, targets);
             return view;
         } catch (IllegalArgumentException invalid) {
@@ -232,7 +220,7 @@ public final class JustDireStupefy {
             if (!((Entity) binding.raycast.invokeExact((Player) player, 32.0) instanceof Mob mob)) {
                 return null;
             }
-            int bill = profile.powered ? discountedBill(binding.fe, player, root) : binding.durability;
+            int bill = profile.powered ? JustDireHelmetEnergy.discountedAbilityDebit(binding.fe, player, root) : binding.durability;
             var clocks = new ArrayList<>(records);
             clocks.add(newClock(binding, profile.active, true));
             boolean particles = (int) binding.particles.invokeExact(root, ABILITY) == 0;
@@ -244,12 +232,6 @@ public final class JustDireStupefy {
             bindingFailure(failure);
             return null;
         }
-    }
-
-    private static int discountedBill(int base, ServerPlayer player, ItemStack root) {
-        int unbreaking = root.getEnchantmentLevel(player.registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
-                .getOrThrow(Enchantments.UNBREAKING));
-        return (int) Math.max(0, base - base * Math.min(1, unbreaking * .1));
     }
 
     private static boolean payEnergy(Api binding, ServerPlayer player, int slot, ItemStack root, ItemStack before, int bill) {
@@ -326,21 +308,21 @@ public final class JustDireStupefy {
             return;
         }
         var updated = new ArrayList<>(records);
-        if (clock.ticks > 1) {
-            updated.set(clock.index, newClock(binding, clock.ticks - 1, clock.active));
-        } else if (clock.active) {
-            updated.set(clock.index, newClock(binding, profile.inactive, false));
+        if (clock.ticks() > 1) {
+            updated.set(clock.index(), newClock(binding, clock.ticks() - 1, clock.active()));
+        } else if (clock.active()) {
+            updated.set(clock.index(), newClock(binding, profile.inactive, false));
             root.remove(binding.targets);
         } else {
-            updated.remove(clock.index);
+            updated.remove(clock.index());
         }
         if (updated.isEmpty()) {
             root.remove(binding.clocks);
         } else {
             root.set(binding.clocks, List.copyOf(updated));
         }
-        if (clock.ticks == 1) {
-            play(binding, player, clock.active ? SoundEvents.CONDUIT_DEACTIVATE : SoundEvents.ENDER_EYE_DEATH, 1, 1);
+        if (clock.ticks() == 1) {
+            play(binding, player, clock.active() ? SoundEvents.CONDUIT_DEACTIVATE : SoundEvents.ENDER_EYE_DEATH, 1, 1);
         }
     }
 
@@ -359,9 +341,9 @@ public final class JustDireStupefy {
             if (clock == null) {
                 return root;
             }
-            int duration = clock.active ? profile.active : profile.inactive;
+            int duration = clock.active() ? profile.active : profile.inactive;
             var view = new ItemStack(item);
-            view.set(binding.clocks, List.of(newClock(binding, Math.min(clock.ticks, duration), clock.active)));
+            view.set(binding.clocks, List.of(newClock(binding, Math.min(clock.ticks(), duration), clock.active())));
             return view;
         } catch (RuntimeException | LinkageError failure) {
             if (!(failure instanceof IllegalArgumentException invalid && invalid.getCause() == null)
@@ -373,39 +355,11 @@ public final class JustDireStupefy {
     }
 
     private static @Nullable Clock readClock(Api binding, List<Object> records) {
-        Clock result = null;
-        try {
-            for (int i = 0; i < records.size(); i++) {
-                var entry = records.get(i);
-                if (!ABILITY.equals((String) binding.clock.name.invokeExact(entry))) {
-                    continue;
-                }
-                int ticks = (int) binding.clock.ticks.invokeExact(entry);
-                if (result != null || ticks <= 0) {
-                    throw new IllegalArgumentException("Invalid or duplicate Stupefy cooldown");
-                }
-                result = new Clock(i, ticks, (boolean) binding.clock.active.invokeExact(entry));
-            }
-            return result;
-        } catch (IllegalArgumentException invalid) {
-            throw invalid;
-        } catch (Throwable failure) {
-            if (failure instanceof Error fatal && !(fatal instanceof LinkageError)) {
-                throw fatal;
-            }
-            throw new IllegalArgumentException("Could not read native Stupefy cooldown", failure);
-        }
+        return binding.clock.read(records, ABILITY);
     }
 
     private static Object newClock(Api binding, int ticks, boolean active) {
-        try {
-            return binding.clock.create.invokeExact(ABILITY, ticks, active);
-        } catch (Throwable failure) {
-            if (failure instanceof Error fatal && !(fatal instanceof LinkageError)) {
-                throw fatal;
-            }
-            throw new IllegalArgumentException("Could not create native Stupefy cooldown", failure);
-        }
+        return binding.clock.entry(ABILITY, ticks, active);
     }
 
     private static void play(Api binding, Player player, SoundEvent sound, float volume, float pitch) {
@@ -454,17 +408,11 @@ public final class JustDireStupefy {
     private record Profile(boolean powered, int active, int inactive) {
     }
 
-    private record Clock(int index, int ticks, boolean active) {
-    }
-
-    private record ClockApi(MethodHandle name, MethodHandle ticks, MethodHandle active, MethodHandle create) {
-    }
-
     private record Cast(Profile profile, Mob mob, int bill, boolean particles, List<Object> clocks, List<String> targets) {
     }
 
     private record Api(Map<Item, Profile> profiles, int fe, int durability, DataComponentType<List<Object>> clocks,
-                       DataComponentType<List<String>> targets, ClockApi clock, DataComponentType<Integer> energy,
+                       DataComponentType<List<String>> targets, JustDireHelmetCooldowns clock, DataComponentType<Integer> energy,
                        MethodHandle canUse, Object ability, MethodHandle particles, MethodHandle raycast, MethodHandle sound) {
     }
 }

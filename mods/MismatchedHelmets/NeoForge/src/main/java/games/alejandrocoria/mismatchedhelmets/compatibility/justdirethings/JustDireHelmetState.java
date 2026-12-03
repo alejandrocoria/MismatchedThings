@@ -132,6 +132,7 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
             api.controls.forEach(type -> preserve(owner, output, type));
             api.runningState.forEach(output::remove);
             JustDireStupefy.inherit(output, left, right);
+            JustDireDebuffRemover.inherit(output, left, right);
         } else {
             api.upgrades.values().forEach(type -> preserve(previous, output, type));
             api.controls.forEach(type -> preserve(previous, output, type));
