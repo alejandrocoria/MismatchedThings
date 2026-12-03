@@ -35,9 +35,9 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
     private static final String NATIVE_PACKAGE = "com.direwolf20.justdirethings.";
     private static final List<String> HELMETS = List.of("ferricore_helmet", "blazegold_helmet", "celestigem_helmet", "eclipsealloy_helmet");
     static final List<String> SUPPORTED_UPGRADES = List.of("mindfog", JustDireStupefy.ABILITY, "nightvision", "waterbreathing",
-            JustDireHelmetAction.DEBUFF_REMOVER_ID);
-    private static final List<String> ABILITIES = List.of("mindfog", JustDireStupefy.ABILITY, "nightvision", "waterbreathing",
             JustDireHelmetAction.DEBUFF_REMOVER_ID, JustDireHelmetAction.NO_AI_ID);
+    static final Map<String, String> PARTICLE_COMPONENTS = Map.of(JustDireStupefy.ABILITY, JustDireStupefy.PARTICLES_COMPONENT,
+            JustDireHelmetAction.NO_AI_ID, JustDireHelmetAction.NO_AI_PARTICLES_COMPONENT);
     private static final AtomicBoolean RECIPE_WARNED = new AtomicBoolean();
     private static volatile @Nullable Binding binding;
 
@@ -58,7 +58,7 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
             var nativeAbilities = new HashMap<String, Object>();
             var flags = new HashMap<String, DataComponentType<Boolean>>();
             var controls = new ArrayList<DataComponentType<?>>();
-            for (String name : ABILITIES) {
+            for (String name : SUPPORTED_UPGRADES) {
                 nativeAbilities.put(name, abilityClass.getField(name.toUpperCase(Locale.ROOT)).get(null));
                 flags.put(name, component(name + "_upgrade_installed", new JsonPrimitive(false), Boolean.class));
                 controls.add(registeredComponent(name + "_toggle"));
@@ -67,7 +67,7 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
             }
             controls.add(registeredComponent("tool_enabled"));
             controls.add(registeredComponent("ability_bindings"));
-            controls.add(registeredComponent(JustDireStupefy.PARTICLES_COMPONENT));
+            PARTICLE_COMPONENTS.values().forEach(name -> controls.add(registeredComponent(name)));
             var runningState = List.of(registeredComponent("ability_cooldowns"), registeredComponent("stupefy_targets"));
 
             var tiers = new HashMap<Item, Set<String>>();
@@ -149,12 +149,12 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
             return SmithingDecision.PASS;
         }
         String name = itemId.getPath().substring("upgrade_".length());
-        if (!ABILITIES.contains(name)) {
+        if (!SUPPORTED_UPGRADES.contains(name)) {
             return SmithingDecision.PASS;
         }
         // A declined purchase must never become a source-side installation.
         var api = binding;
-        if (api == null || !SUPPORTED_UPGRADES.contains(name)) {
+        if (api == null) {
             return SmithingDecision.DENIED;
         }
         var flag = api.upgrades.get(name);

@@ -100,7 +100,8 @@ public final class JustDireInputNetwork {
     }
 
     static boolean activeAbility(String name) {
-        return name.equals(JustDireStupefy.ABILITY) || name.equals(JustDireHelmetAction.DEBUFF_REMOVER_ID);
+        return name.equals(JustDireStupefy.ABILITY) || name.equals(JustDireHelmetAction.DEBUFF_REMOVER_ID)
+                || name.equals(JustDireHelmetAction.NO_AI_ID);
     }
 
     private static void applyBoundInput(ServerPlayer player, int slot, ItemStack root, InputRequest input) {
@@ -114,6 +115,7 @@ public final class JustDireInputNetwork {
             switch (ability) {
                 case JustDireStupefy.ABILITY -> JustDireStupefy.activate(player, slot, root);
                 case JustDireHelmetAction.DEBUFF_REMOVER_ID -> JustDireHelmetAction.DEBUFF_REMOVER.activate(player, slot, root);
+                case JustDireHelmetAction.NO_AI_ID -> JustDireHelmetAction.NO_AI.activate(player, slot, root);
                 default -> throw new IllegalStateException("Unknown active Just Dire Things helmet ability: " + ability);
             }
         }

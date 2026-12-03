@@ -39,6 +39,7 @@ public enum JustDireHelmetAction {
 
     static final String DEBUFF_REMOVER_ID = "debuffremover";
     static final String NO_AI_ID = "noai";
+    static final String NO_AI_PARTICLES_COMPONENT = NO_AI_ID + "_custom_setting";
     private static final String INTERFACES = "com.direwolf20.justdirethings.common.items.interfaces.";
     private static final ThreadLocal<Cast> CAST = new ThreadLocal<>();
     private final String id;
@@ -84,7 +85,7 @@ public enum JustDireHelmetAction {
             }
 
             var particles = this == NO_AI
-                    ? JustDireHelmetState.component(id + "_custom_setting", new JsonPrimitive(0), Integer.class) : null;
+                    ? JustDireHelmetState.component(NO_AI_PARTICLES_COMPONENT, new JsonPrimitive(0), Integer.class) : null;
             api = new Api(ability, provider, cost, wait, JustDireHelmetCooldowns.bind(),
                     JustDireHelmetState.component(id + "_upgrade_installed", new JsonPrimitive(false), Boolean.class),
                     JustDireHelmetState.component("forge_energy", new JsonPrimitive(0), Integer.class), particles,

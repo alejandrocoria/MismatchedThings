@@ -91,18 +91,16 @@ final class JustDireSettingsClientChecks {
                     capture(screen, Ability.NIGHTVISION, false);
                     screen.mouseClicked(mouse(4), false);
                     require(!field(screen, "bindingEnabled").getBoolean(screen), "Native mouse capture stayed active");
-                    var stupefy = icon(screen, Ability.STUPEFY);
-                    field(screen, "hoveredSlot").set(screen, null);
-                    screen.mouseClicked(new MouseButtonEvent(stupefy.getX() + 4, stupefy.getY() + 4,
-                            new MouseButtonInfo(1, 0)), false);
-                    require(field(screen, "shownAbilityButton").get(screen) == stupefy, "Native Stupefy details did not open");
-                    click((Button) ((Map<?, ?>) field(screen, "customSettingsButtons").get(screen)).get(stupefy));
+                    toggleParticles(screen, Ability.STUPEFY);
                     capture(screen, Ability.STUPEFY, false);
                     screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_J, 0, 0));
                     screen.toggleSetting("stupefy");
                     capture(screen, Ability.DEBUFFREMOVER, false);
                     screen.mouseClicked(mouse(6), false);
                     screen.toggleSetting("debuffremover");
+                    toggleParticles(screen, Ability.NOAI);
+                    capture(screen, Ability.NOAI, false);
+                    screen.mouseClicked(mouse(5), false);
                     stage++;
                 }
                 case 3 -> {
@@ -110,7 +108,8 @@ final class JustDireSettingsClientChecks {
                     if (!binds(root, "mindfog", GLFW.GLFW_KEY_G, false, true) || !binds(root, "nightvision", 4, true, false)
                             || !binds(root, "stupefy", GLFW.GLFW_KEY_J, false, false)
                             || ToggleableTool.getCustomSetting(root, "stupefy") != 1 || enabled(root, Ability.STUPEFY)
-                            || !binds(root, "debuffremover", 6, true, false) || enabled(root, Ability.DEBUFFREMOVER)) {
+                            || !binds(root, "debuffremover", 6, true, false) || enabled(root, Ability.DEBUFFREMOVER)
+                            || !binds(root, "noai", 5, true, false) || ToggleableTool.getCustomSetting(root, "noai") != 1) {
                         return;
                     }
                     require(!enabled(root, Ability.MINDFOG) && enabled(inventory.getItem(3), Ability.MINDFOG), "Client mirror changed the inverse root");
@@ -128,6 +127,10 @@ final class JustDireSettingsClientChecks {
                         require(binds(live, "debuffremover", 6, true, false) && !enabled(live, Ability.DEBUFFREMOVER)
                                         && enabled(source, Ability.DEBUFFREMOVER) && enabled(player.getInventory().getItem(3), Ability.DEBUFFREMOVER),
                                 "Native Debuff Remover controls did not edit only the selected root");
+                        require(binds(live, "noai", 5, true, false) && ToggleableTool.getCustomSetting(live, "noai") == 1
+                                        && ToggleableTool.getCustomSetting(source, "noai") == 0
+                                        && ToggleableTool.getCustomSetting(player.getInventory().getItem(3), "noai") == 0,
+                                "Native No AI controls did not edit only the selected root");
                         JustDireSettingsChecks.charge(player, 2, 888);
                         player.inventoryMenu.broadcastChanges();
                     });
@@ -271,10 +274,21 @@ final class JustDireSettingsClientChecks {
         var access = (JustDireSettingsScreenAccess) screen;
         require(access.mismatchedhelmets$jdtReady(), "Helmets' transformed screen guard did not publish");
         require(buttons(screen).values().containsAll(List.of(Ability.MINDFOG, Ability.STUPEFY, Ability.NIGHTVISION, Ability.WATERBREATHING,
-                        Ability.DEBUFFREMOVER))
-                && !buttons(screen).containsValue(Ability.NOAI) && ((Map<?, ?>) field(screen, "sliders").get(screen)).isEmpty()
+                        Ability.DEBUFFREMOVER, Ability.NOAI))
+                && ((Map<?, ?>) field(screen, "sliders").get(screen)).isEmpty()
                 && !((Map<?, ?>) field(screen, "customSettingsButtons").get(screen)).containsKey(icon(screen, Ability.DEBUFFREMOVER)),
                 "Unexpected native controls for a mixed helmet: " + buttons(screen).values());
+    }
+
+    private static void toggleParticles(ToolSettingScreen screen, Ability ability) throws ReflectiveOperationException {
+        var abilityButton = icon(screen, ability);
+        field(screen, "hoveredSlot").set(screen, null);
+        screen.mouseClicked(new MouseButtonEvent(abilityButton.getX() + 4, abilityButton.getY() + 4,
+                new MouseButtonInfo(1, 0)), false);
+        var particles = (Button) ((Map<?, ?>) field(screen, "customSettingsButtons").get(screen)).get(abilityButton);
+        require(field(screen, "shownAbilityButton").get(screen) == abilityButton && particles != null && particles.visible,
+                "Native particle control is missing for " + ability);
+        click(particles);
     }
 
     private static boolean binds(ItemStack root, String name, int key, boolean mouse, boolean equipped) {
@@ -293,7 +307,7 @@ final class JustDireSettingsClientChecks {
 
     private static void click(Button button) {
         require(button != null && button.mouseClicked(new MouseButtonEvent(button.getX() + 4, button.getY() + 4,
-                new MouseButtonInfo(0, 0)), false), "Native Stupefy button ignored click");
+                new MouseButtonInfo(0, 0)), false), "Native particle button ignored click");
     }
 
     static void select(ToolSettingScreen screen, int index) throws ReflectiveOperationException {

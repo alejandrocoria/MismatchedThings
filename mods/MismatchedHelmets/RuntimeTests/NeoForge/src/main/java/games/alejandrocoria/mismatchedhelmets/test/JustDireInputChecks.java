@@ -83,11 +83,13 @@ final class JustDireInputChecks {
         var target = JustDireStupefyChecks.spawnTarget(player);
         try {
             int sequence = 0;
-            for (int energy : new int[]{52_000, 55_000}) {
+            for (int energy : new int[]{52_000, 55_000, 105_000, 155_000}) {
                 var source = JustDirePassivesChecks.installed("eclipsealloy", Ability.DEBUFFREMOVER);
                 source.set(JustDireDataComponents.ABILITY_UPGRADE_INSTALLS.get(Ability.STUPEFY), true);
+                source.set(JustDireDataComponents.ABILITY_UPGRADE_INSTALLS.get(Ability.NOAI), true);
                 var pair = MixedHelmetFactory.createPair(source, new ItemStack(Items.IRON_HELMET));
                 for (var root : List.of(source, pair.primary(), pair.inverse())) {
+                    bind(root, Ability.NOAI, key, false, true);
                     bind(root, Ability.DEBUFFREMOVER, key, false, true);
                     bind(root, Ability.STUPEFY, key, false, true);
                     JustDirePassivesChecks.setCharge(root, energy);
@@ -105,15 +107,18 @@ final class JustDireInputChecks {
                         JustDireInputNetwork.handle(player, apply);
                     }
 
-                    boolean remove = energy == 55_000;
+                    boolean remove = energy >= 55_000;
+                    boolean noAi = energy >= 155_000;
+                    int remaining = energy - 5_000 - (remove ? 50_000 : 0) - (noAi ? 100_000 : 0);
                     require(target.getTarget() == null && ToggleableTool.getCooldown(root, Ability.STUPEFY, true) == 100
                                     && ToggleableTool.getCooldown(root, Ability.DEBUFFREMOVER, false) == (remove ? 400 : -1)
+                                    && ToggleableTool.getCooldown(root, Ability.NOAI, false) == (noAi ? 2400 : -1)
                                     && player.hasEffect(MobEffects.WEAKNESS) != remove
-                                    && root.getOrDefault(JustDireDataComponents.FORGE_ENERGY, 0) == (remove ? 0 : 47_000),
-                            "Shared bind did not follow native Stupefy-before-Debuff Remover order and live FE");
+                                    && root.getOrDefault(JustDireDataComponents.FORGE_ENERGY, 0) == remaining,
+                            "Shared bind did not follow native Stupefy, Debuff Remover and No AI order and live FE");
                     if (apply != null) {
                         root.remove(JustDireDataComponents.ABILITY_COOLDOWNS);
-                        JustDirePassivesChecks.setCharge(root, 55_000);
+                        JustDirePassivesChecks.setCharge(root, 155_000);
                         player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600));
                         var before = root.copy();
                         JustDireInputNetwork.handle(player, apply);

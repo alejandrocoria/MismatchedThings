@@ -249,12 +249,12 @@ Leggings and mixed Neptunium Helmets. It writes `passives.ok` under
 ```
 
 The presentation client drives the live keyboard and extra mouse routes with
-all three armor products, including worn and stored Stupefy and Debuff Remover
-casts. Dedicated checks reject stale or expanded input batches and compare
+all three armor products, including worn and stored Stupefy, Debuff Remover
+and No AI casts. Dedicated checks reject stale or expanded input batches and compare
 shared-bind FE spending with a native Eclipse Alloy Helmet. The client checks
 native held priority, root tooltip components, and
 the extracted FE and durability rectangles at zero, partial and full charge.
-It also compares the native Stupefy and Debuff Remover HUD draw commands
+It also compares the native Stupefy, Debuff Remover and No AI HUD draw commands
 alongside mixed Ground Stomp and Decoy, including a combined helmet
 overlay with one malformed cooldown record.
 Find `presentation.ok` in `NeoForge/build/run/<loader-version>/jdt-presentation/`.

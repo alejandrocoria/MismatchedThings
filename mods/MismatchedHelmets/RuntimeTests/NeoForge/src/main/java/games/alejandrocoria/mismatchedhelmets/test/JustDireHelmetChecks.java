@@ -42,7 +42,7 @@ import static games.alejandrocoria.mismatchedhelmets.test.StructureChecks.requir
 final class JustDireHelmetChecks {
     private static final List<String> TIERS = List.of("ferricore", "blazegold", "celestigem", "eclipsealloy");
     private static final List<Ability> SUPPORTED_UPGRADES =
-            List.of(Ability.MINDFOG, Ability.STUPEFY, Ability.NIGHTVISION, Ability.WATERBREATHING, Ability.DEBUFFREMOVER);
+            List.of(Ability.MINDFOG, Ability.STUPEFY, Ability.NIGHTVISION, Ability.WATERBREATHING, Ability.DEBUFFREMOVER, Ability.NOAI);
 
     private JustDireHelmetChecks() {
     }
@@ -67,7 +67,9 @@ final class JustDireHelmetChecks {
         var eclipse = helmet("eclipsealloy");
         eclipse.set(flag(Ability.WATERBREATHING), true);
         eclipse.set(flag(Ability.STUPEFY), true);
+        eclipse.set(flag(Ability.NOAI), true);
         ToggleableTool.setCustomSetting(eclipse, "stupefy", 1);
+        ToggleableTool.setCustomSetting(eclipse, "noai", 1);
         eclipse.set(JustDireDataComponents.STUPEFY_TARGETS, List.of("old-target"));
         eclipse.set(JustDireDataComponents.FORGE_ENERGY, 201);
         var menu = new WorkbenchMenu(90, player.getInventory());
@@ -77,7 +79,8 @@ final class JustDireHelmetChecks {
         var inverse = menu.getSlot(3).getItem().copy();
         for (var root : List.of(primary, inverse)) {
             require(root.getOrDefault(flag(Ability.MINDFOG), false) && root.getOrDefault(flag(Ability.WATERBREATHING), false)
-                    && root.getOrDefault(flag(Ability.STUPEFY), false) && !root.has(flag(Ability.NIGHTVISION))
+                    && root.getOrDefault(flag(Ability.STUPEFY), false) && root.getOrDefault(flag(Ability.NOAI), false)
+                    && !root.has(flag(Ability.NIGHTVISION))
                     && !root.has(JustDireDataComponents.STUPEFY_TARGETS), "Wrong eligible upgrade union or inherited active state");
             require(energy(root).getCapacityAsLong() == 500_000 && energy(root).getAmountAsLong() == 100, "Wrong initial helmet FE");
         }
@@ -85,7 +88,9 @@ final class JustDireHelmetChecks {
                 && primary.get(JustDireDataComponents.ABILITY_BINDINGS).equals(ferricore.get(JustDireDataComponents.ABILITY_BINDINGS))
                 && !inverse.has(JustDireDataComponents.ABILITY_BINDINGS)
                 && ToggleableTool.getCustomSetting(primary, "stupefy") == 0
-                && ToggleableTool.getCustomSetting(inverse, "stupefy") == 1, "Owner controls did not stay independent");
+                && ToggleableTool.getCustomSetting(inverse, "stupefy") == 1
+                && ToggleableTool.getCustomSetting(primary, "noai") == 0
+                && ToggleableTool.getCustomSetting(inverse, "noai") == 1, "Owner controls did not stay independent");
         menu.clicked(2, 0, ContainerInput.PICKUP, player);
         var taken = menu.getCarried();
         require(ItemStack.matches(taken, primary) && !menu.getSlot(0).hasItem() && !menu.getSlot(1).hasItem(), "Workbench did not charge for the expected root");
@@ -180,11 +185,14 @@ final class JustDireHelmetChecks {
                             root.set(JustDireDataComponents.FORGE_ENERGY, 7500);
                         }
                     }
-                    if (ability == Ability.DEBUFFREMOVER) {
+                    if (ability == Ability.DEBUFFREMOVER || ability == Ability.NOAI) {
                         root.set(flag(Ability.STUPEFY), true);
                         root.set(JustDireDataComponents.ABILITY_COOLDOWNS, List.of(new ToolRecords.AbilityCooldown("stupefy", 27, false)));
                         JustDireInputChecks.bind(root, Ability.STUPEFY, 71, false, true);
                         JustDirePassivesChecks.setCharge(root, 125_000);
+                    }
+                    if (ability == Ability.NOAI) {
+                        ToggleableTool.setCustomSetting(root, "noai", 1);
                     }
                     var original = root.copy();
                     var expected = root.copy();
@@ -202,7 +210,7 @@ final class JustDireHelmetChecks {
                 confirmed++;
             }
         }
-        require(confirmed == 12, "Unexpected pinned helmet recipe matrix");
+        require(confirmed == 13, "Unexpected pinned helmet recipe matrix");
     }
 
     private static void refusals(ServerPlayer player) {
@@ -218,8 +226,8 @@ final class JustDireHelmetChecks {
         require(preview(ready(player, ItemStack.EMPTY, mixed("celestigem"), debuff.copy())).isEmpty()
                 && !preview(ready(player, ItemStack.EMPTY, eclipse, debuff)).isEmpty(), "Debuff Remover accepted the wrong provider");
         var noAi = nativeStack("upgrade_noai");
-        require(!preview(ready(player, ItemStack.EMPTY, helmet("eclipsealloy"), noAi.copy())).isEmpty()
-                && preview(ready(player, ItemStack.EMPTY, eclipse, noAi)).isEmpty(), "No AI bypassed deferral or its native control failed");
+        require(preview(ready(player, ItemStack.EMPTY, mixed("celestigem"), noAi.copy())).isEmpty()
+                && !preview(ready(player, ItemStack.EMPTY, eclipse, noAi)).isEmpty(), "No AI accepted the wrong provider");
         var setting = Config.AVAILABLE_ABILITY_MAP.get(Ability.NIGHTVISION);
         boolean before = setting.get();
         try {
@@ -251,6 +259,7 @@ final class JustDireHelmetChecks {
         source.set(JustDireDataComponents.FORGE_ENERGY, 500);
         source.set(flag(Ability.MINDFOG), true);
         var pair = MixedHelmetFactory.createPair(source, new ItemStack(Items.DIAMOND_HELMET));
+        ToggleableTool.setCustomSetting(pair.primary(), "noai", 1);
         pair.primary().set(JustDireDataComponents.FORGE_ENERGY, 0);
         pair.primary().set(flag(Ability.MINDFOG), false);
         pair.inverse().remove(JustDireDataComponents.FORGE_ENERGY);
@@ -259,8 +268,10 @@ final class JustDireHelmetChecks {
         var inverse = trim(player, pair.inverse());
         require(Integer.valueOf(0).equals(primary.get(JustDireDataComponents.FORGE_ENERGY))
                 && Boolean.FALSE.equals(primary.get(flag(Ability.MINDFOG)))
-                && !inverse.has(JustDireDataComponents.FORGE_ENERGY) && !inverse.has(flag(Ability.MINDFOG)),
-                "Recomposition refilled charge or revived an absent installation from history");
+                && !inverse.has(JustDireDataComponents.FORGE_ENERGY) && !inverse.has(flag(Ability.MINDFOG))
+                && ToggleableTool.getCustomSetting(primary, "noai") == 1
+                && !inverse.has(JustDireDataComponents.ABILITY_CUSTOM_SETTINGS.get(Ability.NOAI)),
+                "Recomposition changed charge, installations or No AI particles");
     }
 
     private static ItemStack tierTransforms(ServerPlayer player) {

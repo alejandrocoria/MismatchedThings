@@ -40,9 +40,10 @@ public final class JustDireHelmetCooldownHudChecks {
             player.setItemSlot(EquipmentSlot.LEGS, decoy);
             for (String tier : List.of("blazegold", "eclipsealloy")) {
                 var nativeHelmet = installed(tier, Ability.STUPEFY);
-                boolean debuff = tier.equals("eclipsealloy");
-                if (debuff) {
+                boolean eclipse = tier.equals("eclipsealloy");
+                if (eclipse) {
                     nativeHelmet.set(JustDireDataComponents.ABILITY_UPGRADE_INSTALLS.get(Ability.DEBUFFREMOVER), true);
+                    nativeHelmet.set(JustDireDataComponents.ABILITY_UPGRADE_INSTALLS.get(Ability.NOAI), true);
                 }
                 var pair = MixedHelmetFactory.createPair(nativeHelmet, new ItemStack(Items.IRON_HELMET));
                 var params = ((ToggleableTool) nativeHelmet.getItem()).getAbilityParams(Ability.STUPEFY);
@@ -52,11 +53,12 @@ public final class JustDireHelmetCooldownHudChecks {
                     compare(client, root, nativeHelmet, List.of(active), List.of(active));
                     compare(client, root, nativeHelmet, List.of(inactive), List.of(inactive));
                     compare(client, root, nativeHelmet, List.of(), List.of());
-                    if (debuff) {
+                    if (eclipse) {
                         debuffRemover(client, root, nativeHelmet, active);
+                        noAi(client, root, nativeHelmet, active);
                     }
                 }
-                var foreign = new AbilityCooldown("noai", 12, false);
+                var foreign = new AbilityCooldown("groundstomp", 12, false);
                 var expired = new AbilityCooldown("stupefy", 0, false);
                 var full = new AbilityCooldown("stupefy", params.cooldown, false);
                 compare(client, pair.primary(), nativeHelmet, List.of(foreign, expired), List.of());
@@ -70,6 +72,18 @@ public final class JustDireHelmetCooldownHudChecks {
             player.setItemSlot(EquipmentSlot.FEET, oldFeet);
             player.setItemSlot(EquipmentSlot.LEGS, oldLegs);
         }
+    }
+
+    private static void noAi(Minecraft client, ItemStack mixed, ItemStack nativeHelmet, AbilityCooldown stupefy) {
+        int duration = ((ToggleableTool) nativeHelmet.getItem()).getAbilityParams(Ability.NOAI).cooldown;
+        var full = new AbilityCooldown("noai", duration, false);
+        var partial = new AbilityCooldown("noai", duration / 2, false);
+        var debuff = new AbilityCooldown("debuffremover", 200, false);
+        var all = List.of(partial, stupefy, debuff);
+        compare(client, mixed, nativeHelmet, List.of(full), List.of(full));
+        compare(client, mixed, nativeHelmet, all, all);
+        compare(client, mixed, nativeHelmet, List.of(full, stupefy, partial, debuff), List.of(stupefy, debuff));
+        compare(client, mixed, nativeHelmet, List.of(new AbilityCooldown("noai", duration / 2, true), debuff), List.of(debuff));
     }
 
     private static void debuffRemover(Minecraft client, ItemStack mixed, ItemStack nativeHelmet, AbilityCooldown stupefy) {
@@ -103,7 +117,7 @@ public final class JustDireHelmetCooldownHudChecks {
         var nativeDraws = extract(client);
         require(actual.equals(nativeDraws) && ItemStack.matches(root, before),
                 "Helmet HUD differs from the native draw commands: " + actual + " vs " + nativeDraws);
-        for (var ability : List.of(Ability.STUPEFY, Ability.DEBUFFREMOVER)) {
+        for (var ability : List.of(Ability.STUPEFY, Ability.DEBUFFREMOVER, Ability.NOAI)) {
             boolean visible = expected.stream().anyMatch(clock -> clock.abilityName().equals(ability.getName()));
             require(count(actual, ability.getName()) == (visible ? 2 : 0), "Unexpected helmet cooldown icon for " + ability.getName());
         }

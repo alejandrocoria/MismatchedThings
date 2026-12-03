@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
@@ -47,11 +48,13 @@ public final class JustDireSettings {
             var lookup = MethodHandles.publicLookup();
             var settings = new ArrayList<Setting>();
             for (String name : JustDireHelmetState.SUPPORTED_UPGRADES) {
+                String particles = JustDireHelmetState.PARTICLE_COMPONENTS.get(name);
                 settings.add(new Setting(name, (Enum<?>) ability.getField(name.toUpperCase(Locale.ROOT)).get(null),
                         JustDireHelmetState.component(name + "_upgrade_installed", new JsonPrimitive(false), Boolean.class),
                         JustDireHelmetState.component(name + "_toggle", new JsonPrimitive(true), Boolean.class),
                         JustDireHelmetState.component(name + "_value", new JsonPrimitive(0), Integer.class),
-                        JustDireHelmetState.component(name + "_bindingmode", new JsonPrimitive(0), Integer.class)));
+                        JustDireHelmetState.component(name + "_bindingmode", new JsonPrimitive(0), Integer.class),
+                        particles == null ? null : JustDireHelmetState.component(particles, new JsonPrimitive(0), Integer.class)));
             }
 
             api = new Api(Class.forName("com.direwolf20.justdirethings.common.containers.ToolSettingContainer"), List.copyOf(settings),
@@ -66,7 +69,7 @@ public final class JustDireSettings {
                     lookup.findVirtual(binding, "isMouse", MethodType.methodType(boolean.class)).asType(MethodType.methodType(boolean.class, Object.class)),
                     lookup.findConstructor(binding, MethodType.methodType(void.class, String.class, int.class, boolean.class, boolean.class))
                             .asType(MethodType.methodType(Object.class, String.class, int.class, boolean.class, boolean.class)),
-                    bindings(), JustDireHelmetState.component(JustDireStupefy.PARTICLES_COMPONENT, new JsonPrimitive(0), Integer.class));
+                    bindings());
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             HelmetsContent.LOG.warn("Could not bind Just Dire Things helmet settings", failure);
         }
@@ -237,10 +240,10 @@ public final class JustDireSettings {
             }
             case JustDireSettingsNetwork.PARTICLES -> {
                 int value = request.value();
-                if (!setting.name.equals(JustDireStupefy.ABILITY) || (value != 0 && value != 1)) {
+                if (setting.particles == null || (value != 0 && value != 1)) {
                     return false;
                 }
-                root.set(binding.stupefyParticles, value);
+                root.set(setting.particles, value);
             }
             default -> {
                 return false;
@@ -324,7 +327,7 @@ public final class JustDireSettings {
     }
 
     private record Setting(String name, Enum<?> ability, DataComponentType<Boolean> installed, DataComponentType<Boolean> toggle,
-                           DataComponentType<Integer> value, DataComponentType<Integer> mode) {
+                           DataComponentType<Integer> value, DataComponentType<Integer> mode, @Nullable DataComponentType<Integer> particles) {
     }
 
     private record Profile(Object parameters, int minimum, int maximum, int increment, int defaultValue) {
@@ -333,6 +336,6 @@ public final class JustDireSettings {
     private record Api(Class<?> menu, List<Setting> settings, MethodHandle abilities, MethodHandle parameters, MethodHandle minimum,
                        MethodHandle maximum, MethodHandle increment, MethodHandle defaultValue, MethodHandle bindingName,
                        MethodHandle bindingEquipped, MethodHandle bindingKey, MethodHandle bindingMouse,
-                       MethodHandle createBinding, DataComponentType<List<Object>> bindings, DataComponentType<Integer> stupefyParticles) {
+                       MethodHandle createBinding, DataComponentType<List<Object>> bindings) {
     }
 }
