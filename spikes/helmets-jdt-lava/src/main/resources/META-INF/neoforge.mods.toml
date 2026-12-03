@@ -1,0 +1,25 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "helmets_jdt_lava_spike"
+version = "1.0.0"
+displayName = "Helmets Just Dire Things Lava Repair spike"
+
+[[mixins]]
+config = "helmets-jdt-lava-spike.mixins.json"
+
+[[dependencies.helmets_jdt_lava_spike]]
+modId = "justdirethings"
+type = "required"
+versionRange = "[1.6.11]"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.helmets_jdt_lava_spike]]
+modId = "mismatchedhelmets"
+type = "required"
+versionRange = "[0.1.0,)"
+ordering = "AFTER"
+side = "BOTH"

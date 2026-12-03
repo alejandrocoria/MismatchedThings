@@ -1,0 +1,10 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "games.alejandrocoria.helmetlavaprobe.mixin",
+    "mixins": ["LavaItemMixin", "LavaWriteProbe"],
+    "client": ["LavaParticleProbe", "WindowVisibilityMixin"],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

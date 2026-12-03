@@ -68,3 +68,8 @@ project(':MismatchedHelmets').projectDir = file('mods/MismatchedHelmets')
 }
 
 include('DevelopmentRuns', 'DevelopmentRuns:Fabric', 'DevelopmentRuns:NeoForge')
+
+if (providers.gradleProperty('helmetsJdtLavaSpike').map { it.toBoolean() }.getOrElse(false)) {
+    include('HelmetsJdtLavaSpike')
+    project(':HelmetsJdtLavaSpike').projectDir = file('spikes/helmets-jdt-lava')
+}
