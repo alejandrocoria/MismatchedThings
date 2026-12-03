@@ -24,6 +24,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
@@ -196,10 +198,44 @@ public final class JustDirePresentationChecks {
                                         && castArrived(owner.getInventory().getItem(2)),
                                 "The server did not receive both Stupefy inputs");
                         stupefyTarget.discard();
+                        debuffFixture(owner);
                     });
                 }
                 case 13 -> {
-                    Files.writeString(Path.of("presentation.ok"), "JDT input, Stupefy casts and HUD, root tooltips and registered bars passed\n");
+                    if (charge(inventory.getItem(HEAD)) != 65_000 || !client.player.hasEffect(MobEffects.WEAKNESS)) {
+                        return;
+                    }
+                    key(GLFW.GLFW_KEY_K);
+                    stage++;
+                }
+                case 14 -> {
+                    if (!debuffCastArrived(inventory.getItem(HEAD)) || client.player.hasEffect(MobEffects.WEAKNESS)) {
+                        return;
+                    }
+                    require(charge(inventory.getItem(6)) == 65_000 && charge(inventory.getItem(2)) == 65_000,
+                            "The equipped-only Debuff Remover key reached a stored helmet");
+                    server(client, owner -> owner.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 600)));
+                }
+                case 15 -> {
+                    if (!client.player.hasEffect(MobEffects.SLOWNESS)) {
+                        return;
+                    }
+                    mouse(6);
+                    stage++;
+                }
+                case 16 -> {
+                    var stored = inventory.getItem(2);
+                    if (!debuffCastArrived(stored) || client.player.hasEffect(MobEffects.SLOWNESS)) {
+                        return;
+                    }
+                    require(ToggleableTool.getCooldown(stored, Ability.DEBUFFREMOVER, false) == 400,
+                            "Stored Debuff Remover started a ticking cooldown");
+                    server(client, owner -> require(charge(owner.getInventory().getItem(6)) == 65_000
+                                    && debuffCastArrived(owner.getInventory().getItem(HEAD)) && debuffCastArrived(owner.getInventory().getItem(2))
+                                    && !owner.hasEffect(MobEffects.SLOWNESS), "The server did not receive both Debuff Remover inputs"));
+                }
+                case 17 -> {
+                    Files.writeString(Path.of("presentation.ok"), "JDT inputs, Stupefy and Debuff Remover casts, HUD, tooltips and bars passed\n");
                     finished = true;
                     client.stop();
                 }
@@ -260,6 +296,23 @@ public final class JustDirePresentationChecks {
                 && AbilityMethods.getStupefyTargets(root).equals(List.of(stupefyTarget.getStringUUID()));
     }
 
+    private static void debuffFixture(ServerPlayer player) {
+        var inventory = player.getInventory();
+        var worn = JustDireInputChecks.helmet(Ability.DEBUFFREMOVER, GLFW.GLFW_KEY_K, false, true);
+        var stored = JustDireInputChecks.helmet(Ability.DEBUFFREMOVER, 6, true, false);
+        setCharge(worn, 65_000);
+        setCharge(stored, 65_000);
+        inventory.setItem(HEAD, worn);
+        inventory.setItem(2, stored);
+        inventory.setItem(6, worn.copy());
+        player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600));
+        player.inventoryMenu.broadcastChanges();
+    }
+
+    private static boolean debuffCastArrived(ItemStack root) {
+        return charge(root) == 15_000 && ToggleableTool.getCooldown(root, Ability.DEBUFFREMOVER, false) > 0;
+    }
+
     private static void presentation(Minecraft client) {
         var source = JustDireSettingsChecks.helmet();
         source.remove(JustDireDataComponents.ABILITY_UPGRADE_INSTALLS.get(Ability.WATERBREATHING));
@@ -285,19 +338,22 @@ public final class JustDirePresentationChecks {
 
             var detailed = tooltip(client, root, true, TooltipFlag.ADVANCED);
             require(only(detailed, "justdirethings.festored").getString().contains(MagicHelpers.formatted(88_680)), "Expanded FE is not native-formatted");
-            require(detailed.stream().noneMatch(line -> has(line, "justdirethings.shiftmoreinfo") || has(line, "justdirethings.ability.debuffremover")
+            require(detailed.stream().noneMatch(line -> has(line, "justdirethings.shiftmoreinfo") || has(line, "justdirethings.ability.noai")
                     || has(line, "justdirethings.enabled")), "History or a deferred ability leaked to the tooltip");
             var mindFog = only(detailed, "justdirethings.ability.mindfog");
             var stupefy = only(detailed, "justdirethings.ability.stupefy");
             var nightVision = only(detailed, "justdirethings.ability.nightvision");
+            var debuff = only(detailed, "justdirethings.ability.debuffremover");
             color(mindFog, ChatFormatting.GREEN);
             color(stupefy, ChatFormatting.GREEN);
             color(nightVision, ChatFormatting.DARK_RED);
+            color(debuff, ChatFormatting.GREEN);
             require(detailed.indexOf(mindFog) < detailed.indexOf(stupefy) && detailed.indexOf(stupefy) < detailed.indexOf(nightVision),
                     "Stupefy is outside its native tooltip order");
             var missing = only(detailed, "justdirethings.ability.waterbreathing");
             color(missing, ChatFormatting.GRAY);
             require(has(missing, "justdirethings.missingupgrade"), "Missing upgrade is presented as installed");
+            require(detailed.indexOf(missing) < detailed.indexOf(debuff), "Debuff Remover is outside its native tooltip order");
             require(ItemStack.matches(before, root), "Tooltip changed live state or source history");
             ToggleableTool.setSetting(root, "stupefy", false);
             color(only(tooltip(client, root, true, TooltipFlag.NORMAL), "justdirethings.ability.stupefy"), ChatFormatting.DARK_RED);
@@ -305,6 +361,12 @@ public final class JustDirePresentationChecks {
             var missingStupefy = only(tooltip(client, root, true, TooltipFlag.NORMAL), "justdirethings.ability.stupefy");
             color(missingStupefy, ChatFormatting.GRAY);
             require(has(missingStupefy, "justdirethings.missingupgrade"), "Missing Stupefy is presented as installed");
+            ToggleableTool.setSetting(root, "debuffremover", false);
+            color(only(tooltip(client, root, true, TooltipFlag.NORMAL), "justdirethings.ability.debuffremover"), ChatFormatting.DARK_RED);
+            root.remove(JustDireDataComponents.ABILITY_UPGRADE_INSTALLS.get(Ability.DEBUFFREMOVER));
+            var missingDebuff = only(tooltip(client, root, true, TooltipFlag.NORMAL), "justdirethings.ability.debuffremover");
+            color(missingDebuff, ChatFormatting.GRAY);
+            require(has(missingDebuff, "justdirethings.missingupgrade"), "Missing Debuff Remover is presented as installed");
 
             root.set(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT.withHidden(JustDireDataComponents.FORGE_ENERGY.get(), true));
             require(tooltip(client, root, false, TooltipFlag.NORMAL).stream().noneMatch(line -> has(line, "justdirethings.festored")),

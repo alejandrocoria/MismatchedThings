@@ -34,9 +34,10 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
     private static final String NAMESPACE = "justdirethings";
     private static final String NATIVE_PACKAGE = "com.direwolf20.justdirethings.";
     private static final List<String> HELMETS = List.of("ferricore_helmet", "blazegold_helmet", "celestigem_helmet", "eclipsealloy_helmet");
-    static final List<String> SUPPORTED_UPGRADES = List.of("mindfog", JustDireStupefy.ABILITY, "nightvision", "waterbreathing");
+    static final List<String> SUPPORTED_UPGRADES = List.of("mindfog", JustDireStupefy.ABILITY, "nightvision", "waterbreathing",
+            JustDireDebuffRemover.ABILITY);
     private static final List<String> ABILITIES = List.of("mindfog", JustDireStupefy.ABILITY, "nightvision", "waterbreathing",
-            "debuffremover", "noai");
+            JustDireDebuffRemover.ABILITY, "noai");
     private static final AtomicBoolean RECIPE_WARNED = new AtomicBoolean();
     private static volatile @Nullable Binding binding;
 

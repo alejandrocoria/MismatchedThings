@@ -50,7 +50,9 @@ final class JustDireSettingsChecks {
         require(!JustDireSettingsNetwork.edit(player, toggle).accepted() && !enabled(root, Ability.MINDFOG), "Replay toggled a root again");
 
         int generation = 2;
-        refused(player, root, generation++, JustDireSettingsNetwork.TOGGLE, "debuffremover", 0, -1, false);
+        refused(player, root, generation++, JustDireSettingsNetwork.TOGGLE, "noai", 0, -1, false);
+        refused(player, root, generation++, JustDireSettingsNetwork.VALUE, "debuffremover", 1, -1, false);
+        refused(player, root, generation++, JustDireSettingsNetwork.PARTICLES, "debuffremover", 1, -1, false);
         refused(player, root, generation++, JustDireSettingsNetwork.VALUE, "nightvision", 33, -1, false);
         refused(player, root, generation++, JustDireSettingsNetwork.BINDING, "mindfog", 1, 70, false);
         refused(player, root, generation++, JustDireSettingsNetwork.BINDING, "mindfog", 2, 1, true);
@@ -138,7 +140,7 @@ final class JustDireSettingsChecks {
 
     static ItemStack helmet() {
         var stack = nativeStack("eclipsealloy_helmet");
-        for (var ability : new Ability[]{Ability.MINDFOG, Ability.NIGHTVISION, Ability.WATERBREATHING, Ability.STUPEFY}) {
+        for (var ability : new Ability[]{Ability.MINDFOG, Ability.NIGHTVISION, Ability.WATERBREATHING, Ability.STUPEFY, Ability.DEBUFFREMOVER}) {
             stack.set(JustDireDataComponents.ABILITY_UPGRADE_INSTALLS.get(ability), true);
         }
         return stack;

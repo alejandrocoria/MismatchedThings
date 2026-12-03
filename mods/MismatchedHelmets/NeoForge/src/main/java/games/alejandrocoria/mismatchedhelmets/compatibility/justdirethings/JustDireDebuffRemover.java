@@ -34,7 +34,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class JustDireDebuffRemover {
     private static final String INTERFACES = "com.direwolf20.justdirethings.common.items.interfaces.";
-    private static final String ABILITY = "debuffremover";
+    static final String ABILITY = "debuffremover";
     private static final ThreadLocal<Cast> CAST = new ThreadLocal<>();
     private static final AtomicBoolean CLOCK_WARNED = new AtomicBoolean();
     private static final AtomicBoolean API_WARNED = new AtomicBoolean();

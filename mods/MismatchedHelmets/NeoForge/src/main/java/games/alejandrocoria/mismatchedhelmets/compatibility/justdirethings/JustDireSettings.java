@@ -148,7 +148,7 @@ public final class JustDireSettings {
     static void togglePassive(ServerPlayer player, ItemStack root, String name) {
         var binding = api;
         var setting = setting(binding, name);
-        if (setting == null || name.equals(JustDireStupefy.ABILITY)) {
+        if (setting == null || JustDireInputNetwork.activeAbility(name)) {
             return;
         }
         boolean enabled = !root.getOrDefault(setting.toggle, true);

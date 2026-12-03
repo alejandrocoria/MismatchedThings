@@ -100,13 +100,17 @@ final class JustDireSettingsClientChecks {
                     capture(screen, Ability.STUPEFY, false);
                     screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_J, 0, 0));
                     screen.toggleSetting("stupefy");
+                    capture(screen, Ability.DEBUFFREMOVER, false);
+                    screen.mouseClicked(mouse(6), false);
+                    screen.toggleSetting("debuffremover");
                     stage++;
                 }
                 case 3 -> {
                     var root = inventory.getItem(2);
                     if (!binds(root, "mindfog", GLFW.GLFW_KEY_G, false, true) || !binds(root, "nightvision", 4, true, false)
                             || !binds(root, "stupefy", GLFW.GLFW_KEY_J, false, false)
-                            || ToggleableTool.getCustomSetting(root, "stupefy") != 1 || enabled(root, Ability.STUPEFY)) {
+                            || ToggleableTool.getCustomSetting(root, "stupefy") != 1 || enabled(root, Ability.STUPEFY)
+                            || !binds(root, "debuffremover", 6, true, false) || enabled(root, Ability.DEBUFFREMOVER)) {
                         return;
                     }
                     require(!enabled(root, Ability.MINDFOG) && enabled(inventory.getItem(3), Ability.MINDFOG), "Client mirror changed the inverse root");
@@ -121,6 +125,9 @@ final class JustDireSettingsClientChecks {
                                         && ToggleableTool.getCustomSetting(source, "stupefy") == 0
                                         && enabled(player.getInventory().getItem(3), Ability.STUPEFY),
                                 "Native Stupefy controls did not edit only the selected root");
+                        require(binds(live, "debuffremover", 6, true, false) && !enabled(live, Ability.DEBUFFREMOVER)
+                                        && enabled(source, Ability.DEBUFFREMOVER) && enabled(player.getInventory().getItem(3), Ability.DEBUFFREMOVER),
+                                "Native Debuff Remover controls did not edit only the selected root");
                         JustDireSettingsChecks.charge(player, 2, 888);
                         player.inventoryMenu.broadcastChanges();
                     });
@@ -263,8 +270,10 @@ final class JustDireSettingsClientChecks {
     private static void helmetWidgets(ToolSettingScreen screen) throws ReflectiveOperationException {
         var access = (JustDireSettingsScreenAccess) screen;
         require(access.mismatchedhelmets$jdtReady(), "Helmets' transformed screen guard did not publish");
-        require(buttons(screen).values().containsAll(List.of(Ability.MINDFOG, Ability.STUPEFY, Ability.NIGHTVISION, Ability.WATERBREATHING))
-                && !buttons(screen).containsValue(Ability.DEBUFFREMOVER) && ((Map<?, ?>) field(screen, "sliders").get(screen)).isEmpty(),
+        require(buttons(screen).values().containsAll(List.of(Ability.MINDFOG, Ability.STUPEFY, Ability.NIGHTVISION, Ability.WATERBREATHING,
+                        Ability.DEBUFFREMOVER))
+                && !buttons(screen).containsValue(Ability.NOAI) && ((Map<?, ?>) field(screen, "sliders").get(screen)).isEmpty()
+                && !((Map<?, ?>) field(screen, "customSettingsButtons").get(screen)).containsKey(icon(screen, Ability.DEBUFFREMOVER)),
                 "Unexpected native controls for a mixed helmet: " + buttons(screen).values());
     }
 

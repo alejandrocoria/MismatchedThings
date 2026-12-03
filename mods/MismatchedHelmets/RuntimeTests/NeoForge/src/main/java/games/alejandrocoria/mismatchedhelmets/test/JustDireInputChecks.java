@@ -2,14 +2,19 @@ package games.alejandrocoria.mismatchedhelmets.test;
 
 import com.direwolf20.justdirethings.common.items.datacomponents.JustDireDataComponents;
 import com.direwolf20.justdirethings.common.items.interfaces.Ability;
+import com.direwolf20.justdirethings.common.items.interfaces.ToggleableTool;
 import com.direwolf20.justdirethings.common.items.interfaces.ToolRecords;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHeldToggleCompatibility;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireInputNetwork;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireInputNetwork.InputRequest;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettingsNetwork;
 import games.alejandrocoria.mismatchedhelmets.composition.MixedHelmetFactory;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -65,6 +70,60 @@ final class JustDireInputChecks {
                 "Mixed held toggle bypassed native JDT priority");
         inventory.setItem(0, ItemStack.EMPTY);
         require(JustDireHeldToggleCompatibility.toggle(player, InteractionHand.OFF_HAND) && !globallyEnabled(offhand), "Offhand fallback failed");
+        sharedActiveBinding(RepairFixtures.player(server));
+    }
+
+    private static void sharedActiveBinding(ServerPlayer player) {
+        int key = 75;
+        var inventory = player.getInventory();
+        player.setPos(.5, 80, .5);
+        player.setYRot(0);
+        player.setXRot(0);
+        player.level().getChunkAt(BlockPos.containing(player.position()));
+        var target = JustDireStupefyChecks.spawnTarget(player);
+        try {
+            int sequence = 0;
+            for (int energy : new int[]{52_000, 55_000}) {
+                var source = JustDirePassivesChecks.installed("eclipsealloy", Ability.DEBUFFREMOVER);
+                source.set(JustDireDataComponents.ABILITY_UPGRADE_INSTALLS.get(Ability.STUPEFY), true);
+                var pair = MixedHelmetFactory.createPair(source, new ItemStack(Items.IRON_HELMET));
+                for (var root : List.of(source, pair.primary(), pair.inverse())) {
+                    bind(root, Ability.DEBUFFREMOVER, key, false, true);
+                    bind(root, Ability.STUPEFY, key, false, true);
+                    JustDirePassivesChecks.setCharge(root, energy);
+                    inventory.setItem(HEAD, root);
+                    target.setTarget(player);
+                    player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600));
+                    InputRequest apply = null;
+                    if (root == source) {
+                        ((ToggleableTool) source.getItem()).useAbility(player.level(), player, source, key, false);
+                    } else {
+                        var batch = JustDireInputNetwork.handle(player, new InputRequest(++sequence, key, false,
+                                JustDireSettingsNetwork.NONE, List.of()));
+                        require(batch.slots().equals(List.of(HEAD)), "A shared active bind did not select the worn helmet");
+                        apply = new InputRequest(sequence, key, false, batch.token(), batch.slots());
+                        JustDireInputNetwork.handle(player, apply);
+                    }
+
+                    boolean remove = energy == 55_000;
+                    require(target.getTarget() == null && ToggleableTool.getCooldown(root, Ability.STUPEFY, true) == 100
+                                    && ToggleableTool.getCooldown(root, Ability.DEBUFFREMOVER, false) == (remove ? 400 : -1)
+                                    && player.hasEffect(MobEffects.WEAKNESS) != remove
+                                    && root.getOrDefault(JustDireDataComponents.FORGE_ENERGY, 0) == (remove ? 0 : 47_000),
+                            "Shared bind did not follow native Stupefy-before-Debuff Remover order and live FE");
+                    if (apply != null) {
+                        root.remove(JustDireDataComponents.ABILITY_COOLDOWNS);
+                        JustDirePassivesChecks.setCharge(root, 55_000);
+                        player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 600));
+                        var before = root.copy();
+                        JustDireInputNetwork.handle(player, apply);
+                        require(ItemStack.matches(before, root) && player.hasEffect(MobEffects.WEAKNESS), "Replayed input paid for a second removal");
+                    }
+                }
+            }
+        } finally {
+            target.discard();
+        }
     }
 
     static ItemStack helmet(Ability ability, int key, boolean mouse, boolean equipped) {

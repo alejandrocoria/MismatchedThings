@@ -93,16 +93,41 @@ public final class JustDireInputNetwork {
             if (!packet.slots.contains(target.slot)) { continue; }
             var root = player.getInventory().getItem(target.slot);
             if (root == target.root && ItemStack.matches(target.snapshot, snapshot(root))) {
-                var abilities = JustDireSettings.boundAbilities(root, packet.key, packet.mouse, target.slot == headSlot());
-                // Stupefy can consume the stack. Finish passive edits on the authorized root before casting.
-                abilities.stream().filter(name -> !name.equals(JustDireStupefy.ABILITY))
-                        .forEach(name -> JustDireSettings.togglePassive(player, root, name));
-                if (abilities.contains(JustDireStupefy.ABILITY)) {
-                    JustDireStupefy.activate(player, target.slot, root);
-                }
+                applyBoundInput(player, target.slot, root, packet);
             }
         }
         return rejected;
+    }
+
+    static boolean activeAbility(String name) {
+        return name.equals(JustDireStupefy.ABILITY) || name.equals(JustDireDebuffRemover.ABILITY);
+    }
+
+    private static void applyBoundInput(ServerPlayer player, int slot, ItemStack root, InputRequest input) {
+        boolean equipped = slot == headSlot();
+        var abilities = JustDireSettings.boundAbilities(root, input.key, input.mouse, equipped);
+        // JDT runs active abilities in enum order before toggling passives.
+        for (String ability : abilities) {
+            if (!activeAbility(ability) || !allowsBoundAbility(player, slot, root, input, ability)) {
+                continue;
+            }
+            switch (ability) {
+                case JustDireStupefy.ABILITY -> JustDireStupefy.activate(player, slot, root);
+                case JustDireDebuffRemover.ABILITY -> JustDireDebuffRemover.activate(player, slot, root);
+                default -> throw new IllegalStateException("Unknown active Just Dire Things helmet ability: " + ability);
+            }
+        }
+        for (String ability : abilities) {
+            if (!activeAbility(ability) && allowsBoundAbility(player, slot, root, input, ability)) {
+                JustDireSettings.togglePassive(player, root, ability);
+            }
+        }
+    }
+
+    private static boolean allowsBoundAbility(ServerPlayer player, int slot, ItemStack root, InputRequest input, String ability) {
+        return player.isAlive() && !player.isSpectator() && player.containerMenu == player.inventoryMenu
+                && player.getInventory().getItem(slot) == root
+                && JustDireSettings.boundAbilities(root, input.key, input.mouse, slot == headSlot()).contains(ability);
     }
 
     private static final class State {

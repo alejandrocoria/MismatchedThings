@@ -42,7 +42,7 @@ import static games.alejandrocoria.mismatchedhelmets.test.StructureChecks.requir
 final class JustDireHelmetChecks {
     private static final List<String> TIERS = List.of("ferricore", "blazegold", "celestigem", "eclipsealloy");
     private static final List<Ability> SUPPORTED_UPGRADES =
-            List.of(Ability.MINDFOG, Ability.STUPEFY, Ability.NIGHTVISION, Ability.WATERBREATHING);
+            List.of(Ability.MINDFOG, Ability.STUPEFY, Ability.NIGHTVISION, Ability.WATERBREATHING, Ability.DEBUFFREMOVER);
 
     private JustDireHelmetChecks() {
     }
@@ -180,6 +180,12 @@ final class JustDireHelmetChecks {
                             root.set(JustDireDataComponents.FORGE_ENERGY, 7500);
                         }
                     }
+                    if (ability == Ability.DEBUFFREMOVER) {
+                        root.set(flag(Ability.STUPEFY), true);
+                        root.set(JustDireDataComponents.ABILITY_COOLDOWNS, List.of(new ToolRecords.AbilityCooldown("stupefy", 27, false)));
+                        JustDireInputChecks.bind(root, Ability.STUPEFY, 71, false, true);
+                        JustDirePassivesChecks.setCharge(root, 125_000);
+                    }
                     var original = root.copy();
                     var expected = root.copy();
                     expected.set(flag(ability), true);
@@ -196,7 +202,7 @@ final class JustDireHelmetChecks {
                 confirmed++;
             }
         }
-        require(confirmed == 11, "Unexpected pinned helmet recipe matrix");
+        require(confirmed == 12, "Unexpected pinned helmet recipe matrix");
     }
 
     private static void refusals(ServerPlayer player) {
@@ -208,11 +214,12 @@ final class JustDireHelmetChecks {
                 "Ineligible tier or mismatched template accepted an upgrade");
         require(preview(ready(player, ItemStack.EMPTY, ferricore, nativeStack("upgrade_stupefy"))).isEmpty(),
                 "Ferricore accepted a Stupefy upgrade");
-        for (var ability : List.of(Ability.DEBUFFREMOVER, Ability.NOAI)) {
-            var addition = nativeStack("upgrade_" + ability.getName());
-            require(!preview(ready(player, ItemStack.EMPTY, helmet("eclipsealloy"), addition.copy())).isEmpty()
-                    && preview(ready(player, ItemStack.EMPTY, eclipse, addition)).isEmpty(), "Active upgrade bypassed deferral or its native control failed");
-        }
+        var debuff = nativeStack("upgrade_debuffremover");
+        require(preview(ready(player, ItemStack.EMPTY, mixed("celestigem"), debuff.copy())).isEmpty()
+                && !preview(ready(player, ItemStack.EMPTY, eclipse, debuff)).isEmpty(), "Debuff Remover accepted the wrong provider");
+        var noAi = nativeStack("upgrade_noai");
+        require(!preview(ready(player, ItemStack.EMPTY, helmet("eclipsealloy"), noAi.copy())).isEmpty()
+                && preview(ready(player, ItemStack.EMPTY, eclipse, noAi)).isEmpty(), "No AI bypassed deferral or its native control failed");
         var setting = Config.AVAILABLE_ABILITY_MAP.get(Ability.NIGHTVISION);
         boolean before = setting.get();
         try {
