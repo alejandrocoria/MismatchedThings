@@ -29,6 +29,8 @@ public final class StructureTestNeoForge {
         boolean justDireThings = Boolean.getBoolean("helmets.test.justdirethings");
         if (Boolean.getBoolean("helmets.test.connection")) {
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> WorkbenchConnectionServer.tick(event.getServer()));
+        } else if (System.getProperty("helmets.test.jdtLifecycle") != null && FMLEnvironment.getDist().isDedicatedServer()) {
+            NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> JustDireLifecycleChecks.tick(event.getServer()));
         } else if (RecoveryChecks.enabled()) {
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> RecoveryChecks.tick(event.getServer()));
         } else if (allTheModium || aquaculture || forbiddenArcanus || iceAndFire || justDireThings) {

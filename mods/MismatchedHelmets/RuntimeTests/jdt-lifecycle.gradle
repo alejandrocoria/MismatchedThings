@@ -1,0 +1,113 @@
+import java.nio.file.Files
+import java.time.Duration
+
+def lifecycle = layout.buildDirectory.dir("run/${neoforge_version}/jdt-lifecycle").get().asFile
+def serverDirectory = new File(lifecycle, 'server')
+def port = providers.gradleProperty('helmetsJdtPort').getOrElse('25596')
+def catalog = project(':MismatchedThings').testModArtifacts
+def products = ['MismatchedHelmets', 'MismatchedBoots', 'MismatchedLeggings'].collect {
+    def product = project(":${it}:NeoForge")
+    evaluationDependsOn(product.path)
+    product
+}
+def archives = products.collect { it.tasks.named('jar').flatMap { task -> task.archiveFile } }
+
+['server', 'client', 'reopened', 'absent', 'restored'].each { stage ->
+    def clientRun = stage == 'client'
+    def directory = clientRun ? new File(lifecycle, 'client') : serverDirectory
+    def name = "jdtLifecycle${stage.capitalize()}"
+    def marker = new File(lifecycle, "${stage}.ok")
+    def prepare = tasks.register("prepare${name.capitalize()}") {
+        dependsOn products.collect { it.tasks.named('assemble') }
+        if (stage == 'absent') {
+            dependsOn 'runJdtLifecycleReopened'
+        } else if (stage == 'restored') {
+            dependsOn 'runJdtLifecycleAbsent'
+        }
+        doLast {
+            if (stage == 'server') {
+                def target = serverDirectory.canonicalFile.toPath()
+                def buildPath = layout.buildDirectory.get().asFile.canonicalFile.toPath()
+                if (target == buildPath || !target.startsWith(buildPath)) {
+                    throw new GradleException("JDT lifecycle directory is outside build: ${target}")
+                }
+                delete serverDirectory
+                ['server.ready', 'edited.ready', 'reconnect.ready', 'original.nbt'].each {
+                    Files.deleteIfExists(new File(lifecycle, it).toPath())
+                }
+            } else if (!clientRun && !new File(lifecycle, 'server.ok').isFile()) {
+                throw new GradleException('Complete the JDT lifecycle server and client runs first')
+            }
+
+            def mods = new File(directory, 'mods')
+            mods.mkdirs()
+            def nativeJars = catalog.resolveRuntime('NeoForge', clientRun ? 'client' : 'server', ['justdirethings'])
+            def selected = archives.collect { it.get().asFile }
+            if (stage == 'absent') {
+                nativeJars.each { Files.deleteIfExists(new File(mods, it.name).toPath()) }
+            } else {
+                selected += nativeJars
+            }
+            if (mods.listFiles().any { existing -> !selected.any { it.name == existing.name } }) {
+                throw new GradleException("Unexpected content in disposable JDT lifecycle mods: ${mods}")
+            }
+            copy {
+                from selected
+                into mods
+            }
+            Files.deleteIfExists(marker.toPath())
+            if (clientRun) {
+                new File(directory, 'config').mkdirs()
+                new File(directory, 'config/fml.toml').text = 'earlyWindowControl = false\n'
+                new File(directory, 'options.txt').text = 'soundCategory_master:0.0\nnarrator:0\npauseOnLostFocus:false\n'
+            } else {
+                new File(directory, 'eula.txt').text = 'eula=true\n'
+                new File(directory, 'server.properties').text = """online-mode=false
+server-ip=127.0.0.1
+server-port=${stage == 'server' ? port : '0'}
+level-type=minecraft:flat
+generator-settings={"biome":"minecraft:plains","layers":[{"height":1,"block":"minecraft:bedrock"}],"structure_overrides":[]}
+view-distance=2
+simulation-distance=2
+"""
+            }
+        }
+    }
+
+    neoForge.runs.create(name) {
+        if (clientRun) {
+            client()
+            programArguments.addAll('--quickPlayMultiplayer', "127.0.0.1:${port}", '--username', 'JdtHelmetsCheck')
+            systemProperty('helmets.test.jdtPort', port)
+        } else {
+            server()
+            programArgument('--nogui')
+        }
+        disableIdeRun()
+        gameDirectory = directory
+        systemProperty('helmets.test.jdtLifecycle', stage)
+        jvmArgument('-Xmx1G')
+    }
+
+    tasks.named("run${name.capitalize()}") {
+        group = 'verification'
+        dependsOn prepare
+        timeout = Duration.ofMinutes(4)
+        doLast {
+            def log = new File(directory, 'logs/latest.log')
+            if (!clientRun && log.isFile()) {
+                Files.copy(log.toPath(), new File(lifecycle, "${stage}.log").toPath(),
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }
+            if (!marker.isFile()) {
+                throw new GradleException("Helmets JDT lifecycle failed at ${stage}. See ${log}")
+            }
+        }
+    }
+}
+
+tasks.register('verifyJdtRecovery') {
+    group = 'verification'
+    description = 'Reopens the connected JDT lifecycle world, removes JDT, and verifies recovery after reinstalling it.'
+    dependsOn 'runJdtLifecycleRestored'
+}

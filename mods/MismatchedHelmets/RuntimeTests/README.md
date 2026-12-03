@@ -249,6 +249,26 @@ Find `presentation.ok` in `NeoForge/build/run/<loader-version>/jdt-presentation/
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runJdtPresentationClient '-PhelmetsJustDireThings=true'
 ```
 
+The JDT lifecycle uses packaged Helmets, Boots and Leggings with the pinned
+JDT. Start the dedicated server and wait for
+`NeoForge/build/run/<loader-version>/jdt-lifecycle/server.ready`, then launch
+the hidden, muted client in a second terminal. It edits Mind Fog through the
+native screen and reconnects with the same charged helmet. After both
+processes exit, run the recovery task. It reopens the same world with JDT
+installed, removes JDT for a save, and reinstalls it to check the complete root
+and source data. Start the server again to recreate the disposable world.
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runJdtLifecycleServer
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runJdtLifecycleClient
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:verifyJdtRecovery
+```
+
+The stage markers and server logs are in the same `jdt-lifecycle` directory.
+The client log is under its `client/logs/` directory. Use
+`-PhelmetsJdtPort=<port>` in both connection commands if the default loopback
+port 25596 is in use.
+
 ## Missing-source recovery
 
 ```powershell

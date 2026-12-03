@@ -18,7 +18,9 @@ final class HelmetsTestClientNeoForge {
     }
 
     static void register() {
-        if (Boolean.getBoolean("helmets.test.jdtSettings")) {
+        if ("client".equals(System.getProperty("helmets.test.jdtLifecycle"))) {
+            NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> JustDireConnectedClientChecks.tick(Minecraft.getInstance()));
+        } else if (Boolean.getBoolean("helmets.test.jdtSettings")) {
             NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> JustDireSettingsClientChecks.tick(Minecraft.getInstance()));
         } else if (Boolean.getBoolean("helmets.test.jdtPresentation")) {
             NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> JustDirePresentationChecks.tick(Minecraft.getInstance()));

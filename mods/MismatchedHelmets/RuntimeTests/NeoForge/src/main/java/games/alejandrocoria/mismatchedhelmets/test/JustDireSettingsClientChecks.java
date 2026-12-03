@@ -255,14 +255,14 @@ final class JustDireSettingsClientChecks {
         return root.getOrDefault(JustDireDataComponents.ABILITY_BINDINGS, List.of()).contains(new ToolRecords.AbilityBinding(name, key, mouse, equipped));
     }
 
-    private static void capture(ToolSettingScreen screen, Ability ability, boolean equipped) throws ReflectiveOperationException {
+    static void capture(ToolSettingScreen screen, Ability ability, boolean equipped) throws ReflectiveOperationException {
         var icon = buttons(screen).entrySet().stream().filter(entry -> entry.getValue() == ability).findFirst().orElseThrow().getKey();
         field(screen, "shownAbilityButton").set(screen, icon);
         field(screen, "requireEquipped").setBoolean(screen, equipped);
         field(screen, "bindingEnabled").setBoolean(screen, true);
     }
 
-    private static void select(ToolSettingScreen screen, int index) throws ReflectiveOperationException {
+    static void select(ToolSettingScreen screen, int index) throws ReflectiveOperationException {
         var inventory = Minecraft.getInstance().player.getInventory();
         var slot = screen.getMenu().slots.stream().filter(candidate -> candidate.container == inventory && candidate.getSlotIndex() == index).findFirst().orElseThrow();
         field(screen, "hoveredSlot").set(screen, slot);

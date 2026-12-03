@@ -1,7 +1,0 @@
-{
-    "required": true,
-    "package": "games.alejandrocoria.mismatchedhelmets.test.mixin",
-    "compatibilityLevel": "JAVA_25",
-    "client": ["HiddenWindowMixin"],
-    "injectors": { "defaultRequire": 1 }
-}
