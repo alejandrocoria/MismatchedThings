@@ -13,9 +13,14 @@ import games.alejandrocoria.mismatchedhelmets.composition.MixedHelmetFactory;
 import games.alejandrocoria.mismatchedhelmets.composition.MixedHelmetRecomposer;
 import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -25,8 +30,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.IntUnaryOperator;
 
 import static games.alejandrocoria.mismatchedhelmets.test.JustDirePassivesChecks.installed;
@@ -37,6 +46,7 @@ public final class JustDireStupefyChecks {
     private static final Ability STUPEFY = Ability.STUPEFY;
     private static final int HEAD = JustDireInputNetwork.headSlot();
     private static IntUnaryOperator debit;
+    private static List<Smoke> smoke;
 
     private JustDireStupefyChecks() {
     }
@@ -64,9 +74,62 @@ public final class JustDireStupefyChecks {
             slotAndTargetEvent(player, mob);
             inputAuthorization(player, mob);
             clockInheritance(server);
+            verifyFeedback(player, mob);
         } finally {
             debit = null;
             mob.discard();
+        }
+    }
+
+    private static void verifyFeedback(ServerPlayer player, Mob mob) {
+        var source = installed("eclipsealloy", STUPEFY);
+        var pair = MixedHelmetFactory.createPair(source, new ItemStack(Items.IRON_HELMET));
+        for (int particles : new int[]{0, 1}) {
+            var root = (particles == 0 ? pair.primary() : pair.inverse()).copy();
+            var nativeFeedback = feedback(player, mob, source.copy(), false, particles);
+            var mixedFeedback = feedback(player, mob, root, true, particles);
+            require(nativeFeedback.equals(mixedFeedback) && nativeFeedback.sounds.stream().map(Sound::event).toList()
+                            .equals(List.of(SoundEvents.ILLUSIONER_CAST_SPELL, SoundEvents.CONDUIT_DEACTIVATE, SoundEvents.ENDER_EYE_DEATH)),
+                    "Stupefy did not emit each native sound exactly once: " + mixedFeedback);
+            require(mixedFeedback.smoke.size() == (particles == 0 ? 1 : 0), "Stupefy ignored the native particle switch");
+        }
+    }
+
+    private static Feedback feedback(ServerPlayer player, Mob mob, ItemStack root, boolean mixed, int particles) {
+        setCharge(root, 15_000);
+        ToggleableTool.setCustomSetting(root, "stupefy", particles);
+        player.setItemSlot(EquipmentSlot.HEAD, root);
+        target(mob, player, true);
+        var sounds = new ArrayList<Sound>();
+        Consumer<PlayLevelSoundEvent.AtPosition> capture = event -> {
+            var holder = event.getSound();
+            if (holder != null && List.of(SoundEvents.ILLUSIONER_CAST_SPELL, SoundEvents.CONDUIT_DEACTIVATE, SoundEvents.ENDER_EYE_DEATH)
+                    .contains(holder.value())) {
+                sounds.add(new Sound(holder.value(), event.getSource(), event.getOriginalVolume(), event.getOriginalPitch()));
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(capture);
+        smoke = new ArrayList<>();
+        try {
+            require(cast(player, root, mixed) && !cast(player, root, mixed), "Feedback fixture cast or repeat failed");
+            root.inventoryTick(player.level(), player, EquipmentSlot.HEAD);
+            clock(root, 1, true);
+            root.inventoryTick(player.level(), player, EquipmentSlot.HEAD);
+            root.inventoryTick(player.level(), player, EquipmentSlot.HEAD);
+            clock(root, 1, false);
+            root.inventoryTick(player.level(), player, EquipmentSlot.HEAD);
+            root.inventoryTick(player.level(), player, EquipmentSlot.HEAD);
+            return new Feedback(List.copyOf(sounds), List.copyOf(smoke));
+        } finally {
+            smoke = null;
+            NeoForge.EVENT_BUS.unregister(capture);
+        }
+    }
+
+    public static void observeParticle(ParticleOptions particle, double x, double y, double z, int count,
+                                       double dx, double dy, double dz, double speed) {
+        if (smoke != null && particle == ParticleTypes.WHITE_SMOKE) {
+            smoke.add(new Smoke(x, y, z, count, dx, dy, dz, speed));
         }
     }
 
@@ -330,5 +393,14 @@ public final class JustDireStupefyChecks {
     }
 
     private record Outcome(int fe, int durability, int active, int inactive) {
+    }
+
+    private record Sound(SoundEvent event, SoundSource source, float volume, float pitch) {
+    }
+
+    private record Smoke(double x, double y, double z, int count, double dx, double dy, double dz, double speed) {
+    }
+
+    private record Feedback(List<Sound> sounds, List<Smoke> smoke) {
     }
 }

@@ -48,6 +48,7 @@ public final class JustDireStupefy {
     private static final AtomicBoolean BAD_CLOCK_WARNED = new AtomicBoolean();
     private static final AtomicBoolean API_WARNED = new AtomicBoolean();
     private static final AtomicBoolean SOUND_WARNED = new AtomicBoolean();
+    private static final AtomicBoolean HUD_WARNED = new AtomicBoolean();
     private static final Set<ServerPlayer> casting = ConcurrentHashMap.newKeySet();
     private static volatile @Nullable Api api;
     private static volatile boolean targetReady;
@@ -343,6 +344,34 @@ public final class JustDireStupefy {
         }
     }
 
+    public static ItemStack hudView(ItemStack root, EquipmentSlot slot) {
+        var binding = api;
+        if (slot != EquipmentSlot.HEAD || binding == null || !root.has(binding.clocks)) {
+            return root;
+        }
+        var item = JustDireHelmetState.nativeHelmet(root);
+        var profile = item == null ? null : binding.profiles.get(item);
+        if (profile == null) {
+            return root;
+        }
+        try {
+            var clock = readClock(binding, root.getOrDefault(binding.clocks, List.of()));
+            if (clock == null) {
+                return root;
+            }
+            int duration = clock.active ? profile.active : profile.inactive;
+            var view = new ItemStack(item);
+            view.set(binding.clocks, List.of(newClock(binding, Math.min(clock.ticks, duration), clock.active)));
+            return view;
+        } catch (RuntimeException | LinkageError failure) {
+            if (!(failure instanceof IllegalArgumentException invalid && invalid.getCause() == null)
+                    && HUD_WARNED.compareAndSet(false, true)) {
+                HelmetsContent.LOG.warn("Could not project a mixed helmet Stupefy cooldown", failure);
+            }
+            return root;
+        }
+    }
+
     private static @Nullable Clock readClock(Api binding, List<Object> records) {
         Clock result = null;
         try {
@@ -361,7 +390,9 @@ public final class JustDireStupefy {
         } catch (IllegalArgumentException invalid) {
             throw invalid;
         } catch (Throwable failure) {
-            bindingFailure(failure);
+            if (failure instanceof Error fatal && !(fatal instanceof LinkageError)) {
+                throw fatal;
+            }
             throw new IllegalArgumentException("Could not read native Stupefy cooldown", failure);
         }
     }
@@ -370,7 +401,9 @@ public final class JustDireStupefy {
         try {
             return binding.clock.create.invokeExact(ABILITY, ticks, active);
         } catch (Throwable failure) {
-            bindingFailure(failure);
+            if (failure instanceof Error fatal && !(fatal instanceof LinkageError)) {
+                throw fatal;
+            }
             throw new IllegalArgumentException("Could not create native Stupefy cooldown", failure);
         }
     }

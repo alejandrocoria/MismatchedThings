@@ -209,8 +209,9 @@ catalog. It checks the Workbench results, live FE and Pocket Generator transfers
 paid passive and Stupefy upgrades, recipe reload, native tier transforms, and typed
 state saved to disk. The regular structure run covers optional absence.
 The Stupefy server checks compare the native cast and worn target event,
-payment and rollback, both clock phases, and cooldown inheritance. They
-also exercise accepted, stale and repeated input batches.
+payment and rollback, both clock phases, native sound and smoke calls, and
+cooldown inheritance. They also exercise accepted, stale and repeated input
+batches.
 
 ```powershell
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer '-PhelmetsJustDireThings=true'
@@ -247,6 +248,8 @@ The presentation client drives the live keyboard and extra mouse routes with
 all three armor products, including worn and stored Stupefy casts. Dedicated
 checks reject stale or expanded input batches. The client checks native held priority, root tooltip components, and
 the extracted FE and durability rectangles at zero, partial and full charge.
+It also compares the native Stupefy HUD draw commands alongside mixed
+Ground Stomp and Decoy.
 Find `presentation.ok` in `NeoForge/build/run/<loader-version>/jdt-presentation/`.
 
 ```powershell

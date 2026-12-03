@@ -87,13 +87,16 @@ public final class JustDirePresentationChecks {
             switch (stage) {
                 case 0 -> server(client, JustDirePresentationChecks::fixture);
                 case 1 -> {
-                    if (inventory.getItem(5).isEmpty() || inventory.getItem(HEAD).isEmpty()) {
+                    // A reused client world can still show the previous run's inventory until the fixture syncs.
+                    if (charge(inventory.getItem(4)) != 88_680 || charge(inventory.getItem(5)) != 88_680
+                            || !inventory.getItem(HEAD).getOrDefault(JustDireDataComponents.ABILITY_UPGRADE_INSTALLS.get(Ability.MINDFOG), false)) {
                         return;
                     }
                     KeyBindings.toggleTool.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLOBAL_KEY));
                     KeyMapping.resetMapping();
                     presentation(client);
                     siblingBars(client, inventory.getItem(4), inventory.getItem(5));
+                    JustDireStupefyHudChecks.verify(client, inventory.getItem(4), inventory.getItem(5));
                     key(PASSIVE_KEY);
                     stage++;
                 }
@@ -177,6 +180,7 @@ public final class JustDirePresentationChecks {
                     if (!castArrived(worn)) {
                         return;
                     }
+                    JustDireStupefyHudChecks.verifyLiveCast(client);
                     require(charge(inventory.getItem(6)) == 15_000 && charge(inventory.getItem(2)) == 15_000,
                             "The equipped-only Stupefy key reached a stored root");
                     mouse(6);
@@ -197,7 +201,7 @@ public final class JustDirePresentationChecks {
                     });
                 }
                 case 13 -> {
-                    Files.writeString(Path.of("presentation.ok"), "JDT native and mixed input, Stupefy casts, root tooltips and registered bars passed\n");
+                    Files.writeString(Path.of("presentation.ok"), "JDT input, Stupefy casts and HUD, root tooltips and registered bars passed\n");
                     finished = true;
                     client.stop();
                 }
