@@ -280,8 +280,10 @@ Find `presentation.ok` in `NeoForge/build/run/<loader-version>/jdt-presentation/
 The JDT structure server also checks Lava Repair against native helmets.
 It covers hybrid and two-provider roots, fire protection while disabled,
 saved preferences and progress cleanup, refused writes, and one repair
-and sound per lava block in contested cases. Results are in `lava-server.txt`
-beside `structure.ok`.
+and sound per lava block in contested cases. It also interrupts a ritual by
+replacing the stack or picking it up, then checks a fresh redrop. The sibling
+profile checks that a disabled helmet leaves Boots and Leggings free to use
+the same source. Results are in `lava-server.txt` beside `structure.ok`.
 
 The hidden, muted Lava Repair client runs the matching structure server
 first, then checks native particles, fast ascent, late tracking and repaired
@@ -299,12 +301,16 @@ JDT. Start the dedicated server and wait for
 the hidden, muted client in a second terminal. It edits native settings,
 then casts Stupefy, Debuff Remover and No AI from the inventory with one
 real key event. It reconnects with the same helmet and verifies that all
-three paused cooldowns resume when equipped. After both processes exit,
-run the recovery task. It reopens the same world with JDT installed,
+three paused cooldowns resume when equipped. The server then saves a Lava
+Repair helmet in mid-ascent. After both processes exit, run the recovery
+task. It reopens the same world with JDT installed,
 removes JDT for a save, and reinstalls it. The checks cover complete root
 and source data, including both particle settings, charge, clocks and
-bindings. Each reopen also checks the same mob UUID and its vanilla No AI
-flag. Start the server again to recreate the disposable world.
+bindings. Each reopen also checks the original mob and airborne item by
+UUID. Recovery restores the item with its saved damage and Lava preferences.
+The interrupted ritual never consumes the old source after loading. A fresh
+drop after reinstalling JDT repairs normally. Start the server again to
+recreate the disposable world.
 
 ```powershell
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runJdtLifecycleServer

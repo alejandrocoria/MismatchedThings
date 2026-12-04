@@ -20,8 +20,11 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.neoforged.fml.ModList;
@@ -45,8 +48,12 @@ final class JustDireLifecycleChecks {
     private static Stage stage = Stage.START;
     private static ItemStack expected;
     private static Mob target;
-    private static CompoundTag original;
+    private static CompoundTag witness;
     private static UUID savedMob;
+    private static UUID savedLavaDrop;
+    private static ItemEntity lavaDrop;
+    private static ItemStack repaired;
+    private static int lavaStarted;
 
     private JustDireLifecycleChecks() {
     }
@@ -59,7 +66,24 @@ final class JustDireLifecycleChecks {
         try {
             if (!RUN.equals("server")) {
                 if (stage == Stage.START && verifyStored(server)) {
-                    finish(server, "The world preserved the edited JDT helmet and the mob's No AI flag");
+                    if (RUN.equals("restored")) {
+                        var root = lavaDrop.getItem().copy();
+                        lavaDrop.discard();
+                        repaired = root.copy();
+                        repaired.setDamageValue(0);
+                        beginDrop(server, root);
+                        stage = Stage.WAIT_FRESH_REPAIR;
+                    } else {
+                        finish(server, "The world preserved the edited JDT helmet, the No AI mob and the interrupted Lava Repair drop");
+                    }
+                } else if (stage == Stage.WAIT_FRESH_REPAIR) {
+                    require(lavaDrop.isAlive() && server.getTickCount() - lavaStarted < 180, "The fresh drop did not repair after reinstalling JDT");
+                    if (!lavaDrop.getItem().isDamaged()) {
+                        require(ItemStack.matches(repaired, lavaDrop.getItem()) && lavaSourceIs(server, Blocks.OBSIDIAN),
+                                "The restored ritual did not consume its source or changed unrelated root state");
+                        lavaDrop.discard();
+                        finish(server, "The world restored both helmets and the No AI mob. A fresh drop repaired with the saved Lava preferences");
+                    }
                 }
                 return;
             }
@@ -112,10 +136,9 @@ final class JustDireLifecycleChecks {
                         storage(server).setItem(0, root.copy());
                         var chunk = target.chunkPosition();
                         level.setChunkForced(chunk.x(), chunk.z(), true);
-                        var witness = new CompoundTag();
+                        witness = new CompoundTag();
                         witness.put("helmet", encode(server, root));
                         witness.putString("mob", target.getStringUUID());
-                        NbtIo.writeCompressed(witness, report("original.nbt"));
                         Files.writeString(report("cast.ready"), "The dedicated server saved the shared cast and the affected mob UUID\n");
                         stage = Stage.WAIT_LOGOUT;
                     }
@@ -149,10 +172,33 @@ final class JustDireLifecycleChecks {
                 }
                 case WAIT_FINISH -> {
                     if (players.isEmpty()) {
-                        finish(server, "The dedicated server reloaded the paused cast and verified all three worn cooldowns");
+                        var chunk = ChunkPos.containing(JustDireHelmetLavaChecks.SOURCE);
+                        server.overworld().setChunkForced(chunk.x(), chunk.z(), true);
+                        lavaStarted = server.getTickCount();
+                        stage = Stage.WAIT_LAVA_CHUNK;
                     }
                 }
-                case DONE -> {
+                case WAIT_LAVA_CHUNK -> {
+                    require(server.getTickCount() - lavaStarted < 120, "The Lava fixture chunk did not start ticking");
+                    if (server.overworld().areEntitiesActuallyLoadedAndTicking(ChunkPos.containing(JustDireHelmetLavaChecks.SOURCE))) {
+                        beginDrop(server, Native.lavaHelmet());
+                        stage = Stage.WAIT_LAVA_ASCENT;
+                    }
+                }
+                case WAIT_LAVA_ASCENT -> {
+                    require(lavaDrop.isAlive() && server.getTickCount() - lavaStarted < 60, "The Lava fixture did not begin to rise");
+                    if (lavaDrop.getY() >= JustDireHelmetLavaChecks.SOURCE.getY() + 1) {
+                        require(lavaDrop.getItem().isDamaged() && lavaSourceIs(server, Blocks.LAVA), "The ritual completed before the save");
+                        // Keep the stopped item afloat so falling into lava cannot start a fresh ritual on reopen.
+                        lavaDrop.setNoGravity(true);
+                        lavaDrop.setDeltaMovement(0, 0, 0);
+                        witness.put("lava", encode(server, lavaDrop.getItem()));
+                        witness.putString("lavaEntity", lavaDrop.getStringUUID());
+                        NbtIo.writeCompressed(witness, report("original.nbt"));
+                        finish(server, "The dedicated server verified the worn cooldowns and saved a real drop mid-ritual");
+                    }
+                }
+                case WAIT_FRESH_REPAIR, DONE -> {
                 }
             }
         } catch (IOException failure) {
@@ -160,45 +206,77 @@ final class JustDireLifecycleChecks {
         }
     }
 
+    private static void beginDrop(MinecraftServer server, ItemStack root) {
+        var level = server.overworld();
+        lavaDrop = JustDireHelmetLavaChecks.spawn(level, root);
+        require(level.addFreshEntity(lavaDrop), "The Lava fixture could not spawn the dropped helmet");
+        lavaStarted = server.getTickCount();
+    }
+
+    private static boolean lavaSourceIs(MinecraftServer server, Block block) {
+        return server.overworld().getBlockState(JustDireHelmetLavaChecks.SOURCE).is(block);
+    }
+
     private static boolean verifyStored(MinecraftServer server) throws IOException {
-        if (original == null) {
-            var witness = NbtIo.readCompressed(report("original.nbt"), NbtAccounter.unlimitedHeap());
-            original = witness.getCompound("helmet").orElseThrow();
+        if (witness == null) {
+            witness = NbtIo.readCompressed(report("original.nbt"), NbtAccounter.unlimitedHeap());
             savedMob = UUID.fromString(witness.getString("mob").orElseThrow());
+            savedLavaDrop = UUID.fromString(witness.getString("lavaEntity").orElseThrow());
         }
-        var entity = server.overworld().getEntity(savedMob);
-        if (entity == null) {
-            require(server.getTickCount() < 400, "The saved No AI mob did not load");
+        var level = server.overworld();
+        var entity = level.getEntity(savedMob);
+        var drop = level.getEntity(savedLavaDrop);
+        if (entity == null || drop == null) {
+            require(server.getTickCount() < 400, "The saved No AI mob or Lava drop did not load");
             return false;
         }
         require(entity instanceof Mob mob && mob.isAlive() && mob.isNoAi(), "Reopening changed the original mob's No AI flag");
+        require(drop instanceof ItemEntity item && item.isAlive() && item.isNoGravity(), "The interrupted Lava drop changed entity state");
+        lavaDrop = (ItemEntity) drop;
 
         boolean absent = RUN.equals("absent");
         require(ModList.get().isLoaded("justdirethings") != absent, "The expected JDT installation did not match the run");
         var root = storage(server).getItem(0);
+        var original = witness.getCompound("helmet").orElseThrow();
+        var savedDrop = witness.getCompound("lava").orElseThrow();
         if (absent) {
-            var archive = HelmetsContent.suspendedHelmetData(root).orElseThrow();
-            require(MixedHelmetStructure.canEquip(root) && MixedHelmetStructure.validData(root).isEmpty()
-                            && ItemAccess.forStack(root).getCapability(Capabilities.Energy.ITEM) == null
-                            && !archive.conflicted() && !archive.quarantined(),
-                    "Removing JDT did not leave an inert, equipable helmet");
-            var patch = original.getCompoundOrEmpty("components");
-            var parked = archive.original();
-            for (String key : patch.keySet()) {
-                if (key.startsWith("justdirethings:") || key.equals(HelmetsContent.MIXED_HELMET_DATA_ID.toString())) {
-                    require(patch.get(key).equals(parked.get(key)), "Removing JDT changed archived " + key);
-                }
-            }
+            verifyParked(root, original);
+            verifyParked(lavaDrop.getItem(), savedDrop);
             // Force the suspended stack through the world's save before restoring JDT.
             storage(server).setChanged();
         } else {
+            if (lavaStarted == 0) {
+                lavaStarted = server.getTickCount();
+            }
+            require(lavaSourceIs(server, Blocks.LAVA) && lavaDrop.getItem().isDamaged()
+                    && lavaDrop.getY() > JustDireHelmetLavaChecks.SOURCE.getY() + 0.5, "A saved episode resumed without a new drop");
+            if (server.getTickCount() - lavaStarted < 100) {
+                return false;
+            }
             var energy = ItemAccess.forStack(root).getCapability(Capabilities.Energy.ITEM);
             require(MixedHelmetStructure.validData(root).isPresent() && Native.hasCast(root)
                             && energy != null && energy.getAmountAsLong() == PAID_CHARGE && energy.getCapacityAsLong() == 500_000
                             && encode(server, root).equals(original),
                     "Reopening the world lost JDT charge, settings or source data");
+            require(MixedHelmetStructure.validData(lavaDrop.getItem()).isPresent() && encode(server, lavaDrop.getItem()).equals(savedDrop),
+                    "Reopening changed the Lava drop's damage, charge, settings or source histories");
         }
         return true;
+    }
+
+    private static void verifyParked(ItemStack root, CompoundTag original) {
+        var archive = HelmetsContent.suspendedHelmetData(root).orElseThrow();
+        require(MixedHelmetStructure.canEquip(root) && MixedHelmetStructure.validData(root).isEmpty()
+                        && ItemAccess.forStack(root).getCapability(Capabilities.Energy.ITEM) == null
+                        && !archive.conflicted() && !archive.quarantined(),
+                "Removing JDT did not leave an inert, equipable helmet");
+        var patch = original.getCompoundOrEmpty("components");
+        var parked = archive.original();
+        for (String key : patch.keySet()) {
+            if (key.startsWith("justdirethings:") || key.equals(HelmetsContent.MIXED_HELMET_DATA_ID.toString())) {
+                require(patch.get(key).equals(parked.get(key)), "Removing JDT changed archived " + key);
+            }
+        }
     }
 
     private static BarrelBlockEntity storage(MinecraftServer server) {
@@ -237,6 +315,13 @@ final class JustDireLifecycleChecks {
             var donor = JustDireSettingsChecks.helmet();
             JustDireInputChecks.bind(donor, Ability.STUPEFY, STUPEFY_BINDING.key(), false, false);
             return MixedHelmetFactory.createPair(donor, new ItemStack(Items.DIAMOND_HELMET)).primary();
+        }
+
+        static ItemStack lavaHelmet() {
+            var root = JustDireHelmetLavaChecks.hybrid(true, true);
+            JustDireInputChecks.bind(root, Ability.LAVAREPAIR, 4, true, false);
+            root.setDamageValue(30);
+            return root;
         }
 
         static ItemStack edited(ItemStack root) {
@@ -300,6 +385,7 @@ final class JustDireLifecycleChecks {
     }
 
     private enum Stage {
-        START, WAIT_PLAYER, WAIT_EDIT, WAIT_CAST, WAIT_LOGOUT, WAIT_RECONNECT, WAIT_RESUME, WAIT_FINISH, DONE
+        START, WAIT_PLAYER, WAIT_EDIT, WAIT_CAST, WAIT_LOGOUT, WAIT_RECONNECT, WAIT_RESUME, WAIT_FINISH,
+        WAIT_LAVA_CHUNK, WAIT_LAVA_ASCENT, WAIT_FRESH_REPAIR, DONE
     }
 }

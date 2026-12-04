@@ -64,12 +64,17 @@ public final class JustDireHelmetLavaChecks {
                     nativeItem("blazegold_helmet")).primary(), false);
             rejectedRituals(level);
             preferencesAndProgress(server);
+            interruptedRituals(server);
             compete(level, "two mixed helmets", hybrid(false, false), hybrid(true, true));
             if (siblings) {
                 for (String product : List.of("Boots", "Leggings")) {
                     var armor = sibling(product);
                     compete(level, "helmet with " + product, hybrid(false, false), armor.copy());
                     complete(level, product + " independent ritual", armor, false);
+                    var disabled = hybrid(true, true);
+                    disabled.set(lavaToggle(), false);
+                    require(!compete(level, "disabled helmet with " + product, disabled, armor.copy()),
+                            "The helmet's switch affected the sibling's repair or was ignored");
                 }
             }
             Files.writeString(Path.of("lava-server.txt"), evidence);
@@ -167,6 +172,47 @@ public final class JustDireHelmetLavaChecks {
         return !stack.has(JustDireDataComponents.FLOATINGTICKS) && !stack.has(JustDireDataComponents.LAVAREPAIR_LAVAPOS);
     }
 
+    private static void interruptedRituals(MinecraftServer server) {
+        var level = server.overworld();
+        var root = hybrid(true, true);
+        root.setDamageValue(30);
+        var interrupted = spawn(level, root.copy());
+        steps(interrupted, 40);
+        require(interrupted.getY() > SOURCE.getY() + 1 && interrupted.getItem().isDamaged(),
+                "The replacement fixture did not start a real ritual");
+        var replacement = interrupted.getItem().copy();
+        interrupted.setItem(replacement);
+        interrupted.setNoGravity(true);
+        interrupted.setDeltaMovement(0, 0, 0);
+        completionSounds = 0;
+        steps(interrupted, 100);
+        require(ItemStack.matches(root, interrupted.getItem()) && level.getBlockState(SOURCE).is(Blocks.LAVA)
+                && completionSounds == 0, "Replacing the stack inherited the old episode");
+        interrupted.discard();
+
+        var collecting = spawn(level, root.copy());
+        steps(collecting, 40);
+        require(collecting.getY() > SOURCE.getY() + 1 && collecting.getItem().isDamaged(), "The pickup fixture did not start a ritual");
+        var player = RepairFixtures.player(server);
+        player.setPos(collecting.getX(), collecting.getY(), collecting.getZ());
+        collecting.setPickUpDelay(0);
+        collecting.playerTouch(player);
+        var pickedUp = player.getInventory().removeItem(0, 1);
+        require(!collecting.isAlive() && ItemStack.matches(root, pickedUp) && noProgress(pickedUp), "Pickup left an active episode on the stack");
+        var droppedAgain = dropped(level, pickedUp);
+        completionSounds = 0;
+        steps(droppedAgain, 60);
+        require(ItemStack.matches(root, droppedAgain.getItem()) && level.getBlockState(SOURCE).is(Blocks.LAVA)
+                && completionSounds == 0, "Redropping inherited progress from before pickup");
+        var repaired = root.copy();
+        repaired.setDamageValue(0);
+        steps(droppedAgain, 100);
+        require(ItemStack.matches(repaired, droppedAgain.getItem()) && level.getBlockState(SOURCE).is(Blocks.OBSIDIAN)
+                && completionSounds == 1, "A fresh redrop did not finish its own ritual");
+        droppedAgain.discard();
+        evidence.append("stack replacement and pickup interrupted progress; fresh redrop repaired\n");
+    }
+
     private static void protectedWhileDisabled(ServerLevel level, String label, ItemStack root) {
         root.setDamageValue(30);
         var before = root.copy();
@@ -210,7 +256,7 @@ public final class JustDireHelmetLavaChecks {
         evidence.append(label).append(": obsidian, full repair\n");
     }
 
-    private static void compete(ServerLevel level, String label, ItemStack firstRoot, ItemStack secondRoot) {
+    private static boolean compete(ServerLevel level, String label, ItemStack firstRoot, ItemStack secondRoot) {
         firstRoot.setDamageValue(30);
         secondRoot.setDamageValue(30);
         var first = spawn(level, firstRoot);
@@ -222,9 +268,11 @@ public final class JustDireHelmetLavaChecks {
         }
         require(level.getBlockState(SOURCE).is(Blocks.OBSIDIAN) && completionSounds == 1 && first.isAlive() && second.isAlive()
                 && (!first.getItem().isDamaged() ^ !second.getItem().isDamaged()), label + ": expected exactly one repair");
+        boolean firstRepaired = !first.getItem().isDamaged();
         first.discard();
         second.discard();
         evidence.append(label).append(": one source earned one repair\n");
+        return firstRepaired;
     }
 
     static ItemStack hybrid(boolean inverse, boolean powered) {
