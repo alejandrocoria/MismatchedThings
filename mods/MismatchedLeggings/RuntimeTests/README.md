@@ -11,6 +11,46 @@ for coexistence. Published Boots 1.0.0 is no longer a supported positive graph
 with the current core: retain its unchanged binary for native refusal and
 original-core saved-data upgrade checks. Neither route reads the indev directory.
 
+## Guide index
+
+- **Setup and packaged runs:** [Skeleton commands](#skeleton-commands), [client window contract](#client-window-contract),
+  [final packaged acceptance](#final-packaged-product-acceptance), [legacy Boots refusal](#legacy-boots-refusal).
+- **Core gameplay and state:** [Workbench and synchronization](#workbench-and-synchronization),
+  [anvil and crafting repair](#anvil-and-crafting-donor-repair), [grindstone](#grindstone-and-bounded-xp),
+  [smithing and recomposition](#source-wise-smithing-and-recomposition), [missing-source recovery](#missing-source-preservation-and-recovery).
+- **Presentation:** [Tooltips and vanilla behavior](#tooltips-and-vanilla-leggings-semantics),
+  [item rendering](#item-rendering), [equipped rendering](#equipped-rendering),
+  [JEI and REI](#optional-jeirei-and-user-guide-acceptance).
+- **Just Dire Things:** [Foundation](#just-dire-things-foundation-acceptance),
+  [armor wear](#just-dire-things-incoming-armor-wear), [Lava Repair](#just-dire-things-lava-repair),
+  [passives](#just-dire-things-passives-and-live-attributes), [native settings](#just-dire-things-native-settings),
+  [input and presentation](#just-dire-things-passive-input-and-presentation), [recovery](#just-dire-things-foundation-consolidation-and-recovery),
+  [Decoy action](#just-dire-things-decoy-action-and-clock), [Decoy HUD](#just-dire-things-decoy-hud-and-feedback),
+  [Decoy consolidation](#just-dire-things-decoy-consolidation), [refunds](#shared-jdt-refund-boundary).
+- **Silent Gear:** [Foundation](#silent-gear-foundation-block-a), [wear and repair](#silent-gear-root-wear-and-repair-block-b),
+  [armor and oxidation](#silent-gear-live-armor-and-oxidation-block-c), [persistence](#silent-gear-persistence-and-synchronization-block-d),
+  [wearer effects](#silent-gear-wearer-foundation), [Brilliant](#silent-gear-brilliant-wearer-block-b),
+  [Wielder and sets](#silent-gear-wielder-and-independent-legs-sets-wearer-block-c), [wearer lifecycle](#silent-gear-wearer-lifecycle-wearer-block-d),
+  [defensive effects](#silent-gear-defensive-contracts), [connected defense](#silent-gear-connected-defensive-acceptance-defensive-block-d),
+  [magnet](#silent-gear-magnet-binding-and-dispatch-magnet-blocks-ab), [connected magnet](#silent-gear-connected-magnet-acceptance-magnet-block-c),
+  [cures](#silent-gear-cure-contracts), [Void Ward](#silent-gear-void-ward-contracts),
+  [remaining effects](#silent-gear-remaining-effects-connected-acceptance), [source tooltips](#silent-gear-source-tooltip-acceptance).
+- **Ice and Fire:** [Damage and Lightning](#ice-and-fire-damage-and-lightning-block-a),
+  [Tide](#ice-and-fire-native-tide-block-b), [presentation and lifecycle](#ice-and-fire-presentation-and-lifecycle-block-c).
+- **Mystical Agriculture:** [Awakened sets](#mystical-agriculture-awakened-set-recognition),
+  [inherited effects](#mystical-agriculture-inherited-effects-block-a), [refunds](#mystical-agriculture-conserved-refunds-block-b),
+  [presentation](#mystical-agriculture-presentation-and-consolidation-block-c).
+- **Aether II:** [Old saves](#aether-ii-old-format-persistence), [gameplay](#aether-ii-production-gameplay),
+  [tooltips](#aether-ii-production-tooltips), [consolidated acceptance](#aether-ii-consolidated-acceptance).
+- **Other integrations:** [Advanced Netherite](#advanced-netherite-compatibility), [AllTheModium](#allthemodium-compatibility),
+  [Aquaculture 2](#aquaculture-2-compatibility), [Better End](#better-end-compatibility), [Better Nether](#better-nether-compatibility),
+  [Create Fly](#create-fly-compatibility), [Forbidden Arcanus](#forbidden-arcanus-aureal-and-modifier-state-validation),
+  [Neo Vitae](#neo-vitae-recognition-and-direct-root-operations), [Oritech](#oritech-production-compatibility),
+  [Roots Classic rendering](#roots-classic-production-rendering), [Roots Classic ticks](#roots-classic-native-ticks),
+  [The Undergarden](#undergarden-rogdorium-state).
+
+## Legacy Boots refusal
+
 For focused native rejection, run the corresponding loader's
 `verifyLegacyBootsRefusal` with its unchanged pinned binary:
 

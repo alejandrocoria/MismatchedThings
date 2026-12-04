@@ -1,5 +1,18 @@
 # Mismatched Helmets runtime tests
 
+## Guide index
+
+- **Base gameplay:** [Packaging and structure](#packaging-and-structure),
+  [missing-source recovery](#missing-source-recovery), [dedicated client and server](#dedicated-client-and-server).
+- **Presentation:** [Equipped rendering](#equipped-rendering), [item rendering](#item-rendering),
+  [tooltips](#tooltips), [JEI and REI](#optional-recipe-viewers).
+- **Compatibility:** [Advanced Netherite](#advanced-netherite), [AllTheModium](#allthemodium-helmets),
+  [Aquaculture 2](#aquaculture-2-helmet), [Better End](#better-end), [Better Nether](#better-nether-piglin-recognition),
+  [Create Fly](#create-fly-cardboard-and-diving), [Forbidden Arcanus](#forbidden-arcanus-helmets),
+  [Ice and Fire](#ice-and-fire-community-edition-helmets), [Just Dire Things](#just-dire-things-helmets).
+
+## Packaging and structure
+
 From the repository root, `./gradlew :MismatchedHelmets:verifyPackaging`
 checks both production JARs and their bundled Things archive, including the
 loader metadata, recovery and viewer entry points, and shipped recipes.
@@ -204,6 +217,9 @@ and success markers in the `*-ice-and-fire*` directories under
 
 ## Just Dire Things helmets
 
+The [NeoForge server test entry point](NeoForge/src/main/java/games/alejandrocoria/mismatchedhelmets/test/StructureTestNeoForge.java#L56)
+lists the checks run by the JDT structure profile.
+
 The optional NeoForge profile resolves the pinned JDT 1.6.11 through the shared
 catalog. It checks the Workbench results, live FE and Pocket Generator transfers,
 paid passive and Stupefy upgrades, recipe reload, native tier transforms, and typed
@@ -337,9 +353,11 @@ port 25596 is in use.
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:Fabric:verifyRecovery :MismatchedHelmets:RuntimeTests:NeoForge:verifyRecovery
 ```
 
-The lifecycle starts separate dedicated servers over one disposable world. It
-installs a fixture mod JAR, removes it for two saves, reinstalls it with a
-partial decoder, then restores complete native reads and reopens the world.
+The lifecycle starts separate dedicated servers over one disposable world.
+The [recovery script](recovery.gradle) builds the test mod JAR from
+[`Common/src/recoveryFixture`](Common/src/recoveryFixture). The test installs that
+JAR, removes it for two saves, reinstalls it with a partial decoder, then
+restores complete native reads and reopens the world.
 It checks both helmet orientations, one on a saved armor stand, and runs the
 same cycle for Boots and Leggings in the shared world. Two isolated startup
 checks replace or bypass the native capture site and confirm early refusal.

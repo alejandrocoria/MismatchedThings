@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 @Pseudo
 @Mixin(targets = "com.iafenvoy.iceandfire.item.armor.SeaSerpentArmorItem", remap = false)
 abstract class IceAndFireTideHeadMixin {
+    // Extend only the HEAD check so sibling mods can contribute their own slots to the native Tide count.
     @ModifyExpressionValue(method = "inventoryTick", at = @At(value = "games.alejandrocoria.mismatchedhelmets.compatibility.iceandfire.IceAndFireTideHeadInjectionPoint"), require = 0, expect = 0, allow = 1)
     private boolean mismatchedhelmets$tideHeadResult(boolean original, @Local(argsOnly = true) Entity entity) {
         return original || IceAndFireTideCompatibility.recognizes(entity, EquipmentSlot.HEAD);
