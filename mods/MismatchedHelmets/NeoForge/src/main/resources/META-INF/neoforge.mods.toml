@@ -54,6 +54,10 @@ issueTrackerURL="${mod_issues}"
     requiredMods=["justdirethings"]
 
 [[mixins]]
+    config="mismatchedhelmets.undergarden-infusion.mixins.json"
+    requiredMods=["undergarden"]
+
+[[mixins]]
     config="mismatchedhelmets.advancednetherite.mixins.json"
 
 [[mixins]]

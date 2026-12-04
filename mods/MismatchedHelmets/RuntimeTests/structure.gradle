@@ -38,6 +38,10 @@ ext.helmetsNeoVitae = project.name == 'NeoForge' && providers.gradleProperty('he
         .map { it.toBoolean() }.getOrElse(false)
 def neoVitaeStandalone = helmetsNeoVitae && providers.gradleProperty('helmetsNeoVitaeStandalone')
         .map { it.toBoolean() }.getOrElse(false)
+ext.helmetsUndergarden = project.name == 'NeoForge' && providers.gradleProperty('helmetsUndergarden')
+        .map { it.toBoolean() }.getOrElse(false)
+def undergardenStandalone = helmetsUndergarden && providers.gradleProperty('helmetsUndergardenStandalone')
+        .map { it.toBoolean() }.getOrElse(false)
 ext.helmetsForbiddenArcanus = project.name == 'NeoForge' && providers.gradleProperty('helmetsForbiddenArcanus')
         .map { it.toBoolean() }.getOrElse(false)
 ext.helmetsIceAndFire = project.name == 'NeoForge' && providers.gradleProperty('helmetsIceAndFire')
@@ -53,6 +57,7 @@ ext.helmetsTestVariant = (helmetsAdvancedNetherite ? '-advanced-netherite' : '')
         (betterNetherWithSiblings ? '-siblings' : '') + (helmetsCreateFly ? '-create-fly' : '') +
         (helmetsAllTheModium ? '-allthemodium' : '') + (helmetsAquaculture ? '-aquaculture' : '') +
         (helmetsNeoVitae ? '-neo-vitae' : '') + (neoVitaeStandalone ? '-standalone' : '') +
+        (helmetsUndergarden ? '-undergarden' : '') + (undergardenStandalone ? '-standalone' : '') +
         (helmetsForbiddenArcanus ? '-forbidden-arcanus' : '') + (helmetsIceAndFire ? '-ice-and-fire' : '') +
         (iceAndFireStandalone ? '-standalone' : '') + (helmetsJustDireThings ? '-just-dire-things' : '') +
         (helmetsJdtWearSiblings ? '-wear-siblings' : '')
@@ -63,6 +68,7 @@ if (helmetsCreateFly) { compatibilityArtifacts.add('createfly') }
 if (helmetsAllTheModium) { compatibilityArtifacts.add('allthemodium') }
 if (helmetsAquaculture) { compatibilityArtifacts.add('aquaculture') }
 if (helmetsNeoVitae) { compatibilityArtifacts.add('neovitae') }
+if (helmetsUndergarden) { compatibilityArtifacts.add('undergarden') }
 if (helmetsForbiddenArcanus) { compatibilityArtifacts.add('forbiddenarcanus') }
 if (helmetsIceAndFire) { compatibilityArtifacts.add('iceandfire') }
 if (helmetsJustDireThings) { compatibilityArtifacts.add('justdirethings') }
@@ -73,7 +79,7 @@ ext.helmetsCompatibilityArtifacts = { String side ->
 }
 def includeSiblings = helmetsBetterEnd || helmetsCreateFly || betterNetherWithSiblings || helmetsAllTheModium ||
         helmetsAquaculture || (helmetsNeoVitae && !neoVitaeStandalone) || helmetsForbiddenArcanus ||
-        (helmetsIceAndFire && !iceAndFireStandalone) || helmetsJdtWearSiblings
+        (helmetsIceAndFire && !iceAndFireStandalone) || (helmetsUndergarden && !undergardenStandalone) || helmetsJdtWearSiblings
 def siblings = !includeSiblings ? [] : ['MismatchedBoots', 'MismatchedLeggings'].collect { sibling ->
     def siblingProject = project(":${sibling}:${project.name}")
     evaluationDependsOn(siblingProject.path)

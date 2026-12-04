@@ -10,7 +10,7 @@
   [Aquaculture 2](#aquaculture-2-helmet), [Better End](#better-end), [Better Nether](#better-nether-piglin-recognition),
   [Create Fly](#create-fly-cardboard-and-diving), [Forbidden Arcanus](#forbidden-arcanus-helmets),
   [Ice and Fire](#ice-and-fire-community-edition-helmets), [Just Dire Things](#just-dire-things-helmets),
-  [Neo Vitae](#neo-vitae-sentient-set).
+  [Neo Vitae](#neo-vitae-sentient-set), [The Undergarden](#the-undergarden-rogdorium).
 
 ## Packaging and structure
 
@@ -198,6 +198,26 @@ or later, so use the normal .114 baseline.
 Find `structure.ok` in `structure-neo-vitae` or `structure-neo-vitae-standalone`,
 and `equipped.ok` in `equipped-neo-vitae`, under
 `RuntimeTests/NeoForge/build/run/<loader-version>/`.
+
+## The Undergarden Rogdorium
+
+The NeoForge profile uses pinned The Undergarden 0.9.8. The dedicated check
+charges a native helmet in the Infuser, combines it, and checks both mixed
+orientations, paid recharge through the native menu, and native HEAD
+consumption in a lethal biome. It checks exact live-state preservation during
+source-wise recomposition. The joint profile also pays for mixed Boots and
+Leggings recharges so each local adapter must survive the other two. The hidden
+client compares actual native tooltip and bar output at zero, partial and full
+charge, before and after resource reload.
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runEquippedClient '-PhelmetsUndergarden=true'
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer '-PhelmetsUndergarden=true' '-PhelmetsUndergardenStandalone=true'
+```
+
+Reports are `structure.ok` in `structure-undergarden` or
+`structure-undergarden-standalone`, and `equipped.ok` in
+`equipped-undergarden`, under `RuntimeTests/NeoForge/build/run/<loader-version>/`.
 
 ## Forbidden Arcanus helmets
 

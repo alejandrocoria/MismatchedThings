@@ -9,6 +9,9 @@ base.archivesName = "${mod_name}-${minecraft_version}-neoforge"
 evaluationDependsOn(':MismatchedThings')
 
 dependencies {
+    compileOnly files(providers.provider {
+        project(':MismatchedThings').testModArtifacts.resolve('NeoForge', 'undergarden')
+    })
     testImplementation platform('org.junit:junit-bom:5.13.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'org.ow2.asm:asm-tree:9.9.1'

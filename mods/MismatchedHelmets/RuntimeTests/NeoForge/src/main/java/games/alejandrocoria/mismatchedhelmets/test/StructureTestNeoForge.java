@@ -36,6 +36,8 @@ public final class StructureTestNeoForge {
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> RecoveryChecks.tick(event.getServer()));
         } else if (neoVitae) {
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> NeoVitaeHelmetChecks.tick(event.getServer()));
+        } else if (Boolean.getBoolean("helmets.test.undergarden")) {
+            NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> RogdoriumHelmetChecks.tick(event.getServer()));
         } else if (allTheModium || aquaculture || forbiddenArcanus || iceAndFire || justDireThings) {
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> StructureChecks.tick(event.getServer(), 3, server -> {
                 if (allTheModium) {

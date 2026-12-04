@@ -11,6 +11,7 @@ import games.alejandrocoria.mismatchedhelmets.data.HelmetHalf;
 import games.alejandrocoria.mismatchedhelmets.data.MixedHelmetData;
 import games.alejandrocoria.mismatchedthings.api.compatibility.forbiddenarcanus.ForbiddenModifierService;
 import games.alejandrocoria.mismatchedthings.api.compatibility.forbiddenarcanus.ForbiddenModifiers;
+import games.alejandrocoria.mismatchedthings.api.compatibility.undergarden.RogdoriumInfusionService;
 import games.alejandrocoria.mismatchedthings.api.composition.AttributeMerger;
 import games.alejandrocoria.mismatchedthings.api.composition.DurabilityMerger;
 import games.alejandrocoria.mismatchedthings.api.composition.EnchantmentMerger;
@@ -116,6 +117,7 @@ public final class MixedHelmetFactory {
 
         var finalized = ForbiddenModifierAdapter.finish(output, registries);
         MixedHelmetStructure.apply(finalized, data);
+        RogdoriumInfusionService.INSTANCE.initializeCreation(finalized, data.left().source(), data.right().source());
         JustDireHelmetComposition.INSTANCE.prepare(null, finalized, data);
         return finalized;
     }

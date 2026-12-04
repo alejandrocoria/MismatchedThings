@@ -9,6 +9,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -22,6 +23,7 @@ public final class MixedHelmetTooltipFormatter {
     private static final String LEFT_KEY = "tooltip.mismatchedhelmets.mixed_helmet.left";
     private static final String RIGHT_KEY = "tooltip.mismatchedhelmets.mixed_helmet.right";
     private static final String NAME_WITH_NATURAL_KEY = "tooltip.mismatchedhelmets.mixed_helmet.name_with_natural";
+    private static final Identifier ROGDORIUM_INFUSION = Identifier.parse("undergarden:rogdorium_infusion");
     private static final List<DataComponentType<?>> SOURCE_GAMEPLAY_COMPONENTS = List.of(
             DataComponents.DAMAGE,
             DataComponents.MAX_DAMAGE,
@@ -64,6 +66,11 @@ public final class MixedHelmetTooltipFormatter {
         }
         for (DataComponentType<?> component : SOURCE_GAMEPLAY_COMPONENTS) {
             display = display.withHidden(component, true);
+        }
+        // The native root tooltip and item bar describe the live charge.
+        var infusion = BuiltInRegistries.DATA_COMPONENT_TYPE.getOptional(ROGDORIUM_INFUSION).orElse(null);
+        if (infusion != null) {
+            display = display.withHidden(infusion, true);
         }
 
         if (!flag.isAdvanced()) {
