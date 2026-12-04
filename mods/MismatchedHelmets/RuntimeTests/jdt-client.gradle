@@ -2,9 +2,10 @@ import java.nio.file.Files
 import java.time.Duration
 
 def settingsSiblings = providers.gradleProperty('helmetsJdtSettingsSiblings').map { it.toBoolean() }.getOrElse(false)
-['settings', 'passives', 'presentation'].each { check ->
+['settings', 'passives', 'presentation', 'lava'].each { check ->
     def passives = check == 'passives'
-    def withSiblings = check != 'settings' || settingsSiblings
+    def lava = check == 'lava'
+    def withSiblings = lava ? helmetsJdtWearSiblings : check != 'settings' || settingsSiblings
     def products = (withSiblings ? ['MismatchedHelmets', 'MismatchedBoots', 'MismatchedLeggings'] : ['MismatchedHelmets']).collect {
         def product = project(":${it}:NeoForge")
         evaluationDependsOn(product.path)
@@ -12,7 +13,7 @@ def settingsSiblings = providers.gradleProperty('helmetsJdtSettingsSiblings').ma
     }
     def archives = products.collect { it.tasks.named('jar').flatMap { task -> task.archiveFile } }
     def name = "Jdt${check.capitalize()}Client"
-    def profile = "jdt-${check}" + (check == 'settings' && withSiblings ? '-siblings' : '')
+    def profile = "jdt-${check}" + ((check == 'settings' || lava) && withSiblings ? '-siblings' : '')
     def directory = layout.buildDirectory.dir("run/${neoforge_version}/${profile}").get().asFile
     def report = new File(directory, "${check}.ok")
     def prepare = tasks.register("prepare${name}") {

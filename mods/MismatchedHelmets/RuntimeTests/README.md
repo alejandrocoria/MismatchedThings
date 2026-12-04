@@ -271,6 +271,22 @@ Find `presentation.ok` in `NeoForge/build/run/<loader-version>/jdt-presentation/
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runJdtPresentationClient '-PhelmetsJustDireThings=true'
 ```
 
+The JDT structure server also checks Lava Repair against native helmets.
+It covers hybrid and two-provider roots, fire protection while disabled,
+saved preferences and progress cleanup, refused writes, and one repair
+and sound per lava block in contested cases. Results are in `lava-server.txt`
+beside `structure.ok`.
+
+The hidden, muted Lava Repair client runs the matching structure server
+first, then checks native particles, fast ascent, late tracking and repaired
+stack synchronization. Find `lava.ok` and `lava.txt` in
+`NeoForge/build/run/<loader-version>/jdt-lava[-siblings]/`.
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runJdtLavaClient '-PhelmetsJustDireThings=true'
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runJdtLavaClient '-PhelmetsJustDireThings=true' '-PhelmetsJdtWearSiblings=true'
+```
+
 The JDT lifecycle uses packaged Helmets, Boots and Leggings with the pinned
 JDT. Start the dedicated server and wait for
 `NeoForge/build/run/<loader-version>/jdt-lifecycle/server.ready`, then launch

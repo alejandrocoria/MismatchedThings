@@ -67,6 +67,9 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
             }
             controls.add(registeredComponent("tool_enabled"));
             controls.add(registeredComponent("ability_bindings"));
+            for (String name : List.of("lavarepair_toggle", "lavarepair_bindingmode")) {
+                BuiltInRegistries.DATA_COMPONENT_TYPE.get(id(name)).ifPresent(holder -> controls.add(holder.value()));
+            }
             PARTICLE_COMPONENTS.values().forEach(name -> controls.add(registeredComponent(name)));
             var runningState = List.of(registeredComponent("ability_cooldowns"), registeredComponent("stupefy_targets"));
 
@@ -104,6 +107,7 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
 
     @Override
     public void prepare(@Nullable ItemStack previous, ItemStack output, MixedHelmetData data) {
+        JustDireLavaRepair.sanitizeProgress(output);
         var left = data.left().source();
         var right = data.right().source();
         boolean nativePair = isNativeHelmet(left) || isNativeHelmet(right);

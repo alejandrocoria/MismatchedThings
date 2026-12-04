@@ -6,6 +6,7 @@ import games.alejandrocoria.mismatchedhelmets.client.compatibility.justdirething
 import games.alejandrocoria.mismatchedhelmets.client.compatibility.justdirethings.JustDireSettingsClient;
 import games.alejandrocoria.mismatchedhelmets.compatibility.MismatchedWorkbenchClientRecipes;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireInputNetwork;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireLavaRepair;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettingsNetwork;
 import games.alejandrocoria.mismatchedhelmets.config.CompositionRuleState;
 import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
@@ -20,6 +21,7 @@ import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.LevelEvent;
 
 public final class MismatchedHelmetsClientNeoForge {
     private MismatchedHelmetsClientNeoForge() {
@@ -34,6 +36,11 @@ public final class MismatchedHelmetsClientNeoForge {
                 NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post tick) -> JustDireInputClient.tick());
                 NeoForge.EVENT_BUS.addListener(JustDireInputClient::key);
                 NeoForge.EVENT_BUS.addListener(JustDireInputClient::mouse);
+                NeoForge.EVENT_BUS.addListener((LevelEvent.Unload unload) -> {
+                    if (unload.getLevel().isClientSide()) {
+                        JustDireLavaRepair.clearClientEpisodes();
+                    }
+                });
             }
             if (ModList.get().isLoaded("forbidden_arcanus")) {
                 NeoForge.EVENT_BUS.addListener(ForbiddenModifierTooltip::title);
@@ -48,6 +55,7 @@ public final class MismatchedHelmetsClientNeoForge {
                 }
             });
             NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut logout) -> {
+                JustDireLavaRepair.clearClientEpisodes();
                 CompositionRuleState.resetPreview();
                 MismatchedWorkbenchClientRecipes.reset();
                 JustDireSettingsClient.reset();

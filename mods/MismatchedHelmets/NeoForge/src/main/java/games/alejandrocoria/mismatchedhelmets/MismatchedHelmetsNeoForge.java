@@ -8,6 +8,7 @@ import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustD
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHelmetPassives;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHelmetState;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireInputNetwork;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireLavaRepair;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettings;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettingsNetwork;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireStupefy;
@@ -45,6 +46,7 @@ public final class MismatchedHelmetsNeoForge {
         JustDireHelmetPassives.initialize(bus);
         JustDireStupefy.initialize(bus);
         JustDireHelmetAction.initialize(bus);
+        JustDireLavaRepair.initialize(bus);
         JustDireSettings.initialize(bus);
         JustDireSettingsNetwork.initialize();
         bus.addListener(JustDireSettingsNetwork::register);
@@ -73,7 +75,10 @@ public final class MismatchedHelmetsNeoForge {
         bus.addListener(MismatchedHelmetsNeoForge::registerPayloads);
         var configDirectory = FMLPaths.CONFIGDIR.get();
         NeoForge.EVENT_BUS.addListener((ServerStartingEvent event) -> CompositionRulesLifecycle.load(configDirectory));
-        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> CompositionRulesLifecycle.stopped());
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> {
+            JustDireLavaRepair.clearEpisodes();
+            CompositionRulesLifecycle.stopped();
+        });
         NeoForge.EVENT_BUS.addListener((OnDatapackSyncEvent event) -> event.sendRecipes(MismatchedWorkbench.recipeType()));
         if (FMLEnvironment.getDist().isClient()) {
             bus.addListener(MismatchedHelmetsClientNeoForge::setup);

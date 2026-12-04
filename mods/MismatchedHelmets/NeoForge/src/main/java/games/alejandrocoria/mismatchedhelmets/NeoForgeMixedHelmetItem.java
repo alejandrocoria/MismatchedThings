@@ -6,15 +6,19 @@ import games.alejandrocoria.mismatchedhelmets.compatibility.aquaculture.Aquacult
 import games.alejandrocoria.mismatchedhelmets.compatibility.iceandfire.IceAndFireTideCompatibility;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHelmetAction;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHelmetPassives;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireLavaRepair;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireStupefy;
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetItem;
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
@@ -38,6 +42,17 @@ public final class NeoForgeMixedHelmetItem extends MixedHelmetItem {
         JustDireStupefy.tick(stack, entity, slot);
         JustDireHelmetAction.tick(stack, entity, slot);
         IceAndFireTideCompatibility.activate(stack, level, entity, slot);
+    }
+
+    @Override
+    public boolean canBeHurtBy(ItemStack stack, DamageSource source) {
+        return !(source.is(DamageTypeTags.IS_FIRE) && JustDireLavaRepair.eligible(stack)) && super.canBeHurtBy(stack, source);
+    }
+
+    @Override
+    public boolean onEntityItemUpdate(ItemStack stack, ItemEntity entity) {
+        JustDireLavaRepair.tick(stack, entity);
+        return false;
     }
 
     @Override

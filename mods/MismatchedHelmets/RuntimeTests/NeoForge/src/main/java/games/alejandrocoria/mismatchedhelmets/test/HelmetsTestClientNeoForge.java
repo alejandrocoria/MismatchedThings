@@ -24,6 +24,8 @@ final class HelmetsTestClientNeoForge {
             NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> JustDireSettingsClientChecks.tick(Minecraft.getInstance()));
         } else if (Boolean.getBoolean("helmets.test.jdtPresentation")) {
             NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> JustDirePresentationChecks.tick(Minecraft.getInstance()));
+        } else if (Boolean.getBoolean("helmets.test.jdtLava")) {
+            JustDireHelmetLavaClientChecks.register();
         } else if (Boolean.getBoolean("helmets.test.jdtPassives")) {
             NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
                 var client = Minecraft.getInstance();
@@ -70,7 +72,7 @@ final class HelmetsTestClientNeoForge {
         }
     }
 
-    private static boolean confirmExperimentalWorld(Minecraft client) {
+    static boolean confirmExperimentalWorld(Minecraft client) {
         if (client.player != null || !(client.screen instanceof BackupConfirmScreen backup)) {
             return false;
         }
