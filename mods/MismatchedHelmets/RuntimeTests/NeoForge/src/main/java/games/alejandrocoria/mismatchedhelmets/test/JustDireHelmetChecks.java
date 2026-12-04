@@ -6,6 +6,8 @@ import com.direwolf20.justdirethings.common.items.interfaces.Ability;
 import com.direwolf20.justdirethings.common.items.interfaces.ToggleableTool;
 import com.direwolf20.justdirethings.common.items.interfaces.ToolRecords;
 import com.direwolf20.justdirethings.setup.Config;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireLavaRepair;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettings;
 import games.alejandrocoria.mismatchedhelmets.composition.MixedHelmetFactory;
 import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
 import games.alejandrocoria.mismatchedthings.internal.WorkbenchMenu;
@@ -285,10 +287,17 @@ final class JustDireHelmetChecks {
         require(left.has(DataComponents.TRIM) && data.right().source().has(DataComponents.TRIM), "Tier transform fixture lacks paid trims");
         root = transform(player, root, "blazegold", "blazegold_ingot");
         require(energy(root) == null, "Blazegold gained FE");
+        require(JustDireSettings.supportedAbilities(root).contains(JustDireLavaRepair.ABILITY), "Blazegold did not gain its intrinsic Lava row");
+        ToggleableTool.setSetting(root, JustDireLavaRepair.ABILITY, false);
+        JustDireInputChecks.bind(root, Ability.LAVAREPAIR, 5, true, false);
         ToggleableTool.setCustomSetting(root, "stupefy", 1);
         root = transform(player, root, "celestigem", "celestigem");
         require(energy(root).getCapacityAsLong() == 10_000 && energy(root).getAmountAsLong() == 0
                 && !root.has(JustDireDataComponents.FORGE_ENERGY), "First powered tier refilled or changed absent charge");
+        require(!JustDireSettings.supportedAbilities(root).contains(JustDireLavaRepair.ABILITY)
+                && Boolean.FALSE.equals(root.get(JustDireDataComponents.ABILITY_TOGGLES.get(Ability.LAVAREPAIR)))
+                && Integer.valueOf(2).equals(root.get(JustDireDataComponents.ABILITY_BINDING_MODES.get(Ability.LAVAREPAIR))),
+                "Losing Blazegold did not hide the Lava row or retain its dormant preferences");
         insert(energy(root), 777, true);
         root = transform(player, root, "eclipsealloy", "eclipsealloy_ingot");
         require(energy(root).getCapacityAsLong() == 500_000 && energy(root).getAmountAsLong() == 777, "Higher tier changed live charge");

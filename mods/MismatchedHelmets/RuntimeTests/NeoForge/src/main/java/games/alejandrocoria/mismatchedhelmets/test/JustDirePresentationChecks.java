@@ -352,7 +352,11 @@ public final class JustDirePresentationChecks {
         source.remove(JustDireDataComponents.ABILITY_UPGRADE_INSTALLS.get(Ability.WATERBREATHING));
         source.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("Preserved source lore"))));
         setCharge(source, 321_000);
-        var pair = MixedHelmetFactory.createPair(source, new ItemStack(Items.IRON_HELMET));
+        var blazegold = JustDireSettingsChecks.nativeStack("blazegold_helmet");
+        String lavaKey = "justdirethings.ability.lavarepair";
+        var lavaToggle = JustDireDataComponents.ABILITY_TOGGLES.get(Ability.LAVAREPAIR).get();
+        only(tooltip(client, blazegold, true, TooltipFlag.NORMAL), lavaKey);
+        var pair = MixedHelmetFactory.createPair(source, blazegold);
         for (var root : List.of(pair.primary(), pair.inverse())) {
             setCharge(root, 88_680);
             root.set(JustDireDataComponents.TOOL_ENABLED, false);
@@ -368,6 +372,7 @@ public final class JustDirePresentationChecks {
             require(has(disabled, "justdirethings.presshotkey") && disabled.getString().contains(KeyBindings.toggleTool.getKey().getDisplayName().getString()),
                     "Tooltip did not use the rebound native key");
             color(only(compact, "justdirethings.shiftmoreinfo"), ChatFormatting.GRAY);
+            require(compact.stream().noneMatch(line -> has(line, lavaKey)), "Compact tooltip showed Lava Repair");
             require(compact.stream().anyMatch(line -> line.getString().equals("Preserved source lore")), "Source lore was lost");
 
             var detailed = tooltip(client, root, true, TooltipFlag.ADVANCED);
@@ -391,7 +396,13 @@ public final class JustDirePresentationChecks {
             require(has(missing, "justdirethings.missingupgrade"), "Missing upgrade is presented as installed");
             require(detailed.indexOf(missing) < detailed.indexOf(debuff) && detailed.indexOf(debuff) < detailed.indexOf(noAi),
                     "Debuff Remover or No AI is outside its native tooltip order");
+            var lava = only(detailed, lavaKey);
+            color(lava, ChatFormatting.GREEN);
+            require(detailed.indexOf(lava) > detailed.indexOf(noAi) && !has(lava, "justdirethings.missingupgrade"),
+                    "Lava Repair is out of order or displayed as an installable upgrade");
             require(ItemStack.matches(before, root), "Tooltip changed live state or source history");
+            root.set(lavaToggle, false);
+            color(only(tooltip(client, root, true, TooltipFlag.NORMAL), lavaKey), ChatFormatting.DARK_RED);
             ToggleableTool.setSetting(root, "stupefy", false);
             color(only(tooltip(client, root, true, TooltipFlag.NORMAL), "justdirethings.ability.stupefy"), ChatFormatting.DARK_RED);
             root.remove(JustDireDataComponents.ABILITY_UPGRADE_INSTALLS.get(Ability.STUPEFY));
@@ -411,9 +422,12 @@ public final class JustDirePresentationChecks {
             color(missingNoAi, ChatFormatting.GRAY);
             require(has(missingNoAi, "justdirethings.missingupgrade"), "Missing No AI is presented as installed");
 
-            root.set(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT.withHidden(JustDireDataComponents.FORGE_ENERGY.get(), true));
+            root.set(DataComponents.TOOLTIP_DISPLAY, TooltipDisplay.DEFAULT.withHidden(JustDireDataComponents.FORGE_ENERGY.get(), true)
+                    .withHidden(lavaToggle, true));
             require(tooltip(client, root, false, TooltipFlag.NORMAL).stream().noneMatch(line -> has(line, "justdirethings.festored")),
                     "A hidden root component still displays energy");
+            require(tooltip(client, root, true, TooltipFlag.NORMAL).stream().noneMatch(line -> has(line, lavaKey)),
+                    "A hidden Lava Repair row or source tooltip still displays Lava Repair");
             bars(client, root, 2, 33, 0);
             root.setDamageValue(root.getMaxDamage() / 2);
             bars(client, root, 2, 30, root.getBarWidth());

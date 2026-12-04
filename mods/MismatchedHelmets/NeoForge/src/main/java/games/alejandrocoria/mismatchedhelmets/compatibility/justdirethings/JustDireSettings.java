@@ -29,6 +29,7 @@ import java.util.Set;
 public final class JustDireSettings {
     private static final String INTERFACES = "com.direwolf20.justdirethings.common.items.interfaces.";
     private static volatile Api api;
+    private static volatile boolean lavaSettingsFailed;
 
     private JustDireSettings() {
     }
@@ -56,6 +57,10 @@ public final class JustDireSettings {
                         JustDireHelmetState.component(name + "_bindingmode", new JsonPrimitive(0), Integer.class),
                         particles == null ? null : JustDireHelmetState.component(particles, new JsonPrimitive(0), Integer.class)));
             }
+            var lava = bindLava(ability);
+            if (lava != null) {
+                settings.add(lava);
+            }
 
             api = new Api(Class.forName("com.direwolf20.justdirethings.common.containers.ToolSettingContainer"), List.copyOf(settings),
                     lookup.findVirtual(tool, "getAbilities", MethodType.methodType(EnumSet.class)).asType(MethodType.methodType(Set.class, Item.class)),
@@ -72,6 +77,23 @@ public final class JustDireSettings {
                     bindings());
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             HelmetsContent.LOG.warn("Could not bind Just Dire Things helmet settings", failure);
+        }
+    }
+
+    private static @Nullable Setting bindLava(Class<?> ability) {
+        String name = JustDireLavaRepair.ABILITY;
+        try {
+            var nativeAbility = (Enum<?>) ability.getField("LAVAREPAIR").get(null);
+            var kind = (Enum<?>) ability.getMethod("getSettingType").invoke(nativeAbility);
+            if (!kind.name().equals("TOGGLE") || !Boolean.FALSE.equals(ability.getMethod("requiresUpgrade").invoke(nativeAbility))) {
+                throw new IllegalStateException("Unsupported native Lava Repair setting type");
+            }
+            return new Setting(name, nativeAbility, null,
+                    JustDireHelmetState.component(name + "_toggle", new JsonPrimitive(true), Boolean.class), null,
+                    JustDireHelmetState.component(name + "_bindingmode", new JsonPrimitive(0), Integer.class), null);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            disableLava(failure);
+            return null;
         }
     }
 
@@ -127,7 +149,7 @@ public final class JustDireSettings {
         var bound = new ArrayList<String>();
         try {
             for (var setting : binding.settings) {
-                if (!root.getOrDefault(setting.installed, false) || root.getOrDefault(setting.mode, 0) != 2
+                if (!setting.installedOn(root) || root.getOrDefault(setting.mode, 0) != 2
                         || profile(binding, root, setting) == null) {
                     continue;
                 }
@@ -189,18 +211,20 @@ public final class JustDireSettings {
         var binding = api;
         var setting = setting(binding, name);
         var profile = setting == null ? null : profile(binding, root, setting);
-        return profile == null ? 0 : Math.clamp(root.getOrDefault(setting.value, profile.defaultValue), profile.minimum, profile.maximum);
+        return profile == null || setting.value == null ? 0
+                : Math.clamp(root.getOrDefault(setting.value, profile.defaultValue), profile.minimum, profile.maximum);
     }
 
     public static Object screenBinding(String name, int key, boolean mouse, boolean equipped) {
         var binding = api;
-        if (setting(binding, name) == null) {
+        var setting = setting(binding, name);
+        if (setting == null) {
             return null;
         }
         try {
             return binding.createBinding.invokeExact(name, key, mouse, equipped);
         } catch (Throwable failure) {
-            disable(binding, failure);
+            disableSetting(binding, setting, failure);
             return null;
         }
     }
@@ -222,14 +246,14 @@ public final class JustDireSettings {
         var binding = api;
         var setting = setting(binding, request.ability());
         var profile = setting == null ? null : profile(binding, root, setting);
-        if (profile == null || !root.getOrDefault(setting.installed, false)) {
+        if (profile == null || !setting.installedOn(root)) {
             return false;
         }
         switch (request.operation()) {
             case JustDireSettingsNetwork.TOGGLE -> root.set(setting.toggle, !root.getOrDefault(setting.toggle, true));
             case JustDireSettingsNetwork.VALUE -> {
                 int value = request.value();
-                if (profile.maximum == profile.minimum || value < profile.minimum || value > profile.maximum
+                if (setting.value == null || profile.maximum == profile.minimum || value < profile.minimum || value > profile.maximum
                         || (value - profile.minimum) % profile.increment != 0) {
                     return false;
                 }
@@ -268,7 +292,7 @@ public final class JustDireSettings {
                 updated.add(binding.createBinding.invokeExact(setting.name, request.key(), request.mouse(), request.equipped()));
             }
         } catch (Throwable failure) {
-            disable(binding, failure);
+            disableSetting(binding, setting, failure);
             return false;
         }
         root.set(binding.bindings, List.copyOf(updated));
@@ -277,10 +301,17 @@ public final class JustDireSettings {
     }
 
     private static Setting setting(Api binding, String name) {
-        return binding == null ? null : binding.settings.stream().filter(candidate -> candidate.name.equals(name)).findFirst().orElse(null);
+        if (binding == null || lavaSettingsFailed && name.equals(JustDireLavaRepair.ABILITY)) {
+            return null;
+        }
+        return binding.settings.stream().filter(candidate -> candidate.name.equals(name)).findFirst().orElse(null);
     }
 
     private static Profile profile(Api binding, ItemStack root, Setting setting) {
+        if (setting.intrinsic()) {
+            return lavaProfile(binding, root, setting);
+        }
+
         var data = MixedHelmetStructure.validData(root).orElse(null);
         if (data == null) {
             return null;
@@ -300,19 +331,60 @@ public final class JustDireSettings {
                 return null;
             }
 
-            Object parameters = binding.parameters.invokeExact(selected, (Object) setting.ability);
-            int min = (int) binding.minimum.invokeExact(parameters);
-            int max = (int) binding.maximum.invokeExact(parameters);
-            int step = (int) binding.increment.invokeExact(parameters);
-            int defaultValue = (int) binding.defaultValue.invokeExact(parameters);
+            var profile = parameters(binding, selected, setting);
             // Native toggles and fixed-range abilities do not expose an editable numeric value.
-            if (min > max || defaultValue < min || defaultValue > max || max > min && (min < 0 || step <= 0)) {
+            if (profile.minimum > profile.maximum || profile.defaultValue < profile.minimum || profile.defaultValue > profile.maximum
+                    || profile.maximum > profile.minimum && (profile.minimum < 0 || profile.increment <= 0)) {
                 throw new IllegalStateException("Unsupported Just Dire Things helmet settings range: " + setting.name);
             }
-            return new Profile(parameters, min, max, step, defaultValue);
+            return profile;
         } catch (Throwable failure) {
             disable(binding, failure);
             return null;
+        }
+    }
+
+    private static @Nullable Profile lavaProfile(Api binding, ItemStack root, Setting setting) {
+        if (lavaSettingsFailed) {
+            return null;
+        }
+        Item provider = JustDireLavaRepair.provider(root);
+        if (provider == null) {
+            return null;
+        }
+        try {
+            var profile = parameters(binding, provider, setting);
+            if (profile.minimum != -1 || profile.maximum != -1 || profile.increment != -1 || profile.defaultValue != -1) {
+                throw new IllegalStateException("Unsupported native Lava Repair parameters");
+            }
+            return api == binding && !lavaSettingsFailed ? profile : null;
+        } catch (Throwable failure) {
+            disableLava(failure);
+            return null;
+        }
+    }
+
+    private static Profile parameters(Api binding, Item donor, Setting setting) throws Throwable {
+        Object parameters = binding.parameters.invokeExact(donor, (Object) setting.ability);
+        return new Profile(parameters, (int) binding.minimum.invokeExact(parameters), (int) binding.maximum.invokeExact(parameters),
+                (int) binding.increment.invokeExact(parameters), (int) binding.defaultValue.invokeExact(parameters));
+    }
+
+    private static void disableSetting(Api binding, Setting setting, Throwable failure) {
+        if (setting.intrinsic()) {
+            disableLava(failure);
+        } else {
+            disable(binding, failure);
+        }
+    }
+
+    private static synchronized void disableLava(Throwable failure) {
+        if (failure instanceof Error fatal && !(fatal instanceof LinkageError)) {
+            throw fatal;
+        }
+        if (!lavaSettingsFailed) {
+            lavaSettingsFailed = true;
+            HelmetsContent.LOG.warn("Just Dire Things Lava Repair settings became unavailable", failure);
         }
     }
 
@@ -326,8 +398,15 @@ public final class JustDireSettings {
         }
     }
 
-    private record Setting(String name, Enum<?> ability, DataComponentType<Boolean> installed, DataComponentType<Boolean> toggle,
-                           DataComponentType<Integer> value, DataComponentType<Integer> mode, @Nullable DataComponentType<Integer> particles) {
+    private record Setting(String name, Enum<?> ability, @Nullable DataComponentType<Boolean> installed, DataComponentType<Boolean> toggle,
+                           @Nullable DataComponentType<Integer> value, DataComponentType<Integer> mode, @Nullable DataComponentType<Integer> particles) {
+        boolean intrinsic() {
+            return installed == null;
+        }
+
+        boolean installedOn(ItemStack root) {
+            return installed == null || root.getOrDefault(installed, false);
+        }
     }
 
     private record Profile(Object parameters, int minimum, int maximum, int increment, int defaultValue) {

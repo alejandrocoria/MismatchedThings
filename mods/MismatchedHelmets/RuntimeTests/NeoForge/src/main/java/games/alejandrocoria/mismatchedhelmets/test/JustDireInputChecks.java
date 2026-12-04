@@ -71,6 +71,35 @@ final class JustDireInputChecks {
         inventory.setItem(0, ItemStack.EMPTY);
         require(JustDireHeldToggleCompatibility.toggle(player, InteractionHand.OFF_HAND) && !globallyEnabled(offhand), "Offhand fallback failed");
         sharedActiveBinding(RepairFixtures.player(server));
+        lavaBindings(RepairFixtures.player(server));
+    }
+
+    private static void lavaBindings(ServerPlayer player) {
+        var inventory = player.getInventory();
+        var worn = JustDireHelmetLavaChecks.hybrid(false, true);
+        var stored = JustDireHelmetLavaChecks.hybrid(true, true);
+        bind(worn, Ability.LAVAREPAIR, 4, true, true);
+        bind(stored, Ability.LAVAREPAIR, 4, true, true);
+        var ineligible = MixedHelmetFactory.createPair(JustDireSettingsChecks.helmet(), new ItemStack(Items.IRON_HELMET)).primary();
+        bind(ineligible, Ability.LAVAREPAIR, 4, true, false);
+        inventory.setItem(HEAD, worn);
+        inventory.setItem(2, stored);
+        inventory.setItem(3, ineligible);
+
+        var prepared = JustDireInputNetwork.handle(player, new InputRequest(1, 4, true, JustDireSettingsNetwork.NONE, List.of()));
+        require(prepared.slots().equals(List.of(HEAD)), "Equipped-only Lava bind selected stored or ineligible helmets");
+        JustDireInputNetwork.handle(player, new InputRequest(1, 4, true, prepared.token(), prepared.slots()));
+        require(!enabled(worn, Ability.LAVAREPAIR) && enabled(stored, Ability.LAVAREPAIR), "Mouse bind edited the wrong Lava switch");
+
+        stored.remove(JustDireDataComponents.ABILITY_BINDINGS);
+        bind(stored, Ability.LAVAREPAIR, 71, false, false);
+        stored.set(JustDireDataComponents.TOOL_ENABLED, false);
+        prepared = JustDireInputNetwork.handle(player, new InputRequest(2, 71, false, JustDireSettingsNetwork.NONE, List.of()));
+        require(prepared.slots().equals(List.of(2)), "Inventory-enabled Lava bind did not address the stored helmet");
+        var expected = stored.copy();
+        ToggleableTool.setSetting(expected, Ability.LAVAREPAIR.getName(), false);
+        JustDireInputNetwork.handle(player, new InputRequest(2, 71, false, prepared.token(), prepared.slots()));
+        require(ItemStack.matches(expected, stored), "Lava binding with the global switch off changed anything except its own switch");
     }
 
     private static void sharedActiveBinding(ServerPlayer player) {

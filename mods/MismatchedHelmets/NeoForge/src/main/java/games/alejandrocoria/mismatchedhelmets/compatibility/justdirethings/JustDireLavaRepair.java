@@ -25,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
@@ -37,6 +38,7 @@ import java.util.function.Supplier;
 
 /** Intrinsic item protection and one transient, checked root ritual; native particle animation stays in JDT. */
 public final class JustDireLavaRepair {
+    public static final String ABILITY = "lavarepair";
     private static final List<Identifier> PROGRESS_COMPONENTS = List.of(id("floatingticks"), id("lavapos"));
     private static volatile Api api;
     private static volatile Visuals visuals;
@@ -90,20 +92,24 @@ public final class JustDireLavaRepair {
 
     /** Permanent intrinsic capability, independent of wear, FE, root switches and visual readiness. */
     public static boolean eligible(ItemStack root) {
+        return provider(root) != null;
+    }
+
+    static @Nullable Item provider(ItemStack root) {
         Api binding = api;
         if (binding == null) {
-            return false;
+            return null;
         }
         var data = MixedHelmetStructure.validData(root).orElse(null);
         if (data == null) {
-            return false;
+            return null;
         }
         if (data.left().source().getItem() != binding.provider && data.right().source().getItem() != binding.provider) {
-            return false;
+            return null;
         }
 
         try {
-            return (boolean) binding.enabledAbility.invokeExact() && api == binding;
+            return (boolean) binding.enabledAbility.invokeExact() && api == binding ? binding.provider : null;
         } catch (Throwable failure) {
             fatal(failure);
             synchronized (JustDireLavaRepair.class) {
@@ -112,7 +118,7 @@ public final class JustDireLavaRepair {
                     HelmetsContent.LOG.warn("Just Dire Things Lava Repair query failed; mixed Lava Repair disabled", failure);
                 }
             }
-            return false;
+            return null;
         }
     }
 

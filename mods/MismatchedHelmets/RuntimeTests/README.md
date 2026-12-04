@@ -231,8 +231,13 @@ Find the log and `structure.ok` in `structure-just-dire-things` or
 The hidden, muted JDT settings client reuses that profile's world. It opens the
 native menu from empty hands and drives the actual edit packets, including
 keyboard and mouse capture, equipped and offhand slots, a charge while editing,
-the Stupefy particle switch, and closing and reopening. The dedicated checks
-cover stale and invalid edits.
+the Stupefy particle switch, and closing and reopening. It edits the intrinsic
+Lava Repair switch and bindings on both orientations of a Blazegold/Eclipse
+hybrid. The dedicated checks cover stale and invalid edits, equipped and
+inventory binding admission, and hiding Lava Repair after a tier transform
+while retaining its preferences. An intentionally invalid Lava settings
+profile logs one warning and verifies that the other rows and repair stay
+available.
 The sibling variant also edits a native tool, mixed Boots and mixed Leggings
 through their own controls. Find `settings.ok` in `jdt-settings` or
 `jdt-settings-siblings` under the same loader-version directory.
@@ -260,7 +265,8 @@ The presentation client drives the live keyboard and extra mouse routes with
 all three armor products, including worn and stored Stupefy, Debuff Remover
 and No AI casts. Dedicated checks reject stale or expanded input batches and compare
 shared-bind FE spending with a native Eclipse Alloy Helmet. The client checks
-native held priority, root tooltip components, and
+native held priority, root tooltip components including the Shift-only
+Lava Repair row, and
 the extracted FE and durability rectangles at zero, partial and full charge.
 It also compares the native Stupefy, Debuff Remover and No AI HUD draw commands
 alongside mixed Ground Stomp and Decoy, including a combined helmet

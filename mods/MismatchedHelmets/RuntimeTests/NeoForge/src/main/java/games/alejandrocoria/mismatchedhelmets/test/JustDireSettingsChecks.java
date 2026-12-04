@@ -3,9 +3,13 @@ package games.alejandrocoria.mismatchedhelmets.test;
 import com.direwolf20.justdirethings.common.containers.ToolSettingContainer;
 import com.direwolf20.justdirethings.common.items.datacomponents.JustDireDataComponents;
 import com.direwolf20.justdirethings.common.items.interfaces.Ability;
+import com.direwolf20.justdirethings.common.items.interfaces.AbilityParams;
 import com.direwolf20.justdirethings.common.items.interfaces.ToggleableTool;
+import com.direwolf20.justdirethings.common.items.interfaces.ToolRecords.AbilityBinding;
 import com.direwolf20.justdirethings.common.items.interfaces.ToolRecords.AbilityCooldown;
 import com.direwolf20.justdirethings.setup.Config;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireLavaRepair;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettings;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettingsNetwork;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettingsNetwork.SettingsReply;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettingsNetwork.SettingsRequest;
@@ -108,6 +112,72 @@ final class JustDireSettingsChecks {
         player.containerMenu = player.inventoryMenu;
         require(!JustDireSettingsNetwork.edit(player, request(picked, 0, JustDireSettingsNetwork.TOGGLE, "mindfog", 0, -1, false)).accepted()
                 && !enabled(replacement, Ability.MINDFOG), "A closed menu still authorizes edits");
+        verifyLavaSettings(server);
+    }
+
+    private static void verifyLavaSettings(MinecraftServer server) {
+        var player = RepairFixtures.player(server);
+        player.containerMenu = new ToolSettingContainer(42, player.getInventory(), player);
+        var eclipse = helmet();
+        var pair = MixedHelmetFactory.createPair(nativeStack("blazegold_helmet"), eclipse);
+        var root = pair.primary();
+        var inverse = pair.inverse();
+        var inventory = player.getInventory();
+        inventory.setItem(0, root);
+        inventory.setItem(1, inverse);
+
+        String lava = Ability.LAVAREPAIR.getName();
+        for (var hybrid : List.of(root, inverse)) {
+            require(JustDireSettings.metadataItem(hybrid) == eclipse.getItem()
+                    && JustDireSettings.screenParameters(hybrid, Ability.LAVAREPAIR) instanceof AbilityParams params
+                    && params.minSlider == -1 && params.maxSlider == -1, "The Lava Repair row did not resolve Blazegold's toggle metadata");
+        }
+        var picked = select(player, 0, 1);
+        require(picked.accepted(), "Could not select the Blazegold hybrid");
+        var toggle = request(picked, 0, JustDireSettingsNetwork.TOGGLE, lava, 0, -1, false);
+        require(JustDireSettingsNetwork.edit(player, toggle).accepted() && !enabled(root, Ability.LAVAREPAIR)
+                && enabled(inverse, Ability.LAVAREPAIR), "Intrinsic toggle could not edit just the selected root");
+        require(!JustDireSettingsNetwork.edit(player, toggle).accepted() && !enabled(root, Ability.LAVAREPAIR),
+                "Stale Lava Repair edit replayed");
+
+        picked = select(player, 0, 2);
+        require(JustDireSettingsNetwork.edit(player, request(picked, 0, JustDireSettingsNetwork.BINDING, lava, 2, 4, true)).accepted()
+                && root.getOrDefault(JustDireDataComponents.ABILITY_BINDINGS, List.of()).contains(new AbilityBinding(lava, 4, true, true)),
+                "Intrinsic extra mouse binding refused");
+        refused(player, root, 3, JustDireSettingsNetwork.VALUE, lava, 1, -1, false);
+        refused(player, root, 4, JustDireSettingsNetwork.PARTICLES, lava, 1, -1, false);
+
+        var config = Config.AVAILABLE_ABILITY_MAP.get(Ability.LAVAREPAIR);
+        boolean before = config.get();
+        try {
+            config.set(false);
+            refused(player, root, 5, JustDireSettingsNetwork.TOGGLE, lava, 0, -1, false);
+        } finally {
+            config.set(before);
+        }
+        var ineligible = MixedHelmetFactory.createPair(eclipse, new ItemStack(Items.DIAMOND_HELMET)).primary();
+        inventory.setItem(0, ineligible);
+        refused(player, ineligible, 6, JustDireSettingsNetwork.TOGGLE, lava, 0, -1, false);
+    }
+
+    // Run after all positive JDT checks in this dedicated process.
+    static void verifyLavaSettingsRefusal() {
+        var root = JustDireHelmetLavaChecks.hybrid(false, true);
+        var provider = (ToggleableTool) nativeStack("blazegold_helmet").getItem();
+        var params = provider.getAbilityParamsMap();
+        var previous = params.put(Ability.LAVAREPAIR, new AbilityParams(0, 1, 1));
+        try {
+            var supported = JustDireSettings.supportedAbilities(root);
+            require(!supported.contains(JustDireLavaRepair.ABILITY) && supported.containsAll(List.of(
+                            "mindfog", "stupefy", "nightvision", "waterbreathing", "debuffremover", "noai"))
+                    && JustDireLavaRepair.eligible(root), "Refusing Lava settings disabled another row or Lava Repair itself");
+        } finally {
+            if (previous == null) {
+                params.remove(Ability.LAVAREPAIR);
+            } else {
+                params.put(Ability.LAVAREPAIR, previous);
+            }
+        }
     }
 
     private static void refused(ServerPlayer player, ItemStack root, int generation, int operation, String ability, int value, int key, boolean mouse) {

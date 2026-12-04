@@ -101,6 +101,9 @@ final class JustDireSettingsClientChecks {
                     toggleParticles(screen, Ability.NOAI);
                     capture(screen, Ability.NOAI, false);
                     screen.mouseClicked(mouse(5), false);
+                    click(icon(screen, Ability.LAVAREPAIR));
+                    capture(screen, Ability.LAVAREPAIR, false);
+                    screen.mouseClicked(mouse(7), false);
                     stage++;
                 }
                 case 3 -> {
@@ -109,7 +112,8 @@ final class JustDireSettingsClientChecks {
                             || !binds(root, "stupefy", GLFW.GLFW_KEY_J, false, false)
                             || ToggleableTool.getCustomSetting(root, "stupefy") != 1 || enabled(root, Ability.STUPEFY)
                             || !binds(root, "debuffremover", 6, true, false) || enabled(root, Ability.DEBUFFREMOVER)
-                            || !binds(root, "noai", 5, true, false) || ToggleableTool.getCustomSetting(root, "noai") != 1) {
+                            || !binds(root, "noai", 5, true, false) || ToggleableTool.getCustomSetting(root, "noai") != 1
+                            || enabled(root, Ability.LAVAREPAIR) || !binds(root, "lavarepair", 7, true, false)) {
                         return;
                     }
                     require(!enabled(root, Ability.MINDFOG) && enabled(inventory.getItem(3), Ability.MINDFOG), "Client mirror changed the inverse root");
@@ -131,6 +135,10 @@ final class JustDireSettingsClientChecks {
                                         && ToggleableTool.getCustomSetting(source, "noai") == 0
                                         && ToggleableTool.getCustomSetting(player.getInventory().getItem(3), "noai") == 0,
                                 "Native No AI controls did not edit only the selected root");
+                        require(!enabled(live, Ability.LAVAREPAIR) && binds(live, "lavarepair", 7, true, false)
+                                && enabled(live.get(HelmetsContent.mixedHelmetDataType()).right().source(), Ability.LAVAREPAIR)
+                                && enabled(player.getInventory().getItem(3), Ability.LAVAREPAIR),
+                                "Native Lava Repair toggle or mouse capture changed a source or the other root");
                         JustDireSettingsChecks.charge(player, 2, 888);
                         player.inventoryMenu.broadcastChanges();
                     });
@@ -161,12 +169,22 @@ final class JustDireSettingsClientChecks {
                     select(screen, 3);
                     helmetWidgets(screen);
                     require(enabled(inventory.getItem(3), Ability.MINDFOG), "Switch or charge changed the inverse");
+                    click(icon(screen, Ability.LAVAREPAIR));
+                    capture(screen, Ability.LAVAREPAIR, true);
+                    screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_L, 0, 0));
+                    stage++;
+                }
+                case 7 -> {
+                    if (enabled(inventory.getItem(3), Ability.LAVAREPAIR)
+                            || !binds(inventory.getItem(3), "lavarepair", GLFW.GLFW_KEY_L, false, true)) {
+                        return;
+                    }
                     select(screen, HEAD);
                     helmetWidgets(screen);
                     screen.toggleSetting("mindfog");
                     stage++;
                 }
-                case 7 -> {
+                case 8 -> {
                     if (enabled(inventory.getItem(HEAD), Ability.MINDFOG)) {
                         return;
                     }
@@ -175,7 +193,7 @@ final class JustDireSettingsClientChecks {
                     screen.toggleSetting("nightvision");
                     stage++;
                 }
-                case 8 -> {
+                case 9 -> {
                     if (enabled(inventory.getItem(Inventory.SLOT_OFFHAND), Ability.NIGHTVISION)) {
                         return;
                     }
@@ -184,7 +202,7 @@ final class JustDireSettingsClientChecks {
                     }
                     stage++;
                 }
-                case 9 -> {
+                case 10 -> {
                     if (SIBLINGS) {
                         if (enabled(inventory.getItem(4), Ability.JUMPBOOST)) {
                             return;
@@ -193,7 +211,7 @@ final class JustDireSettingsClientChecks {
                     }
                     stage++;
                 }
-                case 10 -> {
+                case 11 -> {
                     if (SIBLINGS && enabled(inventory.getItem(5), Ability.WALKSPEED)) {
                         return;
                     }
@@ -201,17 +219,19 @@ final class JustDireSettingsClientChecks {
                     ClientPacketDistributor.sendToServer(ToolSettingsGUIPayload.INSTANCE);
                     stage++;
                 }
-                case 11 -> {
+                case 12 -> {
                     if (screen.getMenu().containerId == menu) {
                         return;
                     }
                     select(screen, 2);
                     helmetWidgets(screen);
                     require(!enabled(inventory.getItem(2), Ability.MINDFOG), "Reopening reset a setting");
+                    require(!enabled(inventory.getItem(2), Ability.LAVAREPAIR) && binds(inventory.getItem(2), "lavarepair", 7, true, false),
+                            "Reopening reset the Lava Repair switch or binding");
                     screen.toggleSetting("mindfog");
                     stage++;
                 }
-                case 12 -> {
+                case 13 -> {
                     if (!enabled(inventory.getItem(2), Ability.MINDFOG)) {
                         return;
                     }
@@ -241,7 +261,7 @@ final class JustDireSettingsClientChecks {
         var nativeHelmet = JustDireSettingsChecks.nativeStack("ferricore_helmet");
         nativeHelmet.set(JustDireDataComponents.ABILITY_UPGRADE_INSTALLS.get(Ability.MINDFOG), true);
         inventory.setItem(1, nativeHelmet);
-        var helmets = MixedHelmetFactory.createPair(JustDireSettingsChecks.helmet(), new ItemStack(Items.IRON_HELMET));
+        var helmets = MixedHelmetFactory.createPair(JustDireSettingsChecks.helmet(), JustDireSettingsChecks.nativeStack("blazegold_helmet"));
         inventory.setItem(2, helmets.primary());
         inventory.setItem(3, helmets.inverse());
         inventory.setItem(HEAD, helmets.primary().copy());
@@ -265,7 +285,8 @@ final class JustDireSettingsClientChecks {
     private static void sibling(ToolSettingScreen screen, int slot, String readiness, Ability ability) throws ReflectiveOperationException {
         select(screen, slot);
         require(Boolean.TRUE.equals(screen.getClass().getMethod(readiness).invoke(screen))
-                && buttons(screen).containsValue(ability) && !buttons(screen).containsValue(Ability.NIGHTVISION),
+                && buttons(screen).containsValue(ability) && !buttons(screen).containsValue(Ability.NIGHTVISION)
+                && !buttons(screen).containsValue(Ability.LAVAREPAIR),
                 "A sibling shape guard or its widgets changed: " + ability);
         screen.toggleSetting(ability.getName());
     }
@@ -274,7 +295,7 @@ final class JustDireSettingsClientChecks {
         var access = (JustDireSettingsScreenAccess) screen;
         require(access.mismatchedhelmets$jdtReady(), "Helmets' transformed screen guard did not publish");
         require(buttons(screen).values().containsAll(List.of(Ability.MINDFOG, Ability.STUPEFY, Ability.NIGHTVISION, Ability.WATERBREATHING,
-                        Ability.DEBUFFREMOVER, Ability.NOAI))
+                        Ability.DEBUFFREMOVER, Ability.NOAI, Ability.LAVAREPAIR))
                 && ((Map<?, ?>) field(screen, "sliders").get(screen)).isEmpty()
                 && !((Map<?, ?>) field(screen, "customSettingsButtons").get(screen)).containsKey(icon(screen, Ability.DEBUFFREMOVER)),
                 "Unexpected native controls for a mixed helmet: " + buttons(screen).values());

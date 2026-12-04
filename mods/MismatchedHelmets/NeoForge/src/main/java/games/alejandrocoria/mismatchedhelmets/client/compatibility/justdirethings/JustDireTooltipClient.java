@@ -1,6 +1,7 @@
 package games.alejandrocoria.mismatchedhelmets.client.compatibility.justdirethings;
 
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHelmetState;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireLavaRepair;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettings;
 import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
 import net.minecraft.ChatFormatting;
@@ -66,13 +67,20 @@ public final class JustDireTooltipClient {
 
         var rows = new ArrayList<Component>();
         for (String name : JustDireSettings.supportedAbilities(root)) {
-            var installed = JustDireTooltipClient.<Boolean>component(name + "_upgrade_installed");
             var toggle = JustDireTooltipClient.<Boolean>component(name + "_toggle");
-            if (installed == null || toggle == null || !display.shows(installed) || !display.shows(toggle)) {
+            if (toggle == null || !display.shows(toggle)) {
                 continue;
             }
 
             var ability = Component.translatable("justdirethings.ability." + name);
+            if (name.equals(JustDireLavaRepair.ABILITY)) {
+                rows.add(ability.withStyle(root.getOrDefault(toggle, true) ? ChatFormatting.GREEN : ChatFormatting.DARK_RED));
+                continue;
+            }
+            var installed = JustDireTooltipClient.<Boolean>component(name + "_upgrade_installed");
+            if (installed == null || !display.shows(installed)) {
+                continue;
+            }
             if (root.getOrDefault(installed, false)) {
                 // This describes the individual switch saved on the root.
                 ability.withStyle(root.getOrDefault(toggle, true) ? ChatFormatting.GREEN : ChatFormatting.DARK_RED);
