@@ -9,7 +9,8 @@
 - **Compatibility:** [Advanced Netherite](#advanced-netherite), [AllTheModium](#allthemodium-helmets),
   [Aquaculture 2](#aquaculture-2-helmet), [Better End](#better-end), [Better Nether](#better-nether-piglin-recognition),
   [Create Fly](#create-fly-cardboard-and-diving), [Forbidden Arcanus](#forbidden-arcanus-helmets),
-  [Ice and Fire](#ice-and-fire-community-edition-helmets), [Just Dire Things](#just-dire-things-helmets).
+  [Ice and Fire](#ice-and-fire-community-edition-helmets), [Just Dire Things](#just-dire-things-helmets),
+  [Neo Vitae](#neo-vitae-sentient-set).
 
 ## Packaging and structure
 
@@ -174,6 +175,29 @@ Shift and F3+H, including a hidden-source control and a resource reload.
 
 Use `runStructureServer` for the server checks alone. Find logs and success
 markers in the `*-aquaculture` directories under `NeoForge/build/run/<loader-version>/`.
+
+## Neo Vitae Sentient set
+
+The NeoForge profile uses pinned Neo Vitae 1.1.53. The dedicated server checks
+both mixed helmet orientations with the native Sentient chestplate, including
+native set recognition, chest attribute refresh and the damaged-chestplate
+gate. The joint run also equips mixed Sentient Boots and Leggings. The hidden
+client checks native material and equipped trim passes plus inventory and
+held-item source models in both orientations.
+
+This profile runs the focused set checks instead of the stock inventory-menu
+fixtures. Modonomicon's slot-change listener expects a network channel on a
+connected player. The pinned Modonomicon 2.20.2 requires NeoForge 26.1.2.109
+or later, so use the normal .114 baseline.
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runEquippedClient '-PhelmetsNeoVitae=true'
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer '-PhelmetsNeoVitae=true' '-PhelmetsNeoVitaeStandalone=true'
+```
+
+Find `structure.ok` in `structure-neo-vitae` or `structure-neo-vitae-standalone`,
+and `equipped.ok` in `equipped-neo-vitae`, under
+`RuntimeTests/NeoForge/build/run/<loader-version>/`.
 
 ## Forbidden Arcanus helmets
 

@@ -11,6 +11,10 @@ import net.minecraft.world.item.ItemStack;
 public final class HelmetBehaviorTags {
     private static final TagKey<Item> CRYSTALITE_SET =
             TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("betterend", "armor_set/crystalite"));
+    private static final TagKey<Item> SENTIENT_SET =
+            TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("neovitae", "sentient_upgrade_set/sentient"));
+    private static final TagKey<Item> SENTIENT_UPGRADE_SET =
+            TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("neovitae", "sentient_upgrade_set"));
 
     private HelmetBehaviorTags() {
     }
@@ -24,6 +28,12 @@ public final class HelmetBehaviorTags {
         }
         if (CRYSTALITE_SET.equals(tag)) {
             return hasSourceTag(stack, CRYSTALITE_SET);
+        }
+        if (SENTIENT_SET.equals(tag)) {
+            return hasSourceTag(stack, SENTIENT_SET);
+        }
+        if (SENTIENT_UPGRADE_SET.equals(tag)) {
+            return hasSourceTag(stack, SENTIENT_UPGRADE_SET);
         }
         return false;
     }

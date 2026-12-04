@@ -24,6 +24,7 @@ public final class StructureTestNeoForge {
         NeoForge.EVENT_BUS.addListener(StructureTestNeoForge::effectiveAttributes);
         boolean allTheModium = Boolean.getBoolean("helmets.test.allthemodium");
         boolean aquaculture = Boolean.getBoolean("helmets.test.aquaculture");
+        boolean neoVitae = Boolean.getBoolean("helmets.test.neoVitae");
         boolean forbiddenArcanus = Boolean.getBoolean("helmets.test.forbiddenarcanus");
         boolean iceAndFire = Boolean.getBoolean("helmets.test.iceandfire");
         boolean justDireThings = Boolean.getBoolean("helmets.test.justdirethings");
@@ -33,6 +34,8 @@ public final class StructureTestNeoForge {
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> JustDireLifecycleChecks.tick(event.getServer()));
         } else if (RecoveryChecks.enabled()) {
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> RecoveryChecks.tick(event.getServer()));
+        } else if (neoVitae) {
+            NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> NeoVitaeHelmetChecks.tick(event.getServer()));
         } else if (allTheModium || aquaculture || forbiddenArcanus || iceAndFire || justDireThings) {
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> StructureChecks.tick(event.getServer(), 3, server -> {
                 if (allTheModium) {
