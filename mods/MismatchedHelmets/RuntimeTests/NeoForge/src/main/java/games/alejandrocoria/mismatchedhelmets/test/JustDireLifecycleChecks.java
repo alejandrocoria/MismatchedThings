@@ -6,6 +6,7 @@ import com.direwolf20.justdirethings.common.items.interfaces.AbilityMethods;
 import com.direwolf20.justdirethings.common.items.interfaces.ToggleableTool;
 import com.direwolf20.justdirethings.common.items.interfaces.ToolRecords;
 import com.mojang.blaze3d.platform.InputConstants;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireRefundCompatibility;
 import games.alejandrocoria.mismatchedhelmets.composition.MixedHelmetFactory;
 import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
@@ -273,7 +274,8 @@ final class JustDireLifecycleChecks {
         var patch = original.getCompoundOrEmpty("components");
         var parked = archive.original();
         for (String key : patch.keySet()) {
-            if (key.startsWith("justdirethings:") || key.equals(HelmetsContent.MIXED_HELMET_DATA_ID.toString())) {
+            if (key.startsWith("justdirethings:") || key.equals(HelmetsContent.MIXED_HELMET_DATA_ID.toString())
+                    || key.equals("mismatchedhelmets:jdt_refundable_upgrades")) {
                 require(patch.get(key).equals(parked.get(key)), "Removing JDT changed archived " + key);
             }
         }
@@ -314,7 +316,10 @@ final class JustDireLifecycleChecks {
         static ItemStack helmet() {
             var donor = JustDireSettingsChecks.helmet();
             JustDireInputChecks.bind(donor, Ability.STUPEFY, STUPEFY_BINDING.key(), false, false);
-            return MixedHelmetFactory.createPair(donor, new ItemStack(Items.DIAMOND_HELMET)).primary();
+            var root = MixedHelmetFactory.createPair(donor, new ItemStack(Items.DIAMOND_HELMET)).primary();
+            var credits = root.get(JustDireRefundCompatibility.component());
+            require(credits != null && credits.names().contains(Ability.STUPEFY.getName()), "The saved helmet has no Stupefy credit");
+            return root;
         }
 
         static ItemStack lavaHelmet() {

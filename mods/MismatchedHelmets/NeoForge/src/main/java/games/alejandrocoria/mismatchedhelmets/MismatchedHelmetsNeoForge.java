@@ -9,6 +9,7 @@ import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustD
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHelmetState;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireInputNetwork;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireLavaRepair;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireRefundCompatibility;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettings;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettingsNetwork;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireStupefy;
@@ -42,6 +43,7 @@ public final class MismatchedHelmetsNeoForge {
     public MismatchedHelmetsNeoForge(IEventBus bus) {
         IceAndFireTideCompatibility.initialize();
         JustDireHelmetState.initialize(bus);
+        JustDireRefundCompatibility.initialize(bus);
         JustDireArmorWearCompatibility.initialize();
         JustDireHelmetPassives.initialize(bus);
         JustDireStupefy.initialize(bus);

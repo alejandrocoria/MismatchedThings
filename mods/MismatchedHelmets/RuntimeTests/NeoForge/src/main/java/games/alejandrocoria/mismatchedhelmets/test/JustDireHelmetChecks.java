@@ -7,6 +7,8 @@ import com.direwolf20.justdirethings.common.items.interfaces.ToggleableTool;
 import com.direwolf20.justdirethings.common.items.interfaces.ToolRecords;
 import com.direwolf20.justdirethings.setup.Config;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireLavaRepair;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireRefundCompatibility;
+import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireRefundCredits;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettings;
 import games.alejandrocoria.mismatchedhelmets.composition.MixedHelmetFactory;
 import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
@@ -79,6 +81,10 @@ final class JustDireHelmetChecks {
         menu.getSlot(1).set(eclipse.copy());
         var primary = menu.getSlot(2).getItem().copy();
         var inverse = menu.getSlot(3).getItem().copy();
+        var credits = JustDireRefundCompatibility.component();
+        require(new JustDireRefundCredits(List.of("mindfog")).equals(primary.get(credits))
+                        && new JustDireRefundCredits(List.of("stupefy", "waterbreathing", "noai")).equals(inverse.get(credits)),
+                "The workbench assigned the owner sources' purchases to the wrong outputs");
         for (var root : List.of(primary, inverse)) {
             require(root.getOrDefault(flag(Ability.MINDFOG), false) && root.getOrDefault(flag(Ability.WATERBREATHING), false)
                     && root.getOrDefault(flag(Ability.STUPEFY), false) && root.getOrDefault(flag(Ability.NOAI), false)
@@ -111,8 +117,14 @@ final class JustDireHelmetChecks {
         var forged = new ItemStack(Items.DIAMOND_HELMET);
         forged.set(JustDireDataComponents.FORGE_ENERGY, 500_000);
         forged.set(flag(Ability.NIGHTVISION), true);
+        forged.set(credits, new JustDireRefundCredits(List.of("nightvision")));
         var root = MixedHelmetFactory.createPair(forged, eclipse).primary();
-        require(energy(root).getAmountAsLong() == 100 && !root.has(flag(Ability.NIGHTVISION)), "Ordinary source donated forged JDT state");
+        require(energy(root).getAmountAsLong() == 100 && !root.has(flag(Ability.NIGHTVISION)) && !root.has(credits),
+                "Ordinary source donated forged JDT state");
+        var duplicates = MixedHelmetFactory.createPair(ferricore, ferricore.copy());
+        var mindFog = new JustDireRefundCredits(List.of("mindfog"));
+        require(mindFog.equals(duplicates.primary().get(credits)) && mindFog.equals(duplicates.inverse().get(credits)),
+                "Two purchased copies did not each retain one credit");
     }
 
     private static void charging(ServerPlayer player) {
@@ -199,10 +211,11 @@ final class JustDireHelmetChecks {
                     var original = root.copy();
                     var expected = root.copy();
                     expected.set(flag(ability), true);
+                    expected.set(JustDireRefundCompatibility.component(), new JustDireRefundCredits(List.of(ability.getName())));
                     var menu = ready(player, ItemStack.EMPTY, root, addition.copy());
                     menu.createResult();
                     require(ItemStack.matches(preview(menu), expected) && ItemStack.matches(root, original) && recipeUsed(menu) == recipe,
-                            "Native ability preview did not project only the live flag: " + tier + '/' + ability);
+                            "Native ability preview did not project just the new flag and refund credit: " + tier + '/' + ability);
                     int credits = SmithingCredits.count(player, recipe.id().identifier());
                     require(ItemStack.matches(take(player, menu, false), expected) && !menu.getSlot(1).hasItem()
                             && !menu.getSlot(2).hasItem() && take(player, menu, false).isEmpty()
@@ -261,19 +274,23 @@ final class JustDireHelmetChecks {
         source.set(JustDireDataComponents.FORGE_ENERGY, 500);
         source.set(flag(Ability.MINDFOG), true);
         var pair = MixedHelmetFactory.createPair(source, new ItemStack(Items.DIAMOND_HELMET));
+        var credits = JustDireRefundCompatibility.component();
         ToggleableTool.setCustomSetting(pair.primary(), "noai", 1);
         pair.primary().set(JustDireDataComponents.FORGE_ENERGY, 0);
         pair.primary().set(flag(Ability.MINDFOG), false);
         pair.inverse().remove(JustDireDataComponents.FORGE_ENERGY);
         pair.inverse().remove(flag(Ability.MINDFOG));
+        pair.inverse().set(credits, new JustDireRefundCredits(List.of()));
         var primary = trim(player, pair.primary());
         var inverse = trim(player, pair.inverse());
         require(Integer.valueOf(0).equals(primary.get(JustDireDataComponents.FORGE_ENERGY))
                 && Boolean.FALSE.equals(primary.get(flag(Ability.MINDFOG)))
                 && !inverse.has(JustDireDataComponents.FORGE_ENERGY) && !inverse.has(flag(Ability.MINDFOG))
                 && ToggleableTool.getCustomSetting(primary, "noai") == 1
-                && !inverse.has(JustDireDataComponents.ABILITY_CUSTOM_SETTINGS.get(Ability.NOAI)),
-                "Recomposition changed charge, installations or No AI particles");
+                && !inverse.has(JustDireDataComponents.ABILITY_CUSTOM_SETTINGS.get(Ability.NOAI))
+                && new JustDireRefundCredits(List.of("mindfog")).equals(primary.get(credits))
+                && new JustDireRefundCredits(List.of()).equals(inverse.get(credits)),
+                "Recomposition changed charge, installations, No AI particles or refund credits");
     }
 
     private static ItemStack tierTransforms(ServerPlayer player) {
@@ -316,8 +333,9 @@ final class JustDireHelmetChecks {
         require(transformed.is(helmet(tier).getItem()) && Objects.equals(transformed.get(DataComponents.TRIM), oldSource.get(DataComponents.TRIM))
                 && !transformed.getOrDefault(flag(Ability.MINDFOG), false), "Tier transform edited the wrong source data: " + tier);
         require(output.getOrDefault(flag(Ability.MINDFOG), false) && !ToggleableTool.getSetting(output, "mindfog")
-                && Objects.equals(bindings, output.get(JustDireDataComponents.ABILITY_BINDINGS)),
-                "Tier transform changed the live helmet settings: " + tier);
+                && Objects.equals(bindings, output.get(JustDireDataComponents.ABILITY_BINDINGS))
+                && new JustDireRefundCredits(List.of("mindfog")).equals(output.get(JustDireRefundCompatibility.component())),
+                "Tier transform changed the live helmet settings or paid credit: " + tier);
         return output;
     }
 

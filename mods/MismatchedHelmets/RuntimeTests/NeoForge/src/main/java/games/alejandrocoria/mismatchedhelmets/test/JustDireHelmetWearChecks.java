@@ -126,7 +126,7 @@ public final class JustDireHelmetWearChecks {
         verifyState(name, root, before, remaining, damage);
     }
 
-    private static void incomingHit(ServerPlayer player) {
+    static void incomingHit(ServerPlayer player) {
         player.connection.markClientLoaded();
         player.setNoGravity(true);
         player.setHealth(player.getMaxHealth());

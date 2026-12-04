@@ -99,7 +99,9 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
 
             var energy = new JustDireHelmetEnergy(component("forge_energy", new JsonPrimitive(0), Integer.class), Map.copyOf(capacities));
             energy.register(event);
-            binding = new Binding(Map.copyOf(tiers), Map.copyOf(flags), List.copyOf(controls), runningState, recipeClass, energy);
+            var bound = new Binding(Map.copyOf(tiers), Map.copyOf(flags), List.copyOf(controls), runningState, recipeClass, energy);
+            binding = bound;
+            JustDireRefundCompatibility.bindItems(bound.upgrades);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
             HelmetsContent.LOG.warn("Could not bind Just Dire Things helmet components and recipes", failure);
         }
@@ -108,6 +110,7 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
     @Override
     public void prepare(@Nullable ItemStack previous, ItemStack output, MixedHelmetData data) {
         JustDireLavaRepair.sanitizeProgress(output);
+        JustDireRefundCompatibility.prepare(previous, output);
         var left = data.left().source();
         var right = data.right().source();
         boolean nativePair = isNativeHelmet(left) || isNativeHelmet(right);
@@ -124,14 +127,20 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
         }
 
         if (previous == null) {
+            var ownerPurchases = new ArrayList<String>();
             for (var upgrade : api.upgrades.entrySet()) {
                 String name = upgrade.getKey();
                 var flag = upgrade.getValue();
+                boolean owned = installed(api, left, name, flag);
                 output.remove(flag);
-                if (installed(api, left, name, flag) || installed(api, right, name, flag)) {
+                if (owned || installed(api, right, name, flag)) {
                     output.set(flag, true);
                 }
+                if (owned) {
+                    ownerPurchases.add(name);
+                }
             }
+            JustDireRefundCompatibility.initializeCredits(output, ownerPurchases);
             // Initial preferences follow the native appearance owner. An ordinary owner supplies defaults.
             var owner = api.tiers.containsKey(left.getItem()) ? left : ItemStack.EMPTY;
             api.controls.forEach(type -> preserve(owner, output, type));
@@ -187,6 +196,7 @@ public final class JustDireHelmetState implements JustDireHelmetComposition {
                 }
                 var output = root.copy();
                 output.set(flag, true);
+                JustDireRefundCompatibility.addInstallation(output, name);
                 return new SmithingDecision(true, Optional.of(new HelmetSmithing.Result(output, recipe, null)));
             }
         } catch (RuntimeException | LinkageError failure) {

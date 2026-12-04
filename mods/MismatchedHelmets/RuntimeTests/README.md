@@ -228,6 +228,13 @@ Find the log and `structure.ok` in `structure-just-dire-things` or
 `structure-just-dire-things-wear-siblings` under
 `NeoForge/build/run/<loader-version>/`.
 
+The same server verifies JDT refund credits from the workbench and paid
+smithing, their preservation through tier changes, and actual upgrade item
+drops after equipped wear or a stored Blazegold Stupefy cast. It compares
+the owner and inverse outputs and checks cancelled wear and FE protection.
+The joint profile also checks refunds from Boots and Leggings. Find the
+break results in `refunds.txt` beside `structure.ok`.
+
 The hidden, muted JDT settings client reuses that profile's world. It opens the
 native menu from empty hands and drives the actual edit packets, including
 keyboard and mouse capture, equipped and offhand slots, a charge while editing,
@@ -306,8 +313,9 @@ Repair helmet in mid-ascent. After both processes exit, run the recovery
 task. It reopens the same world with JDT installed,
 removes JDT for a save, and reinstalls it. The checks cover complete root
 and source data, including both particle settings, charge, clocks and
-bindings. Each reopen also checks the original mob and airborne item by
-UUID. Recovery restores the item with its saved damage and Lava preferences.
+bindings, and the purchased refund credits. Each reopen also checks the
+original mob and airborne item by UUID. Recovery restores the item with its
+saved damage and Lava preferences.
 The interrupted ritual never consumes the old source after loading. A fresh
 drop after reinstalling JDT repairs normally. Start the server again to
 recreate the disposable world.
