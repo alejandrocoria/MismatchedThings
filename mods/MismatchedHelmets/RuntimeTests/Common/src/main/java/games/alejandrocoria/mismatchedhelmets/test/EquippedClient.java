@@ -20,7 +20,6 @@ final class EquippedClient {
     private static CompletableFuture<EquippedScene.SiblingEquipment> siblings;
     private static EquippedScene scene;
     private static ModelPart cachedBeforeReload;
-    private static int framesBeforeReload;
     private static volatile boolean captured;
     private static volatile boolean reloaded;
     private static volatile Throwable asyncFailure;
@@ -76,7 +75,7 @@ final class EquippedClient {
                 }
                 case CAPTURE -> {
                     if (captured) {
-                        framesBeforeReload = scene.frames();
+                        scene = null;
                         client.reloadResourcePacks().whenComplete((ignored, failure) -> {
                             asyncFailure = failure;
                             reloaded = true;
@@ -85,7 +84,12 @@ final class EquippedClient {
                     }
                 }
                 case RELOAD -> {
-                    if (reloaded && client.getOverlay() == null && scene.frames() >= framesBeforeReload + 8) {
+                    if (reloaded && client.getOverlay() == null && scene == null) {
+                        // The Oritech captures belong to a resource generation, so extract the gallery again.
+                        scene = new EquippedScene(client, siblings.join());
+                        client.setScreen(scene);
+                    }
+                    if (scene != null && scene.frames() >= 8) {
                         require(!EquippedChecks.cached(cachedBeforeReload), "Resource reload retained retired helmet geometry");
                         EquippedChecks.verify(client);
                         verifyLoaderPresentation.accept(client);

@@ -1,0 +1,17 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "games.alejandrocoria.mismatchedhelmets.mixin.compatibility.oritech.render",
+    "compatibilityLevel": "JAVA_25",
+    "client": [
+        "ArmorModelAccessor",
+        "ExoExtractionMixin",
+        "ExoRenderStateMixin",
+        "GeoQuadMixin",
+        "LevelRenderStateAccessor",
+        "LivingRendererAccessor"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}

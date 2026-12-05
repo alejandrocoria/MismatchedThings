@@ -20,6 +20,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -38,12 +39,15 @@ final class EquippedScene extends Screen {
     private final boolean betterEnd = Boolean.getBoolean("helmets.test.betterend");
     private final boolean createFly = Boolean.getBoolean("helmets.test.createfly");
     private final boolean rootsClassic = Boolean.getBoolean("helmets.test.rootsClassic");
+    private final boolean oritech = Boolean.getBoolean("helmets.test.oritech");
     private final List<Example> examples;
     private int frames;
 
     EquippedScene(Minecraft client, SiblingEquipment siblings) {
         super(Component.literal("Equipped mixed helmets"));
-        if (rootsClassic) {
+        if (oritech) {
+            examples = oritechExamples(client);
+        } else if (rootsClassic) {
             examples = rootsExamples(client);
         } else if (betterEnd) {
             examples = crystaliteExamples(client);
@@ -61,6 +65,54 @@ final class EquippedScene extends Screen {
             var state = example.state();
             state.legsEquipment = siblings.leggings();
             state.feetEquipment = siblings.boots();
+        }
+    }
+
+    private static List<Example> oritechExamples(Minecraft client) {
+        var exo = exoHelmet();
+        var gold = new ItemStack(Items.GOLDEN_HELMET);
+        var stand = new ArmorStand(EntityType.ARMOR_STAND, client.level);
+        stand.setHeadPose(new Rotations(16, 33, -6));
+        stand.setItemSlot(EquipmentSlot.HEAD, mix(exo, exo));
+        var otherWearer = (HumanoidRenderState) client.getEntityRenderDispatcher().extractEntity(stand, 1);
+
+        return List.of(
+                new Example("Native Exo", oritechPlayer(client, exo, 0, 0)),
+                new Example("Exo / Gold", oritechPlayer(client, mix(exo, gold), 0, 0)),
+                new Example("Gold / Exo (turned)", oritechPlayer(client, mix(gold, exo), 28, -17)),
+                new Example("Exo / Exo (stand)", otherWearer),
+                new Example("Complete Exo fallback", oritechPlayer(client, mix(exo, withoutAsset()), 0, 0)),
+                new Example("Neutral fallback", oritechPlayer(client, mix(withoutAsset(), exo), 0, 0)));
+    }
+
+    static ItemStack exoHelmet() {
+        return new ItemStack(BuiltInRegistries.ITEM.getOptional(Identifier.parse("oritech:exo_helmet")).orElseThrow());
+    }
+
+    static HumanoidRenderState oritechPlayer(Minecraft client, ItemStack stack, float yaw, float pitch) {
+        var player = client.player;
+        var head = player.getItemBySlot(EquipmentSlot.HEAD);
+        float oldHeadYaw = player.yHeadRotO;
+        float headYaw = player.yHeadRot;
+        float oldBodyYaw = player.yBodyRotO;
+        float bodyYaw = player.yBodyRot;
+        float oldPitch = player.xRotO;
+        float currentPitch = player.getXRot();
+        try {
+            player.setItemSlot(EquipmentSlot.HEAD, stack);
+            player.yBodyRot = player.yBodyRotO = 0;
+            player.yHeadRot = player.yHeadRotO = yaw;
+            player.xRotO = pitch;
+            player.setXRot(pitch);
+            return (HumanoidRenderState) client.getEntityRenderDispatcher().extractEntity(player, 1);
+        } finally {
+            player.setItemSlot(EquipmentSlot.HEAD, head);
+            player.yHeadRotO = oldHeadYaw;
+            player.yHeadRot = headYaw;
+            player.yBodyRotO = oldBodyYaw;
+            player.yBodyRot = bodyYaw;
+            player.xRotO = oldPitch;
+            player.setXRot(currentPitch);
         }
     }
 
@@ -244,13 +296,13 @@ final class EquippedScene extends Screen {
         graphics.fill(0, 0, width, height, 0xFF20252C);
         int cellWidth = width / 3;
         boolean singleRow = advancedNetherite || createFly;
-        int cellHeight = height / (betterEnd || rootsClassic ? 2 : singleRow ? 1 : 3);
+        int cellHeight = height / (betterEnd || rootsClassic || oritech ? 2 : singleRow ? 1 : 3);
         for (int index = 0; index < examples.size(); index++) {
             int x = index % 3 * cellWidth;
             int y = index / 3 * cellHeight;
             var example = examples.get(index);
             graphics.text(font, example.label(), x + 5, y + 5, 0xFFFFFFFF, false);
-            if (singleRow || betterEnd || rootsClassic) {
+            if (singleRow || betterEnd || rootsClassic || oritech) {
                 graphics.item(example.state().headEquipment, x + 6, y + 18);
             }
             graphics.entity(example.state(), Math.min(singleRow ? 85 : 55, (cellHeight - 14) / 2), new Vector3f(0, 1.1F, 0),

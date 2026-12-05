@@ -10,6 +10,9 @@ evaluationDependsOn(':MismatchedThings')
 
 dependencies {
     compileOnly files(providers.provider {
+        project(':MismatchedThings').testModArtifacts.resolve('NeoForge', 'geckolib')
+    })
+    compileOnly files(providers.provider {
         project(':MismatchedThings').testModArtifacts.resolve('NeoForge', 'undergarden')
     })
     testImplementation platform('org.junit:junit-bom:5.13.4')

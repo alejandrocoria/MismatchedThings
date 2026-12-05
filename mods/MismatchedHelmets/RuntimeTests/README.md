@@ -226,6 +226,7 @@ Reports are `structure.ok` in `structure-undergarden` or
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer '-PhelmetsOritech=true'
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer '-PhelmetsOritech=true' '-PhelmetsOritechVisionFault=dispatch'
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer '-PhelmetsOritech=true' '-PhelmetsOritechVisionFault=receiver'
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runEquippedClient '-PhelmetsOritech=true'
 ```
 
 Run with NeoForge 26.1.2.114. The pinned Oritech build requires at least .109.
@@ -238,6 +239,14 @@ continue to work.
 
 Find `structure.ok` and logs under `NeoForge/build/run/<loader-version>/` in
 `structure-oritech` or the matching `structure-oritech-<fault>` directory.
+
+The hidden, muted equipped client loads the packaged Helmets, Boots and
+Leggings with Oritech, GeckoLib and Athena. It compares native and mixed Exo
+geometry on the player and an armor stand, including both orientations, seam
+UVs, deferred pose isolation, trim and glint passes, and the complete-left and
+neutral fallbacks. It checks the mixed icon in inventory and hand and the
+native source tooltip before and after reload. Find `equipped.png` and
+`equipped.ok` under `equipped-oritech` in the same build directory.
 
 ## Roots Classic helmets
 

@@ -37,8 +37,8 @@ public final class MixedHelmetEquipmentRenderer {
             EquipmentLayerRenderer renderer, HumanoidModel<S> model, HumanoidModel<?> parent, S state, EquipmentClientInfo.LayerType layer,
             MixedHelmetData data, ItemStack root, PoseStack pose, SubmitNodeCollector destination, int light, int outline) {
         boolean foil = root.hasFoil();
-        var left = capture(renderer, model, parent, state, layer, data.left().source(), foil, pose, light, outline);
-        var right = capture(renderer, model, parent, state, layer, data.right().source(), foil, pose, light, outline);
+        var left = capture(renderer, model, parent, state, layer, data.left().source(), true, foil, pose, light, outline);
+        var right = capture(renderer, model, parent, state, layer, data.right().source(), false, foil, pose, light, outline);
         if (left.prepareSplit(true) && right.prepareSplit(false)) {
             left.flush(destination);
             right.flush(destination);
@@ -51,9 +51,15 @@ public final class MixedHelmetEquipmentRenderer {
         }
     }
 
-    private static <S extends HumanoidRenderState> BufferedHelmetEquipment capture(
+    private static <S extends HumanoidRenderState> HelmetEquipmentCapture capture(
             EquipmentLayerRenderer renderer, HumanoidModel<S> model, HumanoidModel<?> parent, S state, EquipmentClientInfo.LayerType layer,
-            ItemStack source, boolean foil, PoseStack pose, int light, int outline) {
+            ItemStack source, boolean left, boolean foil, PoseStack pose, int light, int outline) {
+        if (customSource != null) {
+            var custom = customSource.captureCustom(source, state, left, pose, outline);
+            if (custom != null) {
+                return custom;
+            }
+        }
         var result = new BufferedHelmetEquipment();
         if (customSource != null) {
             switch (customSource.capture(source, parent, state, foil, pose, result, light, outline)) {

@@ -66,6 +66,10 @@ issueTrackerURL="${mod_issues}"
     requiredMods=["oritech"]
 
 [[mixins]]
+    config="mismatchedhelmets.oritech-rendering.mixins.json"
+    requiredMods=["oritech", "geckolib"]
+
+[[mixins]]
     config="mismatchedhelmets.advancednetherite.mixins.json"
 
 [[mixins]]

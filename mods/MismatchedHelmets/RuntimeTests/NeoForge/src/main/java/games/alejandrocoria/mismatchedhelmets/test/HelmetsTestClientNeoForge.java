@@ -41,7 +41,8 @@ final class HelmetsTestClientNeoForge {
             boolean rootsClassic = Boolean.getBoolean("helmets.test.rootsClassic");
             boolean forbiddenArcanus = Boolean.getBoolean("helmets.test.forbiddenarcanus");
             boolean iceAndFire = Boolean.getBoolean("helmets.test.iceandfire");
-            if (allTheModium || aquaculture || neoVitae || undergarden || rootsClassic || forbiddenArcanus || iceAndFire) {
+            boolean oritech = Boolean.getBoolean("helmets.test.oritech");
+            if (allTheModium || aquaculture || neoVitae || undergarden || rootsClassic || forbiddenArcanus || iceAndFire || oritech) {
                 NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> {
                     var client = Minecraft.getInstance();
                     if (!confirmExperimentalWorld(client)) {
@@ -66,6 +67,9 @@ final class HelmetsTestClientNeoForge {
                             }
                             if (iceAndFire) {
                                 IceAndFireHelmetPresentationChecks.verify(runningClient);
+                            }
+                            if (oritech) {
+                                OritechHelmetPresentationChecks.verify(runningClient);
                             }
                         });
                     }

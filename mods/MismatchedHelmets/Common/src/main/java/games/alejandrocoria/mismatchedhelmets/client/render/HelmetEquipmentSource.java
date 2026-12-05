@@ -13,5 +13,10 @@ public interface HelmetEquipmentSource {
     Result capture(ItemStack source, HumanoidModel<?> parent, HumanoidRenderState state, boolean foil,
                    PoseStack pose, SubmitNodeCollector buffer, int light, int outline);
 
+    default HelmetEquipmentCapture captureCustom(ItemStack source, HumanoidRenderState state, boolean left,
+                                                 PoseStack pose, int outline) {
+        return null;
+    }
+
     void clear();
 }

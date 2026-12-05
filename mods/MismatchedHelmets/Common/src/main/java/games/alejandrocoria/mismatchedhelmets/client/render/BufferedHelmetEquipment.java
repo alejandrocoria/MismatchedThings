@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 /** Records native equipment passes until the complete pair can be submitted safely. */
-final class BufferedHelmetEquipment extends SubmitNodeStorage {
+final class BufferedHelmetEquipment extends SubmitNodeStorage implements HelmetEquipmentCapture {
     private final boolean hidden;
     private final List<Node<?>> nodes = new ArrayList<>();
     private final List<SubmitNodeCollection> collections = new ArrayList<>();
@@ -44,11 +44,13 @@ final class BufferedHelmetEquipment extends SubmitNodeStorage {
         return collection;
     }
 
-    boolean prepareSplit(boolean left) {
+    @Override
+    public boolean prepareSplit(boolean left) {
         return prepare(model -> HeadGeometry.splitView(model, left));
     }
 
-    boolean prepareCompleteHead() {
+    @Override
+    public boolean prepareCompleteHead() {
         return prepare(HeadGeometry::completeView);
     }
 
@@ -71,7 +73,8 @@ final class BufferedHelmetEquipment extends SubmitNodeStorage {
         }
     }
 
-    void flush(SubmitNodeCollector destination) {
+    @Override
+    public void flush(SubmitNodeCollector destination) {
         for (var node : nodes) {
             flush(node, destination);
         }

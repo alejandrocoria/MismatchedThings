@@ -66,6 +66,7 @@ neoForge {
             disableIdeRun()
             gameDirectory = equippedRun
             systemProperty('helmets.test.equipped', 'true')
+            systemProperty('helmets.test.oritech', helmetsOritech.toString())
             systemProperty('helmets.test.rootsClassic', helmetsRootsClassic.toString())
             systemProperty('helmets.test.advancednetherite', helmetsAdvancedNetherite.toString())
             systemProperty('helmets.test.allthemodium', helmetsAllTheModium.toString())

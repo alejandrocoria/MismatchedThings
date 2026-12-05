@@ -4,6 +4,8 @@ import games.alejandrocoria.mismatchedhelmets.client.compatibility.forbiddenarca
 import games.alejandrocoria.mismatchedhelmets.client.compatibility.justdirethings.JustDireEnergyBarDecorator;
 import games.alejandrocoria.mismatchedhelmets.client.compatibility.justdirethings.JustDireInputClient;
 import games.alejandrocoria.mismatchedhelmets.client.compatibility.justdirethings.JustDireSettingsClient;
+import games.alejandrocoria.mismatchedhelmets.client.compatibility.oritech.OritechHelmetEquipmentSource;
+import games.alejandrocoria.mismatchedhelmets.client.render.MixedHelmetEquipmentRenderer;
 import games.alejandrocoria.mismatchedhelmets.compatibility.MismatchedWorkbenchClientRecipes;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireInputNetwork;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireLavaRepair;
@@ -44,6 +46,9 @@ public final class MismatchedHelmetsClientNeoForge {
             }
             if (ModList.get().isLoaded("forbidden_arcanus")) {
                 NeoForge.EVENT_BUS.addListener(ForbiddenModifierTooltip::title);
+            }
+            if (ModList.get().isLoaded("oritech") && ModList.get().isLoaded("geckolib")) {
+                MixedHelmetEquipmentRenderer.installSource(OritechHelmetEquipmentSource.INSTANCE);
             }
             NeoForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn login) -> {
                 CompositionRuleState.resetPreview();
