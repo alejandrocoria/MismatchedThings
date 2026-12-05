@@ -1,0 +1,73 @@
+gradle.beforeProject { target ->
+    if (target.path != ':MismatchedHelmets:RuntimeTests:NeoForge') { return }
+
+    def spike = target.rootProject.file('spikes/helmets-oritech')
+    target.layout.buildDirectory.set(target.rootProject.file('build/helmets-oritech-spike'))
+    target.afterEvaluate {
+        def things = target.rootProject.project(':MismatchedThings')
+        def ordinaryArtifacts = target.helmetsCompatibilityArtifacts
+        def oritechArtifacts = { String side ->
+            things.testModArtifacts.resolveRuntime('NeoForge', side, ['oritech', 'geckolib'])
+        }
+        target.ext.helmetsCompatibilityArtifacts = { String side -> ordinaryArtifacts(side) + oritechArtifacts(side) }
+        target.dependencies.add('compileOnly', target.files(target.providers.provider { oritechArtifacts('client') }))
+
+        def packageDir = target.file('../Common/src/main/java/games/alejandrocoria/mismatchedhelmets/test')
+        def server = new File(packageDir, 'StructureChecks.java')
+        def scene = new File(packageDir, 'EquippedScene.java')
+        def checks = new File(packageDir, 'EquippedChecks.java')
+        def gallery = new File(spike, 'gallery.java.fragment')
+        def initScript = new File(spike, 'observe.init.gradle')
+        def generated = target.layout.buildDirectory.dir('generated/spike')
+        def generate = target.tasks.register('generateOritechHelmetChecks') {
+            inputs.files(server, scene, checks, gallery, initScript)
+            outputs.dir(generated)
+            doLast {
+                def insert = { String source, String anchor, String replacement ->
+                    if (source.count(anchor) != 1) { throw new GradleException("Helmets test seam moved: ${anchor}") }
+                    source.replace(anchor, replacement)
+                }
+                def directory = generated.get().asFile
+                directory.mkdirs()
+                new File(directory, server.name).text = insert(server.text, '        if (!GrindstoneChecks.prepare(server)) {', '''        if (Boolean.getBoolean("helmets.test.oritechSpike")) {
+            ran = true;
+            ExoVisionProbe.run(server);
+            return;
+        }
+        if (!GrindstoneChecks.prepare(server)) {''')
+                def sceneText = insert(scene.text,
+                        'examples = advancedNetherite ? advancedNetheriteExamples(client) : standardExamples(client);',
+                        'examples = exoExamples(client);')
+                sceneText = insert(sceneText, '    private static List<Example> standardExamples',
+                        gallery.text + '\n    private static List<Example> standardExamples')
+                new File(directory, scene.name).text = insert(sceneText, 'if (singleRow || betterEnd || rootsClassic) {',
+                        'if (!example.state().headEquipment.isEmpty()) {')
+                new File(directory, checks.name).text = insert(checks.text, '        seamAndChild();',
+                        '        ExoHelmetProbe.verify(client);\n        seamAndChild();')
+            }
+        }
+        target.tasks.named('compileJava').configure {
+            dependsOn generate
+            setSource(source.files.findAll { it.name !in [server.name, scene.name, checks.name] })
+            source new File(spike, 'src'), generated
+        }
+        target.tasks.named('processResources').configure {
+            from new File(spike, 'resources')
+            inputs.file(initScript)
+            doLast {
+                new File(destinationDir, 'META-INF/neoforge.mods.toml').text = target.file('src/main/resources/META-INF/neoforge.mods.toml').text + '''
+
+[[mixins]]
+    config="helmets-oritech-spike.mixins.json"
+    requiredMods=["oritech"]
+'''
+            }
+        }
+        target.neoForge.runs.named('structureServer').configure {
+            systemProperty('helmets.test.oritechSpike', 'true')
+        }
+        target.neoForge.runs.named('equippedClient').configure {
+            programArguments.addAll('--width', '1200', '--height', '810')
+        }
+    }
+}
