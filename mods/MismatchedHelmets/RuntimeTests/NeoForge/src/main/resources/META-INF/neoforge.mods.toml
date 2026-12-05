@@ -25,6 +25,10 @@ license="MIT"
     config="helmets-roots-ticks-test.mixins.json"
     requiredMods=["rootsclassic"]
 
+[[mixins]]
+    config="helmets-oritech-vision-test.mixins.json"
+    requiredMods=["oritech"]
+
 [[dependencies.helmets_structure_test]]
     modId="mismatchedhelmets"
     type="required"

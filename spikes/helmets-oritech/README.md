@@ -1,22 +1,21 @@
-# Oritech Exo Helmet spike
+# Oritech Exo Helmet rendering spike
 
 Run the probe from the repository root with NeoForge 26.1.2.114:
 
 ```powershell
-.\gradlew.bat -I spikes/helmets-oritech/observe.init.gradle :MismatchedHelmets:RuntimeTests:NeoForge:runEquippedClient --offline --console=plain
+.\gradlew.bat -I spikes/helmets-oritech/observe.init.gradle :MismatchedHelmets:RuntimeTests:NeoForge:runEquippedClient '-PhelmetsOritech=true' --offline --console=plain
 ```
 
 The init script loads the pinned Oritech and GeckoLib artifacts and uses the
 maintained client launcher, which hides the window before startup and mutes
 audio. All spike classes and mixins are confined to the disposable test mod.
-Look under `build/helmets-oritech-spike/run/26.1.2.114/` for the gameplay marker
-`structure/exo-vision.ok`, `equipped/equipped.ok`, and `equipped/equipped.png`.
+Look under `build/helmets-oritech-spike/run/26.1.2.114/` for
+`structure-oritech/structure.ok`, `equipped-oritech/equipped.ok`, and
+`equipped-oritech/equipped.png`.
 
-The server probe drives the actual NeoForge equipment change detection. It
-compares the stock behavior with two experimental adapters, native dispatch
-for mixed Exo and the same dispatch with continuity across Exo-to-Exo changes.
-Its persistence check serializes and reloads a player, then runs the first
-equipment scan of the restored player.
+The server uses the maintained
+[Night Vision checks](../../mods/MismatchedHelmets/RuntimeTests/README.md#oritech-exo-helmet)
+against the production dispatcher hooks.
 
 The client captures the native GeckoLib HEAD material and vertices for the
 local player's avatar. A scoped test mixin clips baked quads before the

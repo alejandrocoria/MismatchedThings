@@ -48,6 +48,12 @@ ext.helmetsRootsSiblings = helmetsRootsClassic && providers.gradleProperty('helm
         .map { it.toBoolean() }.getOrElse(false)
 ext.helmetsRootsTickFault = helmetsRootsClassic && providers.gradleProperty('helmetsRootsTickFault')
         .map { it.toBoolean() }.getOrElse(false)
+ext.helmetsOritech = project.name == 'NeoForge' && providers.gradleProperty('helmetsOritech')
+        .map { it.toBoolean() }.getOrElse(false)
+ext.helmetsOritechVisionFault = helmetsOritech ? providers.gradleProperty('helmetsOritechVisionFault').getOrElse('') : ''
+if (!(helmetsOritechVisionFault in ['', 'dispatch', 'receiver'])) {
+    throw new GradleException("Unknown Oritech Vision fault: ${helmetsOritechVisionFault}")
+}
 ext.helmetsForbiddenArcanus = project.name == 'NeoForge' && providers.gradleProperty('helmetsForbiddenArcanus')
         .map { it.toBoolean() }.getOrElse(false)
 ext.helmetsIceAndFire = project.name == 'NeoForge' && providers.gradleProperty('helmetsIceAndFire')
@@ -66,6 +72,7 @@ ext.helmetsTestVariant = (helmetsAdvancedNetherite ? '-advanced-netherite' : '')
         (helmetsUndergarden ? '-undergarden' : '') + (undergardenStandalone ? '-standalone' : '') +
         (helmetsRootsClassic ? '-roots-classic' : '') + (helmetsRootsSiblings ? '-siblings' : '') +
         (helmetsRootsTickFault ? '-tick-fault' : '') +
+        (helmetsOritech ? '-oritech' : '') + (helmetsOritechVisionFault ? "-${helmetsOritechVisionFault}" : '') +
         (helmetsForbiddenArcanus ? '-forbidden-arcanus' : '') + (helmetsIceAndFire ? '-ice-and-fire' : '') +
         (iceAndFireStandalone ? '-standalone' : '') + (helmetsJustDireThings ? '-just-dire-things' : '') +
         (helmetsJdtWearSiblings ? '-wear-siblings' : '')
@@ -78,6 +85,7 @@ if (helmetsAquaculture) { compatibilityArtifacts.add('aquaculture') }
 if (helmetsNeoVitae) { compatibilityArtifacts.add('neovitae') }
 if (helmetsUndergarden) { compatibilityArtifacts.add('undergarden') }
 if (helmetsRootsClassic) { compatibilityArtifacts.add('rootsclassic') }
+if (helmetsOritech) { compatibilityArtifacts.addAll(['oritech', 'geckolib']) }
 if (helmetsForbiddenArcanus) { compatibilityArtifacts.add('forbiddenarcanus') }
 if (helmetsIceAndFire) { compatibilityArtifacts.add('iceandfire') }
 if (helmetsJustDireThings) { compatibilityArtifacts.add('justdirethings') }
@@ -137,6 +145,13 @@ tasks.matching { it.name == 'runStructureServer' }.configureEach {
     doLast {
         if (!marker.isFile()) {
             throw new GradleException("Helmets structure checks did not pass. See ${runDirectory}/logs/latest.log")
+        }
+        if (helmetsOritech) {
+            def log = new File(runDirectory, 'logs/latest.log')
+            def refusals = log.readLines().count { it.contains('Oritech mixed helmet Night Vision disabled:') }
+            if (refusals != (helmetsOritechVisionFault ? 1 : 0)) {
+                throw new GradleException("Unexpected Oritech Night Vision diagnostic count: ${log}")
+            }
         }
     }
 }

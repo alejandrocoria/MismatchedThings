@@ -4,23 +4,19 @@ gradle.beforeProject { target ->
     def spike = target.rootProject.file('spikes/helmets-oritech')
     target.layout.buildDirectory.set(target.rootProject.file('build/helmets-oritech-spike'))
     target.afterEvaluate {
-        def things = target.rootProject.project(':MismatchedThings')
-        def ordinaryArtifacts = target.helmetsCompatibilityArtifacts
-        def oritechArtifacts = { String side ->
-            things.testModArtifacts.resolveRuntime('NeoForge', side, ['oritech', 'geckolib'])
+        if (!target.helmetsOritech) {
+            throw new GradleException('The Oritech rendering spike needs -PhelmetsOritech=true')
         }
-        target.ext.helmetsCompatibilityArtifacts = { String side -> ordinaryArtifacts(side) + oritechArtifacts(side) }
-        target.dependencies.add('compileOnly', target.files(target.providers.provider { oritechArtifacts('client') }))
+        target.dependencies.add('compileOnly', target.files(target.providers.provider { target.helmetsCompatibilityArtifacts('client') }))
 
         def packageDir = target.file('../Common/src/main/java/games/alejandrocoria/mismatchedhelmets/test')
-        def server = new File(packageDir, 'StructureChecks.java')
         def scene = new File(packageDir, 'EquippedScene.java')
         def checks = new File(packageDir, 'EquippedChecks.java')
         def gallery = new File(spike, 'gallery.java.fragment')
         def initScript = new File(spike, 'observe.init.gradle')
-        def generated = target.layout.buildDirectory.dir('generated/spike')
+        def generated = target.layout.buildDirectory.dir('generated/oritech-rendering')
         def generate = target.tasks.register('generateOritechHelmetChecks') {
-            inputs.files(server, scene, checks, gallery, initScript)
+            inputs.files(scene, checks, gallery, initScript)
             outputs.dir(generated)
             doLast {
                 def insert = { String source, String anchor, String replacement ->
@@ -29,12 +25,6 @@ gradle.beforeProject { target ->
                 }
                 def directory = generated.get().asFile
                 directory.mkdirs()
-                new File(directory, server.name).text = insert(server.text, '        if (!GrindstoneChecks.prepare(server)) {', '''        if (Boolean.getBoolean("helmets.test.oritechSpike")) {
-            ran = true;
-            ExoVisionProbe.run(server);
-            return;
-        }
-        if (!GrindstoneChecks.prepare(server)) {''')
                 def sceneText = insert(scene.text,
                         'examples = advancedNetherite ? advancedNetheriteExamples(client) : standardExamples(client);',
                         'examples = exoExamples(client);')
@@ -48,7 +38,7 @@ gradle.beforeProject { target ->
         }
         target.tasks.named('compileJava').configure {
             dependsOn generate
-            setSource(source.files.findAll { it.name !in [server.name, scene.name, checks.name] })
+            setSource(source.files.findAll { it.name !in [scene.name, checks.name] })
             source new File(spike, 'src'), generated
         }
         target.tasks.named('processResources').configure {
@@ -62,9 +52,6 @@ gradle.beforeProject { target ->
     requiredMods=["oritech"]
 '''
             }
-        }
-        target.neoForge.runs.named('structureServer').configure {
-            systemProperty('helmets.test.oritechSpike', 'true')
         }
         target.neoForge.runs.named('equippedClient').configure {
             programArguments.addAll('--width', '1200', '--height', '810')

@@ -35,6 +35,8 @@ neoForge {
             systemProperty('helmets.test.rootsClassic', helmetsRootsClassic.toString())
             systemProperty('helmets.test.rootsSiblings', helmetsRootsSiblings.toString())
             systemProperty('helmets.test.rootsTickFault', helmetsRootsTickFault.toString())
+            systemProperty('helmets.test.oritech', helmetsOritech.toString())
+            systemProperty('helmets.test.oritechVisionFault', helmetsOritechVisionFault)
             systemProperty('helmets.test.forbiddenarcanus', helmetsForbiddenArcanus.toString())
             systemProperty('helmets.test.iceandfire', helmetsIceAndFire.toString())
             systemProperty('helmets.test.justdirethings', helmetsJustDireThings.toString())

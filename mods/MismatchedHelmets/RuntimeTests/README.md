@@ -10,7 +10,7 @@
   [Aquaculture 2](#aquaculture-2-helmet), [Better End](#better-end), [Better Nether](#better-nether-piglin-recognition),
   [Create Fly](#create-fly-cardboard-and-diving), [Forbidden Arcanus](#forbidden-arcanus-helmets),
   [Ice and Fire](#ice-and-fire-community-edition-helmets), [Just Dire Things](#just-dire-things-helmets),
-  [Neo Vitae](#neo-vitae-sentient-set), [Roots Classic](#roots-classic-helmets),
+  [Neo Vitae](#neo-vitae-sentient-set), [Oritech](#oritech-exo-helmet), [Roots Classic](#roots-classic-helmets),
   [The Undergarden](#the-undergarden-rogdorium).
 
 ## Packaging and structure
@@ -219,6 +219,25 @@ charge, before and after resource reload.
 Reports are `structure.ok` in `structure-undergarden` or
 `structure-undergarden-standalone`, and `equipped.ok` in
 `equipped-undergarden`, under `RuntimeTests/NeoForge/build/run/<loader-version>/`.
+
+## Oritech Exo Helmet
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer '-PhelmetsOritech=true'
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer '-PhelmetsOritech=true' '-PhelmetsOritechVisionFault=dispatch'
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer '-PhelmetsOritech=true' '-PhelmetsOritechVisionFault=receiver'
+```
+
+Run with NeoForge 26.1.2.114. The pinned Oritech build requires at least .109.
+The dedicated server drives NeoForge's equipment scan on a test player and
+checks native and mixed equip and removal, Exo-to-Exo continuity, existing
+potions, invalid and held stacks, and the first scan after loading player data.
+The fault modes change the dispatcher argument or the callback's stack use.
+Mixed Night Vision should be refused once in the log while native effects
+continue to work.
+
+Find `structure.ok` and logs under `NeoForge/build/run/<loader-version>/` in
+`structure-oritech` or the matching `structure-oritech-<fault>` directory.
 
 ## Roots Classic helmets
 

@@ -26,6 +26,8 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.EquipmentClientInfo.LayerType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -39,8 +41,17 @@ import static games.alejandrocoria.mismatchedhelmets.test.StructureChecks.requir
 
 public final class ExoHelmetProbe {
     private static final int LIGHT = 15728880;
+    private static final Identifier EXO_HELMET = Identifier.parse("oritech:exo_helmet");
 
     private ExoHelmetProbe() {
+    }
+
+    static ItemStack nativeHelmet() {
+        return new ItemStack(BuiltInRegistries.ITEM.get(EXO_HELMET).orElseThrow());
+    }
+
+    private static boolean isExo(ItemStack stack) {
+        return EXO_HELMET.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()));
     }
 
     public static <S extends HumanoidRenderState> boolean render(EquipmentLayerRenderer renderer, HumanoidModel<S> model,
@@ -49,7 +60,7 @@ public final class ExoHelmetProbe {
         var left = data.left().source();
         var right = data.right().source();
         if (!(state instanceof AvatarRenderState) || layer != LayerType.HUMANOID
-                || !(ExoVisionProbe.isExo(left) || ExoVisionProbe.isExo(right))) {
+                || !(isExo(left) || isExo(right))) {
             return false;
         }
         left.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, root.hasFoil());
@@ -61,7 +72,7 @@ public final class ExoHelmetProbe {
             second.submit(destination);
             return true;
         }
-        if (ExoVisionProbe.isExo(left)) {
+        if (isExo(left)) {
             var full = prepare(renderer, model, state, left, pose, light, outline, null);
             if (full != null) {
                 full.submit(destination);
@@ -74,7 +85,7 @@ public final class ExoHelmetProbe {
     private static <S extends HumanoidRenderState> Draw prepare(EquipmentLayerRenderer renderer, HumanoidModel<S> model,
             S state, ItemStack stack, PoseStack pose, int light, int outline, Boolean left) {
         try {
-            if (ExoVisionProbe.isExo(stack)) {
+            if (isExo(stack)) {
                 return capture(Minecraft.getInstance(), stack, state, pose, left);
             }
             var equipped = stack.get(DataComponents.EQUIPPABLE);
@@ -147,7 +158,7 @@ public final class ExoHelmetProbe {
     }
 
     static void verify(Minecraft client) throws ReflectiveOperationException {
-        var exo = ExoVisionProbe.nativeHelmet();
+        var exo = nativeHelmet();
         var gold = new ItemStack(Items.GOLDEN_HELMET);
         var front = new AvatarRenderState();
         var turned = new AvatarRenderState();

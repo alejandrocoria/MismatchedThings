@@ -1,5 +1,5 @@
     private static List<Example> exoExamples(Minecraft client) {
-        var exo = ExoVisionProbe.nativeHelmet();
+        var exo = ExoHelmetProbe.nativeHelmet();
         var gold = new ItemStack(Items.GOLDEN_HELMET);
         var both = player(client, mix(exo, exo));
         both.yRot = -32;
