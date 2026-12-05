@@ -37,12 +37,15 @@ final class EquippedScene extends Screen {
     private final boolean advancedNetherite = Boolean.getBoolean("helmets.test.advancednetherite");
     private final boolean betterEnd = Boolean.getBoolean("helmets.test.betterend");
     private final boolean createFly = Boolean.getBoolean("helmets.test.createfly");
+    private final boolean rootsClassic = Boolean.getBoolean("helmets.test.rootsClassic");
     private final List<Example> examples;
     private int frames;
 
     EquippedScene(Minecraft client, SiblingEquipment siblings) {
         super(Component.literal("Equipped mixed helmets"));
-        if (betterEnd) {
+        if (rootsClassic) {
+            examples = rootsExamples(client);
+        } else if (betterEnd) {
             examples = crystaliteExamples(client);
         } else if (createFly) {
             var cardboard = trimmedCardboard(client);
@@ -59,6 +62,29 @@ final class EquippedScene extends Screen {
             state.legsEquipment = siblings.leggings();
             state.feetEquipment = siblings.boots();
         }
+    }
+
+    private static List<Example> rootsExamples(Minecraft client) {
+        var hood = rootsHelmet("sylvan_hood");
+        var mask = rootsHelmet("wildwood_mask");
+        var gold = new ItemStack(Items.GOLDEN_HELMET);
+        hood.set(DataComponents.TRIM, dyedLeather(client).get(DataComponents.TRIM));
+        var turned = player(client, mix(mask, hood));
+        turned.yRot = -36;
+        turned.xRot = 18;
+        turned.headEquipment.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        return List.of(
+                new Example("Native Sylvan Hood", player(client, hood)),
+                new Example("Sylvan / Gold", player(client, mix(hood, gold))),
+                new Example("Gold / Sylvan", player(client, mix(gold, hood))),
+                new Example("Native Wildwood Mask", player(client, mask)),
+                new Example("Sylvan / Wildwood", player(client, mix(hood, mask))),
+                new Example("Wildwood / Sylvan (turned)", turned));
+    }
+
+    private static ItemStack rootsHelmet(String path) {
+        var id = Identifier.fromNamespaceAndPath("rootsclassic", path);
+        return new ItemStack(BuiltInRegistries.ITEM.getOptional(id).orElseThrow());
     }
 
     private static List<Example> standardExamples(Minecraft client) {
@@ -218,13 +244,13 @@ final class EquippedScene extends Screen {
         graphics.fill(0, 0, width, height, 0xFF20252C);
         int cellWidth = width / 3;
         boolean singleRow = advancedNetherite || createFly;
-        int cellHeight = height / (betterEnd ? 2 : singleRow ? 1 : 3);
+        int cellHeight = height / (betterEnd || rootsClassic ? 2 : singleRow ? 1 : 3);
         for (int index = 0; index < examples.size(); index++) {
             int x = index % 3 * cellWidth;
             int y = index / 3 * cellHeight;
             var example = examples.get(index);
             graphics.text(font, example.label(), x + 5, y + 5, 0xFFFFFFFF, false);
-            if (singleRow || betterEnd) {
+            if (singleRow || betterEnd || rootsClassic) {
                 graphics.item(example.state().headEquipment, x + 6, y + 18);
             }
             graphics.entity(example.state(), Math.min(singleRow ? 85 : 55, (cellHeight - 14) / 2), new Vector3f(0, 1.1F, 0),

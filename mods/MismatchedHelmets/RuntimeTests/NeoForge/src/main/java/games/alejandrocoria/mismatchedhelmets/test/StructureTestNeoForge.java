@@ -61,6 +61,7 @@ public final class StructureTestNeoForge {
                 }
                 if (rootsClassic) {
                     RootsTickChecks.verify(server);
+                    RootsSetChecks.verify(server);
                 }
                 if (justDireThings) {
                     JustDireHelmetChecks.verify(server);

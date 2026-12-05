@@ -225,6 +225,7 @@ Reports are `structure.ok` in `structure-undergarden` or
 ```powershell
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer '-PhelmetsRootsClassic=true'
 .\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer '-PhelmetsRootsClassic=true' '-PhelmetsRootsTickFault=true'
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runEquippedClient '-PhelmetsRootsClassic=true' '-PhelmetsRootsSiblings=true'
 ```
 
 These profiles load the pinned Roots Classic JAR and exercise native self-repair
@@ -234,8 +235,21 @@ dispatch. The fault case introduces an unknown Sylvan stack consumer. Mixed
 Sylvan dispatch must be refused while native Sylvan and mixed Wildwood still
 work. The ordinary structure run covers startup without Roots Classic.
 
+The server also verifies both native staff casts and Wildwood healing with
+mixed helmets. The sibling flag equips mixed Roots boots and leggings alongside
+the mixed helmet and native chest piece and checks that all three can tick
+independently. Each set bonus still requires the other armor slots. Use
+`runStructureServer` with the sibling flag for those server checks alone.
+
+The hidden, muted client checks both orientations of Sylvan + Wildwood with
+native head meshes and texture passes, a turned head, trim, glint, inventory and
+hand sprites, and normal and advanced source tooltips. It repeats the assertions
+after resource reload. Add `'-Pneoforge_version=26.1.2.99'` for the minimum loader.
+
 Find `structure.ok` and logs under `NeoForge/build/run/<loader-version>/` in
-`structure-roots-classic` and `structure-roots-classic-tick-fault`.
+`structure-roots-classic`, `structure-roots-classic-tick-fault` and
+`structure-roots-classic-siblings`. The joint client's `equipped.ok` and
+`equipped.png` are in `equipped-roots-classic-siblings`.
 
 ## Forbidden Arcanus helmets
 

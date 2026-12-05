@@ -39,8 +39,8 @@ final class RootsTickChecks {
         player.setPos(0, 80, 0);
         player.setNoGravity(true);
 
-        var hood = nativeHelmet("sylvan_hood");
-        var mask = nativeHelmet("wildwood_mask");
+        var hood = nativeItem("sylvan_hood");
+        var mask = nativeItem("wildwood_mask");
         // Keep damage in the source snapshots distinct from the damage on the live root.
         hood.setDamageValue(3);
         mask.setDamageValue(6);
@@ -84,7 +84,7 @@ final class RootsTickChecks {
         checkInventory(player, hood, sylvanPair.inverse(), null, fault);
     }
 
-    private static ItemStack nativeHelmet(String path) {
+    static ItemStack nativeItem(String path) {
         var id = Identifier.fromNamespaceAndPath("rootsclassic", path);
         return new ItemStack(BuiltInRegistries.ITEM.get(id).orElseThrow());
     }

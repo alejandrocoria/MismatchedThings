@@ -33,6 +33,7 @@ neoForge {
             systemProperty('helmets.test.neoVitae', helmetsNeoVitae.toString())
             systemProperty('helmets.test.undergarden', helmetsUndergarden.toString())
             systemProperty('helmets.test.rootsClassic', helmetsRootsClassic.toString())
+            systemProperty('helmets.test.rootsSiblings', helmetsRootsSiblings.toString())
             systemProperty('helmets.test.rootsTickFault', helmetsRootsTickFault.toString())
             systemProperty('helmets.test.forbiddenarcanus', helmetsForbiddenArcanus.toString())
             systemProperty('helmets.test.iceandfire', helmetsIceAndFire.toString())
@@ -63,6 +64,7 @@ neoForge {
             disableIdeRun()
             gameDirectory = equippedRun
             systemProperty('helmets.test.equipped', 'true')
+            systemProperty('helmets.test.rootsClassic', helmetsRootsClassic.toString())
             systemProperty('helmets.test.advancednetherite', helmetsAdvancedNetherite.toString())
             systemProperty('helmets.test.allthemodium', helmetsAllTheModium.toString())
             systemProperty('helmets.test.aquaculture', helmetsAquaculture.toString())
@@ -71,6 +73,7 @@ neoForge {
             systemProperty('helmets.test.forbiddenarcanus', helmetsForbiddenArcanus.toString())
             systemProperty('helmets.test.iceandfire', helmetsIceAndFire.toString())
             programArguments.addAll('--quickPlaySingleplayer', 'equipped')
+            if (helmetsRootsClassic) { programArguments.addAll('--width', '1200', '--height', '810') }
             jvmArgument('-Xmx1G')
         }
         itemsClient {

@@ -1,5 +1,6 @@
 package games.alejandrocoria.mismatchedhelmets.compatibility.rootsclassic;
 
+import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.MixinEnvironment;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
@@ -12,9 +13,12 @@ import org.spongepowered.asm.service.MixinService;
 
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
-/** Publish tick proofs after other mixins finish transforming the native classes. */
+/** Publish tick proofs and apply local HEAD checks after mixin transformation. */
 public final class RootsMixinPlugin implements IMixinConfigPlugin, IExtension {
+    private final Set<String> declinedSets = ConcurrentHashMap.newKeySet();
+
     @Override
     public void onLoad(String mixinPackage) {
         Object transformer = MixinEnvironment.getCurrentEnvironment().getActiveTransformer();
@@ -39,6 +43,9 @@ public final class RootsMixinPlugin implements IMixinConfigPlugin, IExtension {
             RootsTickShape.publish(node, RootsTickShape.ENTRY_PROOF, false, RootsTickShape.tick(node));
         } else if (node.name.equals(RootsTickShape.UTIL)) {
             RootsTickShape.publish(node, RootsTickShape.REPAIR_PROOF, true, RootsTickShape.repair(node));
+        }
+        if (RootsSetShape.target(node.name) && !RootsSetShape.apply(node) && declinedSets.add(node.name)) {
+            HelmetsContent.LOG.warn("Roots Classic mixed helmet set consumer disabled: {} (local HEAD predicate unavailable)", node.name);
         }
     }
 
