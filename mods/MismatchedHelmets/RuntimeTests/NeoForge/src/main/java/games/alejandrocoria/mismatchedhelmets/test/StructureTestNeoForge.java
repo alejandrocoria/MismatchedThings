@@ -28,6 +28,7 @@ public final class StructureTestNeoForge {
         boolean forbiddenArcanus = Boolean.getBoolean("helmets.test.forbiddenarcanus");
         boolean iceAndFire = Boolean.getBoolean("helmets.test.iceandfire");
         boolean justDireThings = Boolean.getBoolean("helmets.test.justdirethings");
+        boolean rootsClassic = Boolean.getBoolean("helmets.test.rootsClassic");
         if (Boolean.getBoolean("helmets.test.connection")) {
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> WorkbenchConnectionServer.tick(event.getServer()));
         } else if (System.getProperty("helmets.test.jdtLifecycle") != null && FMLEnvironment.getDist().isDedicatedServer()) {
@@ -38,7 +39,7 @@ public final class StructureTestNeoForge {
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> NeoVitaeHelmetChecks.tick(event.getServer()));
         } else if (Boolean.getBoolean("helmets.test.undergarden")) {
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> RogdoriumHelmetChecks.tick(event.getServer()));
-        } else if (allTheModium || aquaculture || forbiddenArcanus || iceAndFire || justDireThings) {
+        } else if (allTheModium || aquaculture || forbiddenArcanus || iceAndFire || justDireThings || rootsClassic) {
             NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post event) -> StructureChecks.tick(event.getServer(), 3, server -> {
                 if (allTheModium) {
                     AllTheModiumHelmetChecks.verify(server);
@@ -57,6 +58,9 @@ public final class StructureTestNeoForge {
                 if (iceAndFire) {
                     IceAndFireHelmetDamageChecks.verify(server);
                     IceAndFireHelmetTideChecks.verify(server);
+                }
+                if (rootsClassic) {
+                    RootsTickChecks.verify(server);
                 }
                 if (justDireThings) {
                     JustDireHelmetChecks.verify(server);

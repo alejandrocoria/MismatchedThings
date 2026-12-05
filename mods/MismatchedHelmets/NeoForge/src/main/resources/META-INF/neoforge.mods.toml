@@ -58,6 +58,10 @@ issueTrackerURL="${mod_issues}"
     requiredMods=["undergarden"]
 
 [[mixins]]
+    config="mismatchedhelmets.rootsclassic.mixins.json"
+    requiredMods=["rootsclassic"]
+
+[[mixins]]
     config="mismatchedhelmets.advancednetherite.mixins.json"
 
 [[mixins]]

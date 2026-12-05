@@ -15,6 +15,9 @@ dependencies.add('compileOnly', files(providers.provider {
 dependencies.add('compileOnly', files(providers.provider {
     project(':MismatchedThings').testModArtifacts.resolve('NeoForge', 'undergarden')
 }))
+dependencies.add('compileOnly', files(providers.provider {
+    project(':MismatchedThings').testModArtifacts.resolve('NeoForge', 'rootsclassic')
+}))
 
 neoForge {
     version = neoforge_version
@@ -29,6 +32,8 @@ neoForge {
             systemProperty('helmets.test.aquaculture', helmetsAquaculture.toString())
             systemProperty('helmets.test.neoVitae', helmetsNeoVitae.toString())
             systemProperty('helmets.test.undergarden', helmetsUndergarden.toString())
+            systemProperty('helmets.test.rootsClassic', helmetsRootsClassic.toString())
+            systemProperty('helmets.test.rootsTickFault', helmetsRootsTickFault.toString())
             systemProperty('helmets.test.forbiddenarcanus', helmetsForbiddenArcanus.toString())
             systemProperty('helmets.test.iceandfire', helmetsIceAndFire.toString())
             systemProperty('helmets.test.justdirethings', helmetsJustDireThings.toString())

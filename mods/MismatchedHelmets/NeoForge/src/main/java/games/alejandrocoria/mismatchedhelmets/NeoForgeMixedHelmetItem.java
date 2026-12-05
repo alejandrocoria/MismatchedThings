@@ -8,6 +8,7 @@ import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustD
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireHelmetPassives;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireLavaRepair;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireStupefy;
+import games.alejandrocoria.mismatchedhelmets.compatibility.rootsclassic.RootsTickCompatibility;
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetItem;
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
 import net.minecraft.core.Holder;
@@ -42,6 +43,7 @@ public final class NeoForgeMixedHelmetItem extends MixedHelmetItem {
         JustDireStupefy.tick(stack, entity, slot);
         JustDireHelmetAction.tick(stack, entity, slot);
         IceAndFireTideCompatibility.activate(stack, level, entity, slot);
+        RootsTickCompatibility.tick(stack, level, entity, slot);
     }
 
     @Override

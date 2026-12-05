@@ -10,7 +10,8 @@
   [Aquaculture 2](#aquaculture-2-helmet), [Better End](#better-end), [Better Nether](#better-nether-piglin-recognition),
   [Create Fly](#create-fly-cardboard-and-diving), [Forbidden Arcanus](#forbidden-arcanus-helmets),
   [Ice and Fire](#ice-and-fire-community-edition-helmets), [Just Dire Things](#just-dire-things-helmets),
-  [Neo Vitae](#neo-vitae-sentient-set), [The Undergarden](#the-undergarden-rogdorium).
+  [Neo Vitae](#neo-vitae-sentient-set), [Roots Classic](#roots-classic-helmets),
+  [The Undergarden](#the-undergarden-rogdorium).
 
 ## Packaging and structure
 
@@ -218,6 +219,23 @@ charge, before and after resource reload.
 Reports are `structure.ok` in `structure-undergarden` or
 `structure-undergarden-standalone`, and `equipped.ok` in
 `equipped-undergarden`, under `RuntimeTests/NeoForge/build/run/<loader-version>/`.
+
+## Roots Classic helmets
+
+```powershell
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer '-PhelmetsRootsClassic=true'
+.\gradlew.bat :MismatchedHelmets:RuntimeTests:NeoForge:runStructureServer '-PhelmetsRootsClassic=true' '-PhelmetsRootsTickFault=true'
+```
+
+These profiles load the pinned Roots Classic JAR and exercise native self-repair
+and Sylvan Terra on the mixed helmet. They force the native random rolls while
+checking damage on the live root, stored sources, and equipped, held and backpack
+dispatch. The fault case introduces an unknown Sylvan stack consumer. Mixed
+Sylvan dispatch must be refused while native Sylvan and mixed Wildwood still
+work. The ordinary structure run covers startup without Roots Classic.
+
+Find `structure.ok` and logs under `NeoForge/build/run/<loader-version>/` in
+`structure-roots-classic` and `structure-roots-classic-tick-fault`.
 
 ## Forbidden Arcanus helmets
 

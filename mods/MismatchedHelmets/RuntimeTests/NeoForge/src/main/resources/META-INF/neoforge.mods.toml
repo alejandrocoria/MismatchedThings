@@ -21,6 +21,10 @@ license="MIT"
     config="helmets-jdt-test.mixins.json"
     requiredMods=["justdirethings"]
 
+[[mixins]]
+    config="helmets-roots-ticks-test.mixins.json"
+    requiredMods=["rootsclassic"]
+
 [[dependencies.helmets_structure_test]]
     modId="mismatchedhelmets"
     type="required"

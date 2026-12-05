@@ -1,0 +1,14 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "games.alejandrocoria.mismatchedhelmets.mixin.compatibility.rootsclassic",
+    "plugin": "games.alejandrocoria.mismatchedhelmets.compatibility.rootsclassic.RootsMixinPlugin",
+    "compatibilityLevel": "JAVA_25",
+    "mixins": [
+        "RootsRepairProofMixin",
+        "RootsTickEntryMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 1
+    }
+}
