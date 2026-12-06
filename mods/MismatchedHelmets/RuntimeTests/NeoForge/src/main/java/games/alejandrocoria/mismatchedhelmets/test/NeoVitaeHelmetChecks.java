@@ -1,6 +1,5 @@
 package games.alejandrocoria.mismatchedhelmets.test;
 
-import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
 import games.alejandrocoria.mismatchedthings.api.MismatchedWorkbench;
 import games.alejandrocoria.mismatchedthings.api.WorkbenchInput;
 import games.alejandrocoria.mismatchedthings.api.WorkbenchResult;
@@ -8,7 +7,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
@@ -17,8 +15,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
-import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeInput;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
@@ -48,60 +44,12 @@ final class NeoVitaeHelmetChecks {
         try {
             var helper = Class.forName("com.breakinblocks.neovitae.common.sentient.SentientHelper");
             verifySet(server, helper.getMethod("hasFullSet", Player.class));
-            verifyDirectInfusion(server);
-            Files.writeString(Path.of("structure.ok"), "Neo Vitae Sentient helmet and direct Spiritus infusion checks passed\n");
+            NeoVitaeHelmetInfusionChecks.verify(server);
+            Files.writeString(Path.of("structure.ok"), "Neo Vitae Sentient helmet, Spiritus composition and Blood Mending checks passed\n");
         } catch (IOException | ReflectiveOperationException failure) {
             throw new IllegalStateException("Could not complete the native Neo Vitae helmet checks", failure);
         } finally {
             server.halt(false);
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    private static void verifyDirectInfusion(MinecraftServer server) throws ReflectiveOperationException {
-        var level = server.overworld();
-        var id = ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath(NAMESPACE, "hellfire_forge/spiritus_infusion"));
-        var recipe = (Recipe<RecipeInput>) server.getRecipeManager().byKey(id).orElseThrow().value();
-        var inputType = Class.forName("com.breakinblocks.neovitae.common.recipe.forge.ForgeInput");
-        var input = inputType.getConstructor(List.class, ItemStack.class, int.class);
-        var helper = Class.forName("com.breakinblocks.neovitae.spiritus.SpiritusHelper");
-        var aspect = Class.forName("com.breakinblocks.neovitae.common.datacomponent.SpiritusType");
-        var raw = aspect.getField("RAW").get(null);
-        var fill = helper.getMethod("fillSpiritus", ItemStack.class, aspect, double.class, boolean.class);
-        var drain = helper.getMethod("drainSpiritus", ItemStack.class, aspect, double.class, boolean.class);
-        var amount = helper.getMethod("getSpiritus", ItemStack.class, aspect);
-        var maximum = helper.getMethod("resolveMaxSpiritus", ItemStack.class);
-        var currentType = helper.getMethod("getCurrentType", ItemStack.class);
-
-        var gem = item("spiritus_gem_petty");
-        var fuel = item("spiritus_gem_common");
-        require((double) fill.invoke(null, fuel, raw, 16D, true) == 16D, "Could not seed native forge fuel");
-        double capacity = (double) maximum.invoke(null, gem);
-        require(capacity > 16D, "The native test gem does not have the required capacity");
-
-        // Ordinary trimmable helmets qualify without a Sentient source or equipped set.
-        var pair = pair(server, new ItemStack(Items.IRON_HELMET), new ItemStack(Items.GOLDEN_HELMET));
-        for (var root : List.of(pair.primary(), pair.inverse())) {
-            root.setDamageValue(7);
-            var before = root.copy();
-            var forgeInput = (RecipeInput) input.newInstance(List.of(root, gem, ItemStack.EMPTY, ItemStack.EMPTY), fuel, 4);
-            require(recipe.matches(forgeInput, level), "The native forge refused a mixed helmet orientation");
-            var infused = recipe.assemble(forgeInput);
-            require(infused.is(root.getItem()) && infused.getDamageValue() == before.getDamageValue()
-                            && MixedHelmetStructure.validData(infused).equals(MixedHelmetStructure.validData(before))
-                            && ItemStack.matches(root, before),
-                    "Spiritus infusion changed the mixed helmet or its source history");
-            require((double) maximum.invoke(null, infused) == capacity && raw.equals(currentType.invoke(null, infused))
-                            && (double) amount.invoke(null, infused, raw) == 0D,
-                    "Spiritus infusion did not install an empty, gem-sized root container");
-            require((double) fill.invoke(null, infused, raw, 16D, true) == 16D
-                            && (double) amount.invoke(null, infused, raw) == 16D
-                            && (double) drain.invoke(null, infused, raw, 16D, true) == 16D
-                            && (double) amount.invoke(null, infused, raw) == 0D,
-                    "Neo Vitae did not charge and drain the live mixed helmet");
-
-            var repeated = (RecipeInput) input.newInstance(List.of(infused, gem, ItemStack.EMPTY, ItemStack.EMPTY), fuel, 4);
-            require(!recipe.matches(repeated, level), "The native forge accepted an already infused mixed helmet");
         }
     }
 

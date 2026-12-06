@@ -7,6 +7,7 @@ import games.alejandrocoria.mismatchedhelmets.config.CompositionRuleState;
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
 import games.alejandrocoria.mismatchedhelmets.data.HelmetHalf;
 import games.alejandrocoria.mismatchedhelmets.data.MixedHelmetData;
+import games.alejandrocoria.mismatchedthings.api.compatibility.neovitae.NeoVitaeInfusionService;
 import games.alejandrocoria.mismatchedthings.api.compatibility.undergarden.RogdoriumInfusionService;
 import games.alejandrocoria.mismatchedthings.api.composition.AttributeMerger;
 import games.alejandrocoria.mismatchedthings.api.composition.ComponentValueMerger;
@@ -57,6 +58,7 @@ public final class MixedHelmetRecomposer {
 
         var finalized = ForbiddenModifierAdapter.finish(output, registries);
         MixedHelmetStructure.apply(finalized, data);
+        NeoVitaeInfusionService.INSTANCE.preserveState(root, finalized);
         RogdoriumInfusionService.INSTANCE.preserveState(root, finalized);
         JustDireHelmetComposition.INSTANCE.prepare(root, finalized, data);
         return finalized;

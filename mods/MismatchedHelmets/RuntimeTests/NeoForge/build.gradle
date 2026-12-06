@@ -13,6 +13,9 @@ dependencies.add('compileOnly', files(providers.provider {
     project(':MismatchedThings').testModArtifacts.resolve('NeoForge', 'justdirethings')
 }))
 dependencies.add('compileOnly', files(providers.provider {
+    project(':MismatchedThings').testModArtifacts.resolve('NeoForge', 'neovitae')
+}))
+dependencies.add('compileOnly', files(providers.provider {
     project(':MismatchedThings').testModArtifacts.resolve('NeoForge', 'undergarden')
 }))
 dependencies.add('compileOnly', files(providers.provider {

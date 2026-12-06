@@ -186,9 +186,11 @@ gate. The joint run also equips mixed Sentient Boots and Leggings. The hidden
 client checks native material and equipped trim passes plus inventory and
 held-item source models in both orientations.
 
-The server also matches and assembles native Hellfire Forge infusion in both
-orientations. It verifies the initial Spiritus state on the mixed helmet, preserved
-helmet data, native fill and drain, and rejection of repeat infusion.
+The server pays for native Hellfire Forge infusion and Blood Mending, then
+extracts real workbench results to verify charge, capacity, stored type and
+marker inheritance. It checks live state after paid source smithing and
+serialization, equipped repair and EV debit, and HEAD recognition by the
+native Deus recipient check.
 
 The dedicated profile uses focused Neo Vitae checks. Modonomicon's inventory
 slot-change listener expects a network channel on a
