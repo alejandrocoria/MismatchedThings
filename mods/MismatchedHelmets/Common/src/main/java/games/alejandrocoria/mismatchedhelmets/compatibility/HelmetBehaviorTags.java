@@ -1,6 +1,7 @@
 package games.alejandrocoria.mismatchedhelmets.compatibility;
 
 import games.alejandrocoria.mismatchedhelmets.content.MixedHelmetStructure;
+import games.alejandrocoria.mismatchedthings.api.compatibility.neovitae.NeoVitaeHellforgedService;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
@@ -17,6 +18,8 @@ public final class HelmetBehaviorTags {
             TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("neovitae", "sentient_upgrade_set"));
     private static final TagKey<Item> SPIRITUS_CAPABLE =
             TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("neovitae", "spiritus_capable"));
+    private static final TagKey<Item> HELLFORGEABLE =
+            TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("neovitae", "hellforgeable"));
 
     private HelmetBehaviorTags() {
     }
@@ -39,6 +42,9 @@ public final class HelmetBehaviorTags {
         }
         if (SPIRITUS_CAPABLE.equals(tag)) {
             return hasSourceTag(stack, SPIRITUS_CAPABLE);
+        }
+        if (HELLFORGEABLE.equals(tag)) {
+            return NeoVitaeHellforgedService.INSTANCE.projects(stack);
         }
         return false;
     }

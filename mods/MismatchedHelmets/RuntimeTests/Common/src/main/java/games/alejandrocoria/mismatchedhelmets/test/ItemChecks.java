@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import static games.alejandrocoria.mismatchedhelmets.test.StructureChecks.require;
 
@@ -189,6 +190,10 @@ final class ItemChecks {
             }
         }
         return sprites;
+    }
+
+    static Set<Integer> tints(ItemStack stack, ItemDisplayContext context, String sprite) {
+        return faces(resolve(stack, context), sprite).stream().map(Face::tint).collect(Collectors.toSet());
     }
 
     private static List<Face> faces(ItemStackRenderState state, String sprite) {

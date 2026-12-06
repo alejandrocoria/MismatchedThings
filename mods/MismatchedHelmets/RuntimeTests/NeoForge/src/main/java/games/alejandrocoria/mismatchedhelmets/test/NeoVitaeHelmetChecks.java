@@ -37,7 +37,7 @@ final class NeoVitaeHelmetChecks {
     }
 
     static void tick(MinecraftServer server) {
-        if (!server.isDedicatedServer() || ran) {
+        if (!server.isDedicatedServer() || ran || !NeoVitaeHelmetHellforgedChecks.ready(server)) {
             return;
         }
         ran = true;
@@ -45,7 +45,8 @@ final class NeoVitaeHelmetChecks {
             var helper = Class.forName("com.breakinblocks.neovitae.common.sentient.SentientHelper");
             verifySet(server, helper.getMethod("hasFullSet", Player.class));
             NeoVitaeHelmetInfusionChecks.verify(server);
-            Files.writeString(Path.of("structure.ok"), "Neo Vitae Sentient helmet, Spiritus composition and Blood Mending checks passed\n");
+            NeoVitaeHelmetHellforgedChecks.verify(server);
+            Files.writeString(Path.of("structure.ok"), "Neo Vitae Sentient helmet, Spiritus, Blood Mending and Hellforging checks passed\n");
         } catch (IOException | ReflectiveOperationException failure) {
             throw new IllegalStateException("Could not complete the native Neo Vitae helmet checks", failure);
         } finally {

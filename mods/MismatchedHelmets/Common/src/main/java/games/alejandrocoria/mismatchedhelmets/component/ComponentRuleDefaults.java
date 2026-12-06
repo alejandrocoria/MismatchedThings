@@ -47,6 +47,7 @@ public final class ComponentRuleDefaults {
         put(rules, "trim", ComponentPolicy.OMIT);
         put(rules, "dyed_color", ComponentPolicy.OMIT);
         put(rules, "custom_model_data", ComponentPolicy.OMIT);
+        rules.put(Identifier.fromNamespaceAndPath("neovitae", "hellforged"), ComponentRule.of(ComponentPolicy.SHARE));
         return Collections.unmodifiableMap(rules);
     }
 

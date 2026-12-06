@@ -213,7 +213,7 @@ final class NeoVitaeHelmetInfusionChecks {
         player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
     }
 
-    private static List<ItemStack> pair(ServerPlayer player, ItemStack first, ItemStack second) {
+    static List<ItemStack> pair(ServerPlayer player, ItemStack first, ItemStack second) {
         var menu = new WorkbenchMenu(1, player.getInventory());
         menu.getSlot(0).set(first.copy());
         menu.getSlot(1).set(second.copy());

@@ -7,6 +7,7 @@ import games.alejandrocoria.mismatchedhelmets.mixin.client.TrackingItemStackRend
 import games.alejandrocoria.mismatchedthings.api.client.geometry.BakedQuadClipper;
 import games.alejandrocoria.mismatchedthings.api.client.geometry.QuadClipper.Decision;
 import games.alejandrocoria.mismatchedthings.api.client.geometry.QuadClipper.Side;
+import games.alejandrocoria.mismatchedthings.api.compatibility.neovitae.NeoVitaeHellforgedService;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState.LayerRenderState;
@@ -51,11 +52,11 @@ public final class MixedHelmetItemRenderer {
         // Front-facing item artwork shows the wearer's left on the viewer's right.
         boolean foil = stack.hasFoil();
         output.appendModelIdentityElement(Identity.FIRST_SOURCE);
-        resolver.appendItemLayers(output, sourceView(data.left().source(), foil), context, level, owner, seed);
+        resolver.appendItemLayers(output, sourceView(stack, data.left().source(), foil), context, level, owner, seed);
         int middle = state.mismatchedhelmets$getActiveLayerCount();
         boolean oversized = output.isOversizedInGui();
         output.appendModelIdentityElement(Identity.SECOND_SOURCE);
-        resolver.appendItemLayers(output, sourceView(data.right().source(), foil), context, level, owner, seed);
+        resolver.appendItemLayers(output, sourceView(stack, data.right().source(), foil), context, level, owner, seed);
         int end = state.mismatchedhelmets$getActiveLayerCount();
         oversized |= output.isOversizedInGui();
 
@@ -88,9 +89,10 @@ public final class MixedHelmetItemRenderer {
         return true;
     }
 
-    private static ItemStack sourceView(ItemStack source, boolean foil) {
-        source.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, foil);
-        return source;
+    private static ItemStack sourceView(ItemStack root, ItemStack source, boolean foil) {
+        var view = NeoVitaeHellforgedService.INSTANCE.sourceView(root, source);
+        view.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, foil);
+        return view;
     }
 
     private static boolean drawable(LayerRenderState[] layers, LayerRange range) {

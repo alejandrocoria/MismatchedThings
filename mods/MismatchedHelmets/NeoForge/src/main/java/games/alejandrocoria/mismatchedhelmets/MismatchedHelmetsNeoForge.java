@@ -13,6 +13,7 @@ import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustD
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettings;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireSettingsNetwork;
 import games.alejandrocoria.mismatchedhelmets.compatibility.justdirethings.JustDireStupefy;
+import games.alejandrocoria.mismatchedhelmets.compatibility.neovitae.NeoVitaeHellforgedCompatibility;
 import games.alejandrocoria.mismatchedhelmets.config.CompositionRuleState;
 import games.alejandrocoria.mismatchedhelmets.config.CompositionRulesLifecycle;
 import games.alejandrocoria.mismatchedhelmets.content.HelmetsContent;
@@ -23,6 +24,7 @@ import games.alejandrocoria.mismatchedhelmets.recipe.MixedHelmetRepairRecipe;
 import games.alejandrocoria.mismatchedhelmets.recipe.MixedHelmetSmithingBaseRecipe;
 import games.alejandrocoria.mismatchedhelmets.recipe.MixedHelmetWorkbenchRecipe;
 import games.alejandrocoria.mismatchedthings.api.MismatchedWorkbench;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -30,6 +32,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
@@ -65,6 +68,8 @@ public final class MismatchedHelmetsNeoForge {
         var items = DeferredRegister.createItems(HelmetsContent.MOD_ID);
         items.register(HelmetsContent.MIXED_HELMET_ID.getPath(), () -> HelmetsContent.createItem(NeoForgeMixedHelmetItem::new));
         items.register(bus);
+        bus.addListener((RegisterCapabilitiesEvent event) -> NeoVitaeHellforgedCompatibility.register(
+                BuiltInRegistries.ITEM.get(HelmetsContent.MIXED_HELMET_ID).orElseThrow().value()));
 
         var serializers = DeferredRegister.create(Registries.RECIPE_SERIALIZER, HelmetsContent.MOD_ID);
         serializers.register(MixedHelmetWorkbenchRecipe.ID.getPath(), () -> MixedHelmetWorkbenchRecipe.SERIALIZER);

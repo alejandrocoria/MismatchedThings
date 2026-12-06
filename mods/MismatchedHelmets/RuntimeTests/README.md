@@ -192,6 +192,12 @@ marker inheritance. It checks live state after paid source smithing and
 serialization, equipped repair and EV debit, and HEAD recognition by the
 native Deus recipient check.
 
+The server also activates a real Hellforging layout and checks operation
+payment, inherited and direct HEAD bonuses, item fire protection, and the
+read-only recognition of an older inverse result. The equipped client
+compares native tooltip lines and source tints in inventory and hand, before
+and after resource reload.
+
 The dedicated profile uses focused Neo Vitae checks. Modonomicon's inventory
 slot-change listener expects a network channel on a
 connected player. The pinned Modonomicon 2.20.2 requires NeoForge 26.1.2.109
