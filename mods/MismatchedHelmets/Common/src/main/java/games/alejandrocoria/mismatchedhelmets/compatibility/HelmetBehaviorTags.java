@@ -15,6 +15,8 @@ public final class HelmetBehaviorTags {
             TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("neovitae", "sentient_upgrade_set/sentient"));
     private static final TagKey<Item> SENTIENT_UPGRADE_SET =
             TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("neovitae", "sentient_upgrade_set"));
+    private static final TagKey<Item> SPIRITUS_CAPABLE =
+            TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("neovitae", "spiritus_capable"));
 
     private HelmetBehaviorTags() {
     }
@@ -34,6 +36,9 @@ public final class HelmetBehaviorTags {
         }
         if (SENTIENT_UPGRADE_SET.equals(tag)) {
             return hasSourceTag(stack, SENTIENT_UPGRADE_SET);
+        }
+        if (SPIRITUS_CAPABLE.equals(tag)) {
+            return hasSourceTag(stack, SPIRITUS_CAPABLE);
         }
         return false;
     }

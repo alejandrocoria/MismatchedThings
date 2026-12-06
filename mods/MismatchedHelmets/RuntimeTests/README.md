@@ -186,8 +186,12 @@ gate. The joint run also equips mixed Sentient Boots and Leggings. The hidden
 client checks native material and equipped trim passes plus inventory and
 held-item source models in both orientations.
 
-This profile runs the focused set checks instead of the stock inventory-menu
-fixtures. Modonomicon's slot-change listener expects a network channel on a
+The server also matches and assembles native Hellfire Forge infusion in both
+orientations. It verifies the initial Spiritus state on the mixed helmet, preserved
+helmet data, native fill and drain, and rejection of repeat infusion.
+
+The dedicated profile uses focused Neo Vitae checks. Modonomicon's inventory
+slot-change listener expects a network channel on a
 connected player. The pinned Modonomicon 2.20.2 requires NeoForge 26.1.2.109
 or later, so use the normal .114 baseline.
 
